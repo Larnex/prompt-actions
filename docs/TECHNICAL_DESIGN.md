@@ -10,6 +10,7 @@ Current tooling:
 - Root lockfile: `package-lock.json`.
 - App framework: Expo SDK 56 with React Native and TypeScript.
 - Development-build dependency: `expo-dev-client`.
+- Clipboard dependency: `expo-clipboard` for supported async clipboard writes.
 - Validation scripts: `npm run typecheck`, `npm run lint`, and `npm run test`.
 - Android run script: `npm run android`, mapped to `expo run:android`.
 - Unit test runner: Vitest for pure TypeScript logic tests.
@@ -123,7 +124,7 @@ Local default templates are defined in TypeScript under `src/features/templates/
 
 The MVP template engine currently supports only the exact `{{selection}}` variable. Interpolation is pure TypeScript, replaces every `{{selection}}` occurrence, and preserves selected-text whitespace and line breaks. Whitespace-only selected text returns an explicit `empty-selection` result for future UI handling.
 
-Template interpolation has focused Vitest unit coverage. A simple grouped template picker is implemented in the current app shell and displays generated prompts inline in memory. Template search and favorites UI are implemented locally in memory; favorites are not persisted. Editable prompt preview is implemented locally in memory with a multiline React Native input. Persistence, history, copy/share, and ChatGPT handoff are not implemented yet.
+Template interpolation has focused Vitest unit coverage. A simple grouped template picker is implemented in the current app shell and displays generated prompts inline in memory. Template search and favorites UI are implemented locally in memory; favorites are not persisted. Editable prompt preview is implemented locally in memory with a multiline React Native input. Copy and share handoff actions use the current edited prompt only when the user explicitly taps them. Persistence, history, and ChatGPT handoff are not implemented yet.
 
 ## Privacy constraints
 

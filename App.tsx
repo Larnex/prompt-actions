@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
+  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -35,18 +38,53 @@ export default function App() {
   const selectedText = handoff?.selectedText ?? '';
   const [generatedPrompt, setGeneratedPrompt] = useState<GeneratedPromptState | null>(null);
   const [promptInputHeight, setPromptInputHeight] = useState(MIN_PROMPT_INPUT_HEIGHT);
+  const [handoffStatus, setHandoffStatus] = useState<string | null>(null);
   const visibleGeneratedPrompt = generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
+  const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? '';
+  const canHandoffPrompt = currentEditedPrompt.trim().length > 0;
 
   function handleSelectTemplate(template: PromptTemplate) {
     const result = generatePromptFromTemplate(template, selectedText);
 
     setPromptInputHeight(MIN_PROMPT_INPUT_HEIGHT);
+    setHandoffStatus(null);
     setGeneratedPrompt({
       selectedText,
       templateTitle: template.title,
       editablePrompt: result.prompt,
       result,
     });
+  }
+
+  async function handleCopyPrompt() {
+    if (!canHandoffPrompt) {
+      setHandoffStatus('Enter prompt text before copying.');
+      return;
+    }
+
+    try {
+      await Clipboard.setStringAsync(currentEditedPrompt);
+      setHandoffStatus('Copied edited prompt to clipboard.');
+    } catch {
+      setHandoffStatus('Could not copy the edited prompt.');
+    }
+  }
+
+  async function handleSharePrompt() {
+    if (!canHandoffPrompt) {
+      setHandoffStatus('Enter prompt text before sharing.');
+      return;
+    }
+
+    try {
+      await Share.share(
+        { message: currentEditedPrompt },
+        { dialogTitle: 'Share generated prompt' },
+      );
+      setHandoffStatus('Share sheet opened for the edited prompt.');
+    } catch {
+      setHandoffStatus('Could not open the share sheet.');
+    }
   }
 
   return (
@@ -112,6 +150,7 @@ export default function App() {
               accessibilityLabel="Editable generated prompt"
               multiline
               onChangeText={(nextPrompt) => {
+                setHandoffStatus(null);
                 setGeneratedPrompt((currentPrompt) => {
                   if (!currentPrompt || currentPrompt.selectedText !== selectedText) {
                     return currentPrompt;
@@ -136,6 +175,41 @@ export default function App() {
               textAlignVertical="top"
               value={visibleGeneratedPrompt.editablePrompt}
             />
+            <View style={styles.handoffActions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canHandoffPrompt}
+                onPress={() => {
+                  void handleCopyPrompt();
+                }}
+                style={({ pressed }) => [
+                  styles.handoffButton,
+                  !canHandoffPrompt ? styles.handoffButtonDisabled : null,
+                  pressed ? styles.handoffButtonPressed : null,
+                ]}
+              >
+                <Text style={canHandoffPrompt ? styles.handoffButtonText : styles.handoffButtonTextDisabled}>
+                  Copy prompt
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canHandoffPrompt}
+                onPress={() => {
+                  void handleSharePrompt();
+                }}
+                style={({ pressed }) => [
+                  styles.handoffButton,
+                  !canHandoffPrompt ? styles.handoffButtonDisabled : null,
+                  pressed ? styles.handoffButtonPressed : null,
+                ]}
+              >
+                <Text style={canHandoffPrompt ? styles.handoffButtonText : styles.handoffButtonTextDisabled}>
+                  Share prompt
+                </Text>
+              </Pressable>
+            </View>
+            {handoffStatus ? <Text style={styles.handoffStatus}>{handoffStatus}</Text> : null}
           </View>
         ) : null}
       </ScrollView>
@@ -221,6 +295,40 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
     fontSize: 15,
     lineHeight: 22,
+  },
+  handoffActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 14,
+  },
+  handoffButton: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#2563eb',
+  },
+  handoffButtonDisabled: {
+    backgroundColor: '#cbd5e1',
+  },
+  handoffButtonPressed: {
+    opacity: 0.8,
+  },
+  handoffButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  handoffButtonTextDisabled: {
+    color: '#64748b',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  handoffStatus: {
+    marginTop: 10,
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
   },
   metadataGrid: {
     gap: 10,

@@ -38,6 +38,8 @@ Expo Go is not a valid validation target for the selected-text integration becau
 
 Native Android files now exist under `android/`, and the selected-text spike is implemented through `MainActivity`. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
+The app uses `expo-clipboard` for copy actions. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
+
 Validate the selected-text spike on an Android emulator or physical device:
 
 - Select text in a supported Android app.
