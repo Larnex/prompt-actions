@@ -1,0 +1,66 @@
+import type { PromptTemplate } from './templateTypes';
+
+const DEFAULT_TEMPLATE_TIMESTAMP = '2026-06-04T00:00:00.000Z';
+
+export const DEFAULT_PROMPT_TEMPLATES: PromptTemplate[] = [
+  {
+    id: 'default-reading-summarize',
+    title: 'Summarize',
+    category: 'Reading',
+    body: 'Summarize the selected text clearly. Include the main idea, key supporting points, and any useful caveats.\n\nSelected text:\n{{selection}}',
+    isFavorite: true,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+  {
+    id: 'default-study-notes',
+    title: 'Turn into study notes',
+    category: 'Study',
+    body: 'Turn the selected text into concise study notes. Use headings, bullets, and define important terms.\n\nSelected text:\n{{selection}}',
+    isFavorite: false,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+  {
+    id: 'default-writing-rewrite-clearly',
+    title: 'Rewrite clearly',
+    category: 'Writing',
+    body: 'Rewrite the selected text so it is clearer and easier to read. Preserve the original meaning and avoid adding unsupported details.\n\nSelected text:\n{{selection}}',
+    isFavorite: false,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+  {
+    id: 'default-thinking-critique-arguments',
+    title: 'Critique arguments',
+    category: 'Thinking',
+    body: 'Critique the selected text. Identify its main claims, assumptions, weak points, and possible counterarguments.\n\nSelected text:\n{{selection}}',
+    isFavorite: false,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+  {
+    id: 'default-coding-explain-code',
+    title: 'Explain code',
+    category: 'Coding',
+    body: 'Explain the selected code or technical text. Describe what it does, important details, and any potential issues.\n\nSelected text:\n{{selection}}',
+    isFavorite: false,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+  {
+    id: 'default-translation-translate',
+    title: 'Translate',
+    category: 'Translation',
+    body: 'Translate the selected text into natural English. If it is already English, explain the meaning in simpler wording.\n\nSelected text:\n{{selection}}',
+    isFavorite: false,
+    isDefault: true,
+    createdAt: DEFAULT_TEMPLATE_TIMESTAMP,
+    updatedAt: DEFAULT_TEMPLATE_TIMESTAMP,
+  },
+];

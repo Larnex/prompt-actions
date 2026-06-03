@@ -156,7 +156,7 @@ Acceptance criteria:
 7. Implement Android `ACTION_PROCESS_TEXT` spike.
 8. Manually validate selected-text entry on an Android device or emulator.
 9. Add static templates and `{{selection}}` interpolation.
-10. Add unit tests for template interpolation.
+10. Add unit tests for template interpolation (`tasks/005-add-template-interpolation-unit-tests.md`).
 11. Add simple template picker grouped by category.
 12. Add template search and favorites.
 13. Add prompt preview/edit screen.

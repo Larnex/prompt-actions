@@ -17,4 +17,10 @@ module.exports = defineConfig([
       'web-build/',
     ],
   },
+  {
+    files: ['src/**/*.test.ts'],
+    rules: {
+      'import/namespace': 'off',
+    },
+  },
 ]);

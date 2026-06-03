@@ -38,6 +38,10 @@ Run lint validation:
 
 npm run lint
 
+Run unit tests:
+
+npm run test
+
 ## Android development-build notes
 
 Expo Go is not a valid validation target for selected-text behavior because `ACTION_PROCESS_TEXT` requires native Android manifest/activity behavior. Use an Expo development build through `npm run android` when validating native Android integration.
@@ -47,5 +51,6 @@ Native selected-text implementation details are documented in `docs/TECHNICAL_DE
 ## Known limitations
 
 - Android selected-text contextual menu integration is implemented as a validated development-build spike.
-- Template selection, prompt generation, copy/share, ChatGPT handoff, local storage, and history are not implemented yet.
+- Local default template data and pure `{{selection}}` interpolation are implemented and unit tested.
+- Template picker UI, prompt preview/edit, copy/share, ChatGPT handoff, local storage, and history are not implemented yet.
 - Further Android native validation requires an emulator or physical Android device; Expo Go is not sufficient.

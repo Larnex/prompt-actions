@@ -20,6 +20,10 @@ Run lint validation:
 
 npm run lint
 
+Run unit tests:
+
+npm run test
+
 Check the Android development-build command without building:
 
 npm run android -- --help

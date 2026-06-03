@@ -10,8 +10,9 @@ Current tooling:
 - Root lockfile: `package-lock.json`.
 - App framework: Expo SDK 56 with React Native and TypeScript.
 - Development-build dependency: `expo-dev-client`.
-- Validation scripts: `npm run typecheck` and `npm run lint`.
+- Validation scripts: `npm run typecheck`, `npm run lint`, and `npm run test`.
 - Android run script: `npm run android`, mapped to `expo run:android`.
+- Unit test runner: Vitest for pure TypeScript logic tests.
 
 ## Platform scope
 
@@ -116,9 +117,17 @@ Native validation must happen with an Android emulator or physical Android devic
 
 Expo Go must not be used as proof for this integration.
 
+## Template engine status
+
+Local default templates are defined in TypeScript under `src/features/templates/`. The current template model follows the PRD fields for default templates and uses PRD categories: Reading, Study, Writing, Thinking, Coding, and Translation.
+
+The MVP template engine currently supports only the exact `{{selection}}` variable. Interpolation is pure TypeScript, replaces every `{{selection}}` occurrence, and preserves selected-text whitespace and line breaks. Whitespace-only selected text returns an explicit `empty-selection` result for future UI handling.
+
+Template interpolation has focused Vitest unit coverage. No template picker UI, prompt preview, persistence, history, copy/share, or ChatGPT handoff is implemented yet.
+
 ## Privacy constraints
 
-Selected text must remain local unless the user explicitly copies or shares content into another app. The current foundation adds no backend, accounts, cloud sync, telemetry, analytics, OpenAI API calls, or direct ChatGPT automation.
+Selected text must remain local unless the user explicitly copies or shares content into another app. The current foundation and template engine add no backend, accounts, cloud sync, telemetry, analytics, OpenAI API calls, or direct ChatGPT automation.
 
 ## Storage status
 
