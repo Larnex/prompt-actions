@@ -1,2 +1,68 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+.expo-shared/
+web-build/
+dist/
+
+# Native build outputs
+android/.gradle/
+android/app/build/
+android/build/
+android/.kotlin/
+android/local.properties
+*.apk
+*.aab
+*.hprof
+
+ios/build/
+ios/Pods/
+ios/DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+
+# Metro / React Native
+.metro-health-check*
+*.jsbundle
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Tests / coverage
+coverage/
+reports/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+.env*.local
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+
+# Pi local runtime/cache
 .pi/sessions/
 .pi/npm/
+.pi/mcp.json
+
+# Local tool/cache files
+.cache/
+.tmp/
+temp/
+tmp/
