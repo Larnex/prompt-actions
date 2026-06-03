@@ -1,4 +1,7 @@
 export { DEFAULT_PROMPT_TEMPLATES } from './defaultTemplates';
+export { TemplatePicker } from './TemplatePicker';
+export { filterTemplates, type TemplateFilterOptions } from './templateFilters';
+export { groupTemplatesByCategory, type TemplateCategoryGroup } from './templateGrouping';
 export {
   generatePromptFromTemplate,
   interpolateSelection,

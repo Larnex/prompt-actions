@@ -1,11 +1,35 @@
+import { useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 
 import { hasSelectedText } from './src/features/processText/processTextHandoff';
 import { useProcessTextHandoff } from './src/features/processText/useProcessTextHandoff';
+import {
+  generatePromptFromTemplate,
+  TemplatePicker,
+  type PromptInterpolationResult,
+  type PromptTemplate,
+} from './src/features/templates';
+
+type GeneratedPromptState = {
+  selectedText: string;
+  templateTitle: string;
+  result: PromptInterpolationResult;
+};
 
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
+  const selectedText = handoff?.selectedText ?? '';
+  const [generatedPrompt, setGeneratedPrompt] = useState<GeneratedPromptState | null>(null);
+  const visibleGeneratedPrompt = generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
+
+  function handleSelectTemplate(template: PromptTemplate) {
+    setGeneratedPrompt({
+      selectedText,
+      templateTitle: template.title,
+      result: generatePromptFromTemplate(template, selectedText),
+    });
+  }
 
   return (
     <View style={styles.container}>
@@ -48,6 +72,26 @@ export default function App() {
             </View>
           )}
         </View>
+
+        <View style={styles.card}>
+          <TemplatePicker canGeneratePrompt={hasHandoffText} onSelectTemplate={handleSelectTemplate} />
+        </View>
+
+        {visibleGeneratedPrompt ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Generated prompt</Text>
+            <Text style={styles.generatedMeta}>Template: {visibleGeneratedPrompt.templateTitle}</Text>
+            {visibleGeneratedPrompt.result.status === 'empty-selection' ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>Selected text is required</Text>
+                <Text style={styles.emptyText}>{visibleGeneratedPrompt.result.message}</Text>
+              </View>
+            ) : null}
+            <ScrollView style={styles.generatedPromptBox} nestedScrollEnabled>
+              <Text style={styles.previewText}>{visibleGeneratedPrompt.result.prompt}</Text>
+            </ScrollView>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -60,6 +104,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+    gap: 16,
     justifyContent: 'center',
     padding: 24,
   },
@@ -114,6 +159,19 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     fontSize: 15,
     lineHeight: 22,
+  },
+  generatedMeta: {
+    marginBottom: 12,
+    color: '#475569',
+    fontSize: 14,
+  },
+  generatedPromptBox: {
+    maxHeight: 360,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 14,
+    padding: 14,
+    backgroundColor: '#f8fafc',
   },
   metadataGrid: {
     gap: 10,
