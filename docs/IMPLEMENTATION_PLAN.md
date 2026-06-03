@@ -43,6 +43,7 @@ After that spike works, implement local templates, prompt generation, preview/ed
 - Long selected text may create layout, performance, clipboard, or share edge cases.
 - Adding storage/state libraries too early may create churn before the selected-text entry point is proven.
 - Package manager inconsistency can create avoidable setup friction if more than one lockfile appears.
+- Local storage choice may affect architecture and should be documented before persistence work begins.
 
 ## 5. Milestones
 
@@ -85,7 +86,8 @@ Acceptance criteria:
 
 - Default templates exist in local TypeScript data.
 - Templates are grouped by PRD categories.
-- User can choose a template from a simple list.
+- User can choose a template from a simple grouped list.
+- Template search and favorites are added after the simple picker works.
 - `{{selection}}` interpolation works and preserves line breaks.
 - A small unit-test target validates template interpolation behavior once test tooling exists.
 - Missing selected text has a clear empty state.
@@ -115,6 +117,7 @@ Acceptance criteria:
 - Template title and body are required.
 - App warns when a template body does not include `{{selection}}`.
 - Templates persist locally.
+- Local storage choice is documented in `docs/TECHNICAL_DESIGN.md` or an ADR if it has architectural impact.
 - Default templates can remain available.
 
 ### Milestone 5: Local history and settings
@@ -155,12 +158,13 @@ Acceptance criteria:
 9. Add static templates and `{{selection}}` interpolation.
 10. Add unit tests for template interpolation.
 11. Add simple template picker grouped by category.
-12. Add prompt preview/edit screen.
-13. Add copy/share/manual ChatGPT handoff.
-14. Choose and document local storage approach.
-15. Persist templates and implement template management.
-16. Persist history and implement history/settings flows.
-17. Complete README, native integration notes, and manual test documentation.
+12. Add template search and favorites.
+13. Add prompt preview/edit screen.
+14. Add copy/share/manual ChatGPT handoff.
+15. Choose and document local storage approach in `docs/TECHNICAL_DESIGN.md` or an ADR if architecturally significant.
+16. Persist templates and implement template management.
+17. Persist history and implement history/settings flows.
+18. Complete README, native integration notes, and manual test documentation.
 
 ## 7. Validation strategy
 
@@ -172,7 +176,7 @@ For each implementation task:
 - Add and run focused unit tests for pure logic such as `{{selection}}` interpolation once test tooling exists.
 - Run Android build/start commands for native or platform integration changes.
 - Do not claim manual Android validation unless it was actually performed on an emulator or device.
-- Verify privacy-sensitive work does not add telemetry, analytics, backend calls, cloud sync, or third-party text submission.
+- Verify privacy-sensitive work does not add telemetry, analytics, backend calls, cloud sync, third-party text submission, or unjustified network permissions.
 
 Expected baseline scripts after setup:
 
@@ -190,6 +194,7 @@ Native spike validation:
 - Confirm React Native receives selected text when app is already running, if supported by implementation.
 - Confirm validation happens on an Android emulator or physical device.
 - Confirm no network submission occurs for selected text.
+- Confirm no new Android network permissions are introduced unless explicitly justified by the task.
 
 ## 8. Manual testing strategy
 
@@ -243,7 +248,7 @@ Stop and reassess before continuing if:
 - The app cannot appear in the selected-text contextual menu on a supported Android test device/emulator.
 - Selected text cannot be passed reliably to React Native on cold start.
 - No Android emulator or physical device is available when the task requires manual native validation.
-- A proposed task requires backend, cloud sync, OpenAI API execution, iOS implementation, analytics/telemetry, or direct ChatGPT automation.
+- A proposed task requires backend, cloud sync, OpenAI API execution, iOS implementation, analytics/telemetry, unjustified network permissions, or direct ChatGPT automation.
 - Native Android changes become hard to reproduce after prebuild/regeneration.
 - Multiple package-manager lockfiles are introduced without an explicit migration decision.
 - Validation scripts or Android build commands fail for reasons unrelated to the current task and block reliable development.
