@@ -19,9 +19,9 @@ The MVP is Android-first. `app.json` limits Expo platforms to Android for the cu
 
 ## Native Android status
 
-Native Android selected-text behavior is not implemented yet.
+Native Android selected-text behavior is implemented as an initial spike through `MainActivity`.
 
-There is currently no `android/` directory, no Android manifest change, no custom Activity, and no `ACTION_PROCESS_TEXT` intent filter.
+Native Android project files now exist under `android/`. `android/app/src/main/AndroidManifest.xml` adds an `ACTION_PROCESS_TEXT` / `text/plain` intent filter to `.MainActivity`. `android/app/src/main/java/com/promptactions/app/MainActivity.kt` reads process-text intents on cold start and `onNewIntent`. `ProcessTextHandoffModule.kt` and `ProcessTextHandoffPackage.kt` expose the latest handoff to React Native.
 
 ## Android `ACTION_PROCESS_TEXT` handoff design
 
@@ -43,42 +43,44 @@ The process-text activity must be user-visible enough that selecting the action 
 
 The implementation should use an Expo development build, not Expo Go. Expo Go cannot validate process-text manifest/activity behavior.
 
-Preferred implementation path for the next native task:
+Implemented native path:
 
-1. Generate or update Android native files through the Expo development-build/prebuild workflow.
-2. Add the process-text intent filter to an Android activity dedicated to this handoff, or to the main activity if a dedicated activity creates unnecessary complexity.
-3. Keep native changes isolated and document the exact manifest/activity files changed.
-4. If native changes need to survive prebuild regeneration, add a config plugin only when the direct native change is proven and the required manifest/activity shape is known.
+1. Android native files were generated with Expo prebuild for Android.
+2. The process-text intent filter is attached to `MainActivity`, following the ADR decision.
+3. Native handoff parsing is isolated to `MainActivity` and `ProcessTextHandoffModule`.
+4. The implementation is currently a direct native project change, not a config plugin. If prebuild regeneration becomes part of the workflow, this should be converted to a config plugin or otherwise made reproducible.
 
-The manifest intent filter should be specific to `ACTION_PROCESS_TEXT` and `text/plain`; do not add broad share/deep-link filters for this spike.
+The manifest intent filter is specific to `ACTION_PROCESS_TEXT` and `text/plain`; no broad share/deep-link filters were added for the selected-text spike.
 
 ### Native-to-React-Native data contract
 
-React Native should receive a small local object representing the latest process-text handoff:
+React Native receives a small local object representing the latest process-text handoff:
 
 - `selectedText: string`
 - `isReadOnly: boolean`
 - `receivedAt: string`
 - `source: "android-process-text"`
 
-This object should stay in local app state/navigation state for the selected-text spike. Do not persist it, upload it, or send it to third-party services in this milestone.
+This object stays in local in-memory React Native state for the selected-text spike. It is not persisted, uploaded, or sent to third-party services.
 
 ### Cold start behavior
 
 When Prompt Actions is not running and Android starts it from selected text:
 
-1. Native Android reads the launch intent.
-2. Native Android extracts `Intent.EXTRA_PROCESS_TEXT` and `Intent.EXTRA_PROCESS_TEXT_READONLY`.
-3. The selected text is passed into React Native once the JS runtime is ready.
-4. The initial React Native screen displays the selected text or a safe empty-state message.
+1. `MainActivity` reads the launch intent.
+2. `MainActivity` extracts `Intent.EXTRA_PROCESS_TEXT` and `Intent.EXTRA_PROCESS_TEXT_READONLY`.
+3. `ProcessTextHandoffModule` stores the latest handoff until React Native asks for it.
+4. The React Native debug shell calls `getInitialHandoff()` and displays the selected text or a safe empty-state message.
 
-The normal launcher path must still work when no process-text intent is present.
+The normal launcher path still has no process-text payload and should show the empty state.
+
+For the current Expo development-build spike, cold-start validation requires Metro to be running so the dev client can load the JavaScript bundle. If Metro is not running, the Expo development build menu may open instead of the React Native debug shell.
 
 ### Already-running behavior
 
-When Prompt Actions is already running and receives another process-text intent, the native implementation should process the new intent through the same parsing path as cold start. If Android launch mode or activity reuse routes the intent to `onNewIntent`, that path must update React Native with the newest selected text instead of keeping stale text.
+When Prompt Actions is already running and receives another process-text intent, `MainActivity.onNewIntent` uses the same parsing path as cold start and sends a `ProcessTextHandoffReceived` event to React Native when listeners are active.
 
-The next implementation should explicitly test whether the chosen activity setup receives already-running intents through a new activity instance or `onNewIntent`, then document the observed behavior.
+This behavior has been implemented and manually validated on an Android emulator with Metro running during the development-build spike.
 
 ### Empty or missing selected text
 
@@ -101,7 +103,7 @@ The only future ways selected text may leave the device are explicit user action
 
 ### Validation expectations
 
-Native validation must happen with an Android emulator or physical Android device. Manual validation should check:
+Native validation must happen with an Android emulator or physical Android device. The development-build spike was manually validated on Android emulator `13.5_Freeform_API_33` with Metro running, including cold start and already-running updates. Manual validation should check these items again when behavior changes:
 
 - Prompt Actions appears in supported selected-text menus.
 - Tapping the action opens the app.

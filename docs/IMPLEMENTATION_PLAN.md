@@ -186,6 +186,12 @@ Expected baseline scripts after setup:
 - Package-manager equivalent of `npm run lint`.
 - Optional test command only after tests are intentionally introduced.
 
+Automated test scope:
+
+- Add unit tests for pure logic starting in Milestone 2, beginning with `{{selection}}` template interpolation.
+- Do not add E2E tooling during the native selected-text spike. Keep `ACTION_PROCESS_TEXT` validation manual on an Android emulator or physical device because selected-text menu behavior varies by source app and Android environment.
+- Reconsider lightweight Android E2E smoke tests near release readiness, after template picker, prompt preview, and handoff flows exist.
+
 Native spike validation:
 
 - Confirm manifest intent filter exists.

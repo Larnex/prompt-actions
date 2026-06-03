@@ -32,9 +32,9 @@ npm run android
 
 Expo Go is not a valid validation target for the selected-text integration because `ACTION_PROCESS_TEXT` requires native Android manifest/activity behavior.
 
-No `android/` directory or native Android selected-text implementation exists in the current foundation. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
+Native Android files now exist under `android/`, and the selected-text spike is implemented through `MainActivity`. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
-When the selected-text spike is implemented, validate on an Android emulator or physical device:
+Validate the selected-text spike on an Android emulator or physical device:
 
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
@@ -45,6 +45,19 @@ When the selected-text spike is implemented, validate on an Android emulator or 
 - Check empty/missing selected text behavior if possible.
 - Confirm no network submission, telemetry, or direct ChatGPT automation occurs.
 
-## Known current validation gap
+Useful build check:
 
-The minimal app passes typecheck and lint, but the Android development build still needs device/emulator validation.
+cd android && ./gradlew :app:assembleDebug
+
+Manual validation recorded 2026-06-03:
+
+- Emulator/device: Android emulator `13.5_Freeform_API_33`.
+- Command: `npm run android`.
+- Build: debug development build installed successfully from `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Metro/dev client: Metro was running and the development build loaded `node_modules/expo/AppEntry.js` successfully.
+- Source app: selected-text source app was not recorded.
+- Result: the `Prompt Actions` selected-text context menu option appeared, opened the app, and selected text was passed into the React Native debug shell successfully.
+- Cold-start behavior with Metro running: passed for the development-build spike.
+- Already-running behavior: passed. With the app already open and showing previous selected text, selecting different text in another app and tapping `Prompt Actions` updated the displayed text in the React Native debug shell.
+
+Known development-build behavior: if the app is cold-started while Metro is not running, the Expo development build menu may open and prompt to start the app with `npx expo start`. This is expected for the current development-build stage and is not proof of a native handoff failure.
