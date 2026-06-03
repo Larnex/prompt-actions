@@ -34,6 +34,17 @@ Expo Go is not a valid validation target for the selected-text integration becau
 
 No `android/` directory or native Android selected-text implementation exists in the current foundation. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
+When the selected-text spike is implemented, validate on an Android emulator or physical device:
+
+- Select text in a supported Android app.
+- Confirm Prompt Actions appears in the selected-text menu.
+- Tap Prompt Actions and confirm the app opens.
+- Confirm the selected text appears in the React Native UI.
+- Repeat with the app closed for cold start.
+- Repeat with the app already running.
+- Check empty/missing selected text behavior if possible.
+- Confirm no network submission, telemetry, or direct ChatGPT automation occurs.
+
 ## Known current validation gap
 
 The minimal app passes typecheck and lint, but the Android development build still needs device/emulator validation.
