@@ -4,7 +4,7 @@ Android-first React Native app for turning selected text into reusable prompt ac
 
 ## Current foundation
 
-This repository is initialized as an Expo TypeScript app for Android development builds. The first Android `ACTION_PROCESS_TEXT` spike is implemented through `MainActivity`, with selected text passed into a React Native app shell that includes local default templates, grouped picker UI, search, in-memory favorites, and inline generated prompts.
+This repository is initialized as an Expo TypeScript app for Android development builds. The first Android `ACTION_PROCESS_TEXT` spike is implemented through `MainActivity`, with selected text passed into a React Native app shell that includes local default templates, grouped picker UI, search, in-memory favorites, and editable inline prompt preview.
 
 ## Local-first privacy stance
 
@@ -52,5 +52,5 @@ Native selected-text implementation details are documented in `docs/TECHNICAL_DE
 
 - Android selected-text contextual menu integration is implemented as a validated development-build spike.
 - Local default template data, pure `{{selection}}` interpolation, grouped template picker, search, and in-memory favorites UI are implemented.
-- Generated prompts are displayed inline in memory; editable prompt preview, copy/share, ChatGPT handoff, local storage, persistent favorites, and history are not implemented yet.
+- Generated prompts can be previewed and edited inline in memory; copy/share, ChatGPT handoff, local storage, persistent favorites, and history are not implemented yet.
 - Further Android native validation requires an emulator or physical Android device; Expo Go is not sufficient.

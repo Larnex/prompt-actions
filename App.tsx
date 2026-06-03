@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { hasSelectedText } from './src/features/processText/processTextHandoff';
 import { useProcessTextHandoff } from './src/features/processText/useProcessTextHandoff';
@@ -10,9 +19,13 @@ import {
   type PromptTemplate,
 } from './src/features/templates';
 
+const MIN_PROMPT_INPUT_HEIGHT = 220;
+const PROMPT_INPUT_VERTICAL_PADDING = 28;
+
 type GeneratedPromptState = {
   selectedText: string;
   templateTitle: string;
+  editablePrompt: string;
   result: PromptInterpolationResult;
 };
 
@@ -21,20 +34,28 @@ export default function App() {
   const hasHandoffText = hasSelectedText(handoff);
   const selectedText = handoff?.selectedText ?? '';
   const [generatedPrompt, setGeneratedPrompt] = useState<GeneratedPromptState | null>(null);
+  const [promptInputHeight, setPromptInputHeight] = useState(MIN_PROMPT_INPUT_HEIGHT);
   const visibleGeneratedPrompt = generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
 
   function handleSelectTemplate(template: PromptTemplate) {
+    const result = generatePromptFromTemplate(template, selectedText);
+
+    setPromptInputHeight(MIN_PROMPT_INPUT_HEIGHT);
     setGeneratedPrompt({
       selectedText,
       templateTitle: template.title,
-      result: generatePromptFromTemplate(template, selectedText),
+      editablePrompt: result.prompt,
+      result,
     });
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>Android MVP debug shell</Text>
         <Text style={styles.title}>Prompt Actions</Text>
         <Text style={styles.subtitle}>
@@ -79,7 +100,7 @@ export default function App() {
 
         {visibleGeneratedPrompt ? (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Generated prompt</Text>
+            <Text style={styles.sectionTitle}>Prompt preview</Text>
             <Text style={styles.generatedMeta}>Template: {visibleGeneratedPrompt.templateTitle}</Text>
             {visibleGeneratedPrompt.result.status === 'empty-selection' ? (
               <View style={styles.emptyBox}>
@@ -87,13 +108,38 @@ export default function App() {
                 <Text style={styles.emptyText}>{visibleGeneratedPrompt.result.message}</Text>
               </View>
             ) : null}
-            <ScrollView style={styles.generatedPromptBox} nestedScrollEnabled>
-              <Text style={styles.previewText}>{visibleGeneratedPrompt.result.prompt}</Text>
-            </ScrollView>
+            <TextInput
+              accessibilityLabel="Editable generated prompt"
+              multiline
+              onChangeText={(nextPrompt) => {
+                setGeneratedPrompt((currentPrompt) => {
+                  if (!currentPrompt || currentPrompt.selectedText !== selectedText) {
+                    return currentPrompt;
+                  }
+
+                  return {
+                    ...currentPrompt,
+                    editablePrompt: nextPrompt,
+                  };
+                });
+              }}
+              onContentSizeChange={(event) => {
+                setPromptInputHeight(
+                  Math.max(
+                    MIN_PROMPT_INPUT_HEIGHT,
+                    event.nativeEvent.contentSize.height + PROMPT_INPUT_VERTICAL_PADDING,
+                  ),
+                );
+              }}
+              scrollEnabled={false}
+              style={[styles.generatedPromptInput, { height: promptInputHeight }]}
+              textAlignVertical="top"
+              value={visibleGeneratedPrompt.editablePrompt}
+            />
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -105,8 +151,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     gap: 16,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     padding: 24,
+    paddingBottom: 48,
   },
   eyebrow: {
     marginBottom: 8,
@@ -165,13 +212,15 @@ const styles = StyleSheet.create({
     color: '#475569',
     fontSize: 14,
   },
-  generatedPromptBox: {
-    maxHeight: 360,
+  generatedPromptInput: {
     borderWidth: 1,
     borderColor: '#cbd5e1',
     borderRadius: 14,
     padding: 14,
+    color: '#0f172a',
     backgroundColor: '#f8fafc',
+    fontSize: 15,
+    lineHeight: 22,
   },
   metadataGrid: {
     gap: 10,
