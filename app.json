@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Prompt Actions",
+    "slug": "prompt-actions",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.promptactions.app"
+    }
+  }
+}
