@@ -138,6 +138,30 @@ This was primarily a validation/documentation task. Product code was not changed
 - Fallback was partially validated by direct-intent smoke showing hardcoded-only template labels, but a controlled cleared-data/database-missing scenario was not separately run.
 - Maestro direct-intent validation does not prove source-app context-menu exposure.
 
+#### Current Task 027 ship-pass rerun — 2026-06-04
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Package scripts re-inspected | Passed | `package.json` has `typecheck`, `lint`, `test`, `android`, and one generic `e2e` script. There is no separate `e2e:maestro` script; Maestro flows are run with `npm run e2e -- <flow>`. |
+| Device/emulator for rerun | Passed | `emulator-5554` / `Pixel_8_API_35`; model `sdk_gphone16k_arm64`; Android `15`; API `35`; installed development build package path observed with `adb shell pm path com.promptactions.app`. |
+| Automated checks rerun | Passed | `npm run typecheck`, `npm run lint`, `npm run test`, and `cd android && ./gradlew :app:assembleDebug` passed. Vitest reported 8 files and 28 tests passed. Gradle emitted existing Expo/manifest/deprecation notices but built successfully. |
+| Fallback direct-intent smoke rerun | Passed | After `adb shell pm clear com.promptactions.app`, direct `ACTION_PROCESS_TEXT` launch plus `npm run e2e -- e2e/maestro/process-text-happy.yaml` passed on `Pixel_8_API_35`, showing hardcoded fallback templates and generated-prompt/copy/share reachability. An initial direct-intent command without quoting the selected-text extra failed because the host shell split the selected text; the quoted command passed. |
+| Shared-template native popup smoke rerun | Passed with test harness note | After the React Native Maestro create/edit setup, the native popup showed a stored shared SQLite template (`E2E Template`) and allowed template selection, generated prompt UI, Copy prompt, and More apps reachability using a temporary focused Maestro flow at `/tmp/prompt-actions-task027-shared-popup.yaml`. This validates direct native popup reading from shared SQLite on the emulator. |
+| Existing `template-editor-popup-sync.yaml` flow | Failed / harness drift | `npm run e2e -- e2e/maestro/template-editor-popup-sync.yaml` expected `E2E Template Edited`, but the emulator database row after setup contained `E2E Template`, so the assertion failed. A separate focused smoke confirmed native shared-template visibility with the actual stored row. This points to React Native editor E2E/setup drift, not a native popup read failure. |
+| Shared-template prompt generation | Partially passed | The shared-template smoke selected the stored template and reached generated prompt UI. The exact generated prompt text and clipboard/share payload were not asserted by Maestro. |
+| Disabled popup templates hidden | Not runtime-tested | Current product UI does not yet expose a simple disable path in this validation flow, and no direct database mutation was used for this task. Native and React Native query filters for `is_enabled_in_popup = 1` were inspected. |
+| App icon opens React Native app | Not rerun manually | Manifest inspection still shows `.MainActivity` as the launcher and `.ProcessTextPopupActivity` only as the process-text target. |
+| Source-app context menu | Not rerun manually | Rerun used direct `ACTION_PROCESS_TEXT` intents, so source-app exposure remains covered only by prior manual reports. |
+
+#### Updated Task 027 known gaps from ship-pass rerun
+
+- The user-reported shared-template render pass still lacks recorded device, Android/API, source-app, and build/install details.
+- Prompt generation UI was rechecked with a clearly distinguished shared-storage template row, but exact generated text, clipboard payload, and share payload were not asserted for that row.
+- Disabled-template hiding was not runtime-tested because there is no current product UI for disabling templates in this validation flow.
+- Fallback templates were validated on a controlled cleared-app-data emulator run with direct `ACTION_PROCESS_TEXT`.
+- The existing `template-editor-popup-sync.yaml` flow has setup/assertion drift and should be cleaned up in the E2E maintenance task.
+- Maestro direct-intent validation does not prove source-app context-menu exposure.
+
 ### Task 028 React Native shared-template management validation — 2026-06-04
 
 Purpose: record manual verification for connecting the React Native template picker/management surface to shared SQLite storage.
