@@ -106,6 +106,7 @@ Existing native files:
 - `android/app/src/main/java/com/promptactions/app/MainApplication.kt`
 - `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffModule.kt`
 - `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffPackage.kt`
+- `android/app/src/main/java/com/promptactions/app/ProcessTextPopupActivity.kt`
 
 Current behavior:
 
@@ -113,8 +114,9 @@ Current behavior:
 - `MainActivity.kt` reads process-text intents on cold start and `onNewIntent`.
 - `ProcessTextHandoffModule.kt` exposes the latest handoff to React Native.
 - React Native displays selected text and supports current TypeScript template flow.
+- `ProcessTextPopupActivity.kt` exists as a minimal native Activity shell with placeholder UI and is declared in the manifest, but it is not yet the process-text target.
 
-This remains useful as a proven selected-text spike, but it is not the target UX after the native contextual popup pivot.
+The `MainActivity` process-text path remains useful as a proven selected-text spike, but it is not the target UX after the native contextual popup pivot.
 
 ## Target Native Android Design
 
@@ -141,7 +143,7 @@ Target direction:
 - Register the process-text intent filter on the popup Activity once implemented.
 - Use a dialog/no-history style where appropriate so the flow feels contextual and lightweight.
 
-The existing `MainActivity` process-text spike may be preserved temporarily while the popup Activity is developed. After the popup is validated, the manifest should avoid routing selected-text entry through the full React Native shell unless a fallback is intentionally needed.
+The existing `MainActivity` process-text spike may be preserved temporarily while the popup Activity is developed. A minimal `ProcessTextPopupActivity` shell now exists, but `ACTION_PROCESS_TEXT` still routes to `MainActivity` until routing is moved and validated. After the popup is validated, the manifest should avoid routing selected-text entry through the full React Native shell unless a fallback is intentionally needed.
 
 ### Popup Activity Behavior
 
@@ -483,7 +485,7 @@ This validates the old selected-text bridge spike only. It does not validate the
 
 ## Known Gaps
 
-- No native dialog-style popup Activity exists yet.
+- A minimal native popup Activity shell exists, but it is not dialog-styled and is not yet routed from `ACTION_PROCESS_TEXT`.
 - No native template rendering exists yet.
 - No native copy/share/handoff implementation exists yet.
 - No AI-focused handoff picker exists yet.

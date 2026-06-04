@@ -36,7 +36,7 @@ npm run android
 
 Expo Go is not a valid validation target for the selected-text integration because `ACTION_PROCESS_TEXT` requires native Android manifest/activity behavior.
 
-Native Android files now exist under `android/`, and the selected-text spike is implemented through `MainActivity`. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
+Native Android files now exist under `android/`, and the selected-text spike is currently still implemented through `MainActivity`. A minimal `ProcessTextPopupActivity` shell also exists, but selected-text routing has not moved to it yet. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
 The app uses `expo-clipboard` for copy actions. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
 
@@ -51,7 +51,7 @@ Validate the selected-text spike on an Android emulator or physical device:
 - Check empty/missing selected text behavior if possible.
 - Confirm no network submission, telemetry, or direct ChatGPT automation occurs.
 
-Useful build check:
+Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
 
