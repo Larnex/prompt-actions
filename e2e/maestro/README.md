@@ -32,6 +32,7 @@ Shared subflows:
 ## What they do not cover
 
 - React Native history save/copy/delete/clear flows are not currently automated. The clean React Native launcher flow does not receive selected text after the native popup pivot, so it cannot generate a real prompt preview to save without adding a hidden test-only history seed/backdoor. Keep this as manual validation until a product-level seeded history fixture or navigable prompt-generation flow exists.
+- React Native reset-default-template behavior is not currently automated end-to-end. The storage helper is covered by unit-level row/reset tests; preserving custom templates, history, and settings still needs manual validation in a development build until a focused settings/reset flow is added.
 
 These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item in `docs/MANUAL_TEST_RESULTS.md`.
 

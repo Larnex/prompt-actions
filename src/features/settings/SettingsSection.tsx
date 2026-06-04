@@ -8,9 +8,13 @@ type SettingsSectionProps = {
   historyEnabled: boolean;
   isBusy?: boolean;
   loadError?: string | null;
+  onCancelResetDefaultTemplates: () => void;
+  onConfirmResetDefaultTemplates: () => void;
   onRefreshSettings: () => void;
+  onRequestResetDefaultTemplates: () => void;
   onToggleAiTarget: (target: AiHandoffTargetSetting) => void;
   onToggleHistoryEnabled: () => void;
+  resetDefaultTemplatesPending: boolean;
   settingsStatus: string | null;
 };
 
@@ -19,9 +23,13 @@ export function SettingsSection({
   historyEnabled,
   isBusy = false,
   loadError = null,
+  onCancelResetDefaultTemplates,
+  onConfirmResetDefaultTemplates,
   onRefreshSettings,
+  onRequestResetDefaultTemplates,
   onToggleAiTarget,
   onToggleHistoryEnabled,
+  resetDefaultTemplatesPending,
   settingsStatus,
 }: SettingsSectionProps) {
   return (
@@ -81,6 +89,61 @@ export function SettingsSection({
             {historyEnabled ? 'Turn off' : 'Turn on'}
           </Text>
         </Pressable>
+      </View>
+
+      <View style={styles.settingCard}>
+        <View style={styles.settingTextColumn}>
+          <Text style={styles.settingTitle}>Default templates</Text>
+          <Text style={styles.settingBody}>
+            {resetDefaultTemplatesPending
+              ? 'Confirm reset to restore bundled default templates. Custom templates, history, and settings will be kept.'
+              : 'Restore bundled default templates if defaults were edited or deleted. Custom templates are kept.'}
+          </Text>
+        </View>
+        {resetDefaultTemplatesPending ? (
+          <View style={styles.buttonRow}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isBusy}
+              onPress={onCancelResetDefaultTemplates}
+              testID="settings-reset-default-templates-cancel-button"
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                isBusy ? styles.buttonDisabled : null,
+                pressed ? styles.buttonPressed : null,
+              ]}
+            >
+              <Text style={styles.secondaryButtonText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isBusy}
+              onPress={onConfirmResetDefaultTemplates}
+              testID="settings-reset-default-templates-confirm-button"
+              style={({ pressed }) => [
+                styles.dangerButton,
+                isBusy ? styles.buttonDisabled : null,
+                pressed ? styles.buttonPressed : null,
+              ]}
+            >
+              <Text style={styles.dangerButtonText}>Confirm reset</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            disabled={isBusy}
+            onPress={onRequestResetDefaultTemplates}
+            testID="settings-reset-default-templates-button"
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              isBusy ? styles.buttonDisabled : null,
+              pressed ? styles.buttonPressed : null,
+            ]}
+          >
+            <Text style={styles.secondaryButtonText}>Reset defaults</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.targetsSection}>
@@ -245,6 +308,24 @@ const styles = StyleSheet.create({
     color: '#334155',
     fontSize: 13,
     fontWeight: '700',
+  },
+  dangerButton: {
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    backgroundColor: '#fef2f2',
+  },
+  dangerButtonText: {
+    color: '#b91c1c',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   buttonDisabled: {
     opacity: 0.55,

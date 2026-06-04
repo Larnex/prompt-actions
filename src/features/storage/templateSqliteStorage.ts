@@ -5,6 +5,7 @@ import type { PromptTemplate } from '../templates/templateTypes';
 import {
   PROMPT_ACTIONS_DATABASE_NAME,
   PROMPT_TEMPLATES_TABLE_NAME,
+  getResetDefaultTemplateRows,
   promptTemplateFromRow,
   promptTemplateToRow,
   type PromptTemplateRow,
@@ -157,6 +158,19 @@ export async function deleteStoredTemplate(
   });
 }
 
+export async function resetDefaultStoredTemplates(database?: SQLiteDatabase): Promise<void> {
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    await resetDefaultStoredTemplatesWithDatabase(database);
+    return;
+  }
+
+  await runQueuedStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+    await resetDefaultStoredTemplatesWithDatabase(activeDatabase);
+  });
+}
+
 export async function runQueuedStorageOperation<T>(
   operation: (database: SQLiteDatabase) => Promise<T>,
 ): Promise<T> {
@@ -265,4 +279,22 @@ async function deleteStoredTemplateWithDatabase(
     `DELETE FROM ${PROMPT_TEMPLATES_TABLE_NAME} WHERE id = ?`,
     templateId,
   );
+}
+
+async function resetDefaultStoredTemplatesWithDatabase(database: SQLiteDatabase): Promise<void> {
+  for (const row of getResetDefaultTemplateRows(DEFAULT_PROMPT_TEMPLATES)) {
+    await database.runAsync(
+      UPSERT_TEMPLATE_SQL,
+      row.id,
+      row.title,
+      row.category,
+      row.body,
+      row.is_favorite,
+      row.is_default,
+      row.is_enabled_in_popup,
+      row.sort_order,
+      row.created_at,
+      row.updated_at,
+    );
+  }
 }

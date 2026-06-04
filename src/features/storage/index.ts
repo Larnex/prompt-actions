@@ -40,11 +40,13 @@ export {
   getPopupEnabledTemplates,
   initializeTemplateStorage,
   openPromptActionsDatabase,
+  resetDefaultStoredTemplates,
   upsertStoredTemplate,
 } from './templateSqliteStorage';
 export {
   PROMPT_ACTIONS_DATABASE_NAME,
   PROMPT_TEMPLATES_TABLE_NAME,
+  getResetDefaultTemplateRows,
   promptTemplateFromRow,
   promptTemplateToRow,
   type PersistedPromptTemplate,

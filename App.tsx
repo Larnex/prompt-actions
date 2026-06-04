@@ -29,6 +29,7 @@ import {
   initializeSettingsStorage,
   initializeTemplateStorage,
   insertPromptHistoryItem,
+  resetDefaultStoredTemplates,
   setAiHandoffTargetEnabled,
   setHistoryEnabledSetting,
   upsertStoredTemplate,
@@ -133,6 +134,7 @@ export default function App() {
   });
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
   const [settingsBusy, setSettingsBusy] = useState(false);
+  const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
   const visibleGeneratedPrompt =
     generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
@@ -332,6 +334,7 @@ export default function App() {
     const nextHistoryEnabled = !activeSettings.historyEnabled;
     setSettingsBusy(true);
     setSettingsStatus(null);
+    setIsResetDefaultTemplatesPending(false);
 
     try {
       await setHistoryEnabledSetting(nextHistoryEnabled, new Date().toISOString());
@@ -360,6 +363,7 @@ export default function App() {
     const nextIsEnabled = !target.isEnabled;
     setSettingsBusy(true);
     setSettingsStatus(null);
+    setIsResetDefaultTemplatesPending(false);
 
     try {
       await setAiHandoffTargetEnabled(target.id, nextIsEnabled, new Date().toISOString());
@@ -373,6 +377,54 @@ export default function App() {
     } catch (error) {
       await refreshSettings();
       setSettingsStatus(`Could not update AI target setting. ${getErrorMessage(error)}`);
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
+
+  function handleRequestResetDefaultTemplates() {
+    if (settingsBusy) {
+      return;
+    }
+
+    setIsResetDefaultTemplatesPending(true);
+    setSettingsStatus("Tap Confirm reset to restore bundled defaults. Custom templates, history, and settings will be kept.");
+  }
+
+  function handleCancelResetDefaultTemplates() {
+    if (settingsBusy) {
+      return;
+    }
+
+    setIsResetDefaultTemplatesPending(false);
+    setSettingsStatus("Reset default templates canceled.");
+  }
+
+  async function handleConfirmResetDefaultTemplates() {
+    if (settingsBusy || !isResetDefaultTemplatesPending) {
+      return;
+    }
+
+    setSettingsBusy(true);
+    setSettingsStatus(null);
+
+    try {
+      await resetDefaultStoredTemplates();
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === "success") {
+        setIsResetDefaultTemplatesPending(false);
+        setPendingDeleteTemplateId(null);
+        setTemplateEditorState(null);
+        setTemplateEditorError(null);
+        setTemplateStorageStatus("Bundled default templates restored locally.");
+        setSettingsStatus("Bundled default templates restored. Custom templates, history, and settings were kept.");
+      } else if (refreshedState.status === "failure") {
+        setSettingsStatus(`Default templates were reset, but the template list could not refresh. ${refreshedState.message}`);
+      }
+    } catch (error) {
+      await refreshStoredTemplates();
+      setSettingsStatus(`Could not reset default templates. ${getErrorMessage(error)}`);
     } finally {
       setSettingsBusy(false);
     }
@@ -982,17 +1034,24 @@ export default function App() {
             loadError={
               settingsState.status === "failure" ? settingsState.message : null
             }
+            onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
+            onConfirmResetDefaultTemplates={() => {
+              void handleConfirmResetDefaultTemplates();
+            }}
             onRefreshSettings={() => {
               setSettingsStatus(null);
+              setIsResetDefaultTemplatesPending(false);
               setSettingsState({ status: "loading", settings: activeSettings });
               void refreshSettings();
             }}
+            onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
             onToggleAiTarget={(target) => {
               void handleToggleAiTarget(target);
             }}
             onToggleHistoryEnabled={() => {
               void handleToggleHistoryEnabled();
             }}
+            resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
             settingsStatus={settingsStatus}
           />
         </View>

@@ -33,6 +33,10 @@ export function promptTemplateToRow(template: PromptTemplate): PromptTemplateRow
   };
 }
 
+export function getResetDefaultTemplateRows(templates: PromptTemplate[]): PromptTemplateRow[] {
+  return templates.map(promptTemplateToRow);
+}
+
 export function promptTemplateFromRow(row: PromptTemplateRow): PromptTemplate {
   return {
     id: row.id,

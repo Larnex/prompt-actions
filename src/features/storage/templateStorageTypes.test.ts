@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROMPT_TEMPLATES } from '../templates/defaultTemplates';
-import { promptTemplateFromRow, promptTemplateToRow, type PromptTemplateRow } from './templateStorageTypes';
+import {
+  getResetDefaultTemplateRows,
+  promptTemplateFromRow,
+  promptTemplateToRow,
+  type PromptTemplateRow,
+} from './templateStorageTypes';
 
 describe('template storage mapping', () => {
   it('maps prompt template booleans to SQLite integer flags', () => {
@@ -60,5 +65,25 @@ describe('template storage mapping', () => {
         updated_at: '2026-06-04T00:00:00.000Z',
       }).category,
     ).toBe('Reading');
+  });
+
+  it('builds reset rows from bundled default template values', () => {
+    const editedDefault = {
+      ...DEFAULT_PROMPT_TEMPLATES[0],
+      title: 'Edited locally',
+      isFavorite: true,
+      isEnabledInPopup: false,
+    };
+
+    const [resetRow] = getResetDefaultTemplateRows([DEFAULT_PROMPT_TEMPLATES[0]]);
+    const [editedRow] = getResetDefaultTemplateRows([editedDefault]);
+
+    expect(resetRow).toEqual(promptTemplateToRow(DEFAULT_PROMPT_TEMPLATES[0]));
+    expect(resetRow.id).toBe(editedRow.id);
+    expect(resetRow.title).toBe(DEFAULT_PROMPT_TEMPLATES[0].title);
+    expect(resetRow.is_favorite).toBe(DEFAULT_PROMPT_TEMPLATES[0].isFavorite ? 1 : 0);
+    expect(resetRow.is_enabled_in_popup).toBe(DEFAULT_PROMPT_TEMPLATES[0].isEnabledInPopup ? 1 : 0);
+    expect(resetRow.title).not.toBe(editedRow.title);
+    expect(resetRow.is_enabled_in_popup).not.toBe(editedRow.is_enabled_in_popup);
   });
 });
