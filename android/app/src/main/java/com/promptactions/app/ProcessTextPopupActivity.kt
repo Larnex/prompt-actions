@@ -17,9 +17,21 @@ import android.widget.TextView
 
 class ProcessTextPopupActivity : Activity() {
   private val hardcodedPopupTemplates = listOf(
-    PopupTemplate(id = "summarize", title = "Summarize"),
-    PopupTemplate(id = "simple_terms", title = "Explain in simple terms"),
-    PopupTemplate(id = "translate", title = "Translate")
+    PopupTemplate(
+      id = "summarize",
+      title = "Summarize",
+      body = "Summarize the selected text in 3 concise bullet points.\n\nSelected text:\n{{selection}}"
+    ),
+    PopupTemplate(
+      id = "simple_terms",
+      title = "Explain in simple terms",
+      body = "Explain the selected text in simple terms. Use short sentences and include one example.\n\nSelected text:\n{{selection}}"
+    ),
+    PopupTemplate(
+      id = "translate",
+      title = "Translate",
+      body = "Translate the selected text. Preserve the original meaning and note any important nuance.\n\nSelected text:\n{{selection}}"
+    )
   )
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -127,10 +139,27 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
 
-      val selectedTemplateFeedback = TextView(this).apply {
-        textSize = 14f
-        gravity = Gravity.CENTER
+      val generatedPromptHeading = TextView(this).apply {
+        text = getString(R.string.process_text_generated_prompt_heading)
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.START
         visibility = View.GONE
+      }
+
+      val generatedPromptPreview = TextView(this).apply {
+        textSize = 14f
+        typeface = Typeface.MONOSPACE
+        gravity = Gravity.START
+        maxLines = 8
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+        setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        background = GradientDrawable().apply {
+          shape = GradientDrawable.RECTANGLE
+          setColor(Color.rgb(246, 248, 250))
+          cornerRadius = 12 * density
+        }
       }
 
       hardcodedPopupTemplates.forEach { template ->
@@ -139,11 +168,9 @@ class ProcessTextPopupActivity : Activity() {
           textSize = 14f
           isAllCaps = false
           setOnClickListener {
-            selectedTemplateFeedback.text = getString(
-              R.string.process_text_template_selected_message,
-              template.title
-            )
-            selectedTemplateFeedback.visibility = View.VISIBLE
+            generatedPromptPreview.text = renderTemplate(template.body, selectedText).toBoundedPreview(maxPreviewLength = 900)
+            generatedPromptHeading.visibility = View.VISIBLE
+            generatedPromptPreview.visibility = View.VISIBLE
           }
         }
 
@@ -159,12 +186,22 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       container.addView(
-        selectedTemplateFeedback,
+        generatedPromptHeading,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (12 * density).toInt()
+          topMargin = (16 * density).toInt()
+        }
+      )
+
+      container.addView(
+        generatedPromptPreview,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (8 * density).toInt()
         }
       )
     }
@@ -185,7 +222,8 @@ class ProcessTextPopupActivity : Activity() {
 
   private data class PopupTemplate(
     val id: String,
-    val title: String
+    val title: String,
+    val body: String
   )
 
   private fun Intent?.getProcessTextState(): ProcessTextState {
@@ -195,13 +233,20 @@ class ProcessTextPopupActivity : Activity() {
     )
   }
 
-  private fun String.toBoundedPreview(): String {
-    val maxPreviewLength = 280
+  private fun renderTemplate(body: String, selectedText: String): String {
+    return body.replace(SELECTION_PLACEHOLDER, selectedText)
+  }
+
+  private fun String.toBoundedPreview(maxPreviewLength: Int = 280): String {
     return if (length <= maxPreviewLength) {
       this
     } else {
       take(maxPreviewLength).trimEnd() + "…"
     }
+  }
+
+  companion object {
+    private const val SELECTION_PLACEHOLDER = "{{selection}}"
   }
 
   private fun configureDialogWindow(density: Float) {
