@@ -1,5 +1,39 @@
 # Manual Test Results
 
+## Post-MVP baseline validation — 2026-06-04
+
+Purpose: record the current validation baseline before post-MVP native popup refactor and UI polish work begins.
+
+This record is documentation-only. No product code, native implementation, config plugin, dependency, or E2E files were changed.
+
+### Automated/inspection validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Package scripts inspected | Passed | `package.json` defines `start`, `android`, `e2e`, `typecheck`, `lint`, and `test`. |
+| Expo prebuild config/plugin load | Passed | `npx expo config --type prebuild` completed successfully and listed the local `./plugins/withPromptActionsAndroid` plugin with `withPromptActionsAndroid` plugin history version `1.0.0`. |
+| TypeScript | Passed | `npm run typecheck` completed successfully. |
+| Lint | Passed | `npm run lint` completed successfully. |
+| Unit tests | Passed | `npm run test` completed successfully: Vitest reported 12 test files passed and 43 tests passed. |
+| Android debug build | Passed | `cd android && ./gradlew :app:assembleDebug` completed successfully. Gradle reported existing Expo/Gradle notices, including missing `NODE_ENV` fallback text from Expo constants and deprecated Gradle features, but `BUILD SUCCESSFUL in 20s`. |
+| Native process-text manifest routing | Passed by inspection | `android/app/src/main/AndroidManifest.xml` registers `.ProcessTextPopupActivity` as the exported `android.intent.action.PROCESS_TEXT` / `text/plain` target with `@string/process_text_action_name`; `.MainActivity` remains the `MAIN` / `LAUNCHER` Activity. |
+| Native popup Activity baseline | Passed by inspection | `ProcessTextPopupActivity.kt` exists and reads process-text state from the incoming intent in `onCreate`, keeping the selected-text flow native-local before React Native management UI. |
+| Privacy/scope review | Passed by inspection | This task did not add product behavior, network calls, backend, telemetry, model API execution, auto-submit behavior, or new Android permissions. |
+
+### Manual/e2e runtime validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Manual Android selected-text source-app pass | Not run | No emulator/device/source-app selected-text manual validation was performed for this baseline task. Prior dated manual records remain below. |
+| Maestro e2e flows | Not run | This baseline task ran the commands requested by `docs/IMPLEMENTATION_PLAN.md`; no Maestro flow was required or run. |
+| App icon runtime launch | Not run | Launcher routing was inspected in the manifest only. |
+
+### Baseline known gaps
+
+- Source-app contextual-menu exposure was not revalidated in this baseline task.
+- Direct `ACTION_PROCESS_TEXT` runtime smoke was not rerun in this baseline task.
+- The baseline confirms current build/test/config health before refactor; it does not replace the more detailed manual Android matrix recommended for future polish/demo readiness.
+
 ## Native popup validation record — 2026-06-04
 
 Purpose: consolidate the current manual Android validation status for the native `ACTION_PROCESS_TEXT` popup after Tasks 010–020.
