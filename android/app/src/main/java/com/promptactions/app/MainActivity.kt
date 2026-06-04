@@ -1,6 +1,5 @@
 package com.promptactions.app
 
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 
@@ -18,27 +17,6 @@ class MainActivity : ReactActivity() {
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
     super.onCreate(null)
-    handleProcessTextIntent(intent)
-  }
-
-  override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    setIntent(intent)
-    handleProcessTextIntent(intent)
-  }
-
-  private fun handleProcessTextIntent(intent: Intent?) {
-    if (intent?.action != Intent.ACTION_PROCESS_TEXT) {
-      return
-    }
-
-    val selectedText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() ?: ""
-    val isReadOnly = intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
-
-    ProcessTextHandoffModule.setLatestHandoff(
-      selectedText = selectedText,
-      isReadOnly = isReadOnly
-    )
   }
 
   /**

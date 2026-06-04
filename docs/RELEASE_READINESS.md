@@ -112,11 +112,13 @@ Preserve:
 Files:
 
 - `android/app/src/main/java/com/promptactions/app/ProcessTextPopupActivity.kt`
+- `android/app/src/main/java/com/promptactions/app/ProcessTextState.kt`
+- `android/app/src/main/java/com/promptactions/app/PromptTemplateRenderer.kt`
+- `android/app/src/main/java/com/promptactions/app/DefaultPopupTemplates.kt`
+- `android/app/src/main/java/com/promptactions/app/AiTargetDetector.kt`
 - `android/app/src/main/java/com/promptactions/app/SharedTemplateStorage.kt`
 - `android/app/src/main/java/com/promptactions/app/MainActivity.kt`
 - `android/app/src/main/java/com/promptactions/app/MainApplication.kt`
-- `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffModule.kt`
-- `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffPackage.kt`
 
 Preserve:
 
@@ -128,8 +130,8 @@ Preserve:
 - SQLite table/column assumptions stay aligned with React Native storage contracts
 - Copy prompt, More apps/share, and ChatGPT fallback remain explicit user actions
 - Claude/Gemini placeholder behavior remains guarded until implemented in a scoped task
-- `MainActivity` continues to launch the React Native full app normally
-- older React Native process-text handoff module/package code remains reference/fallback code unless a scoped cleanup task removes it
+- `MainActivity` continues to launch the React Native full app normally and does not handle process-text intents
+- the removed React Native process-text handoff module/package stays removed unless a future ADR/task intentionally adds a new full-app fallback
 
 ### Android resources
 

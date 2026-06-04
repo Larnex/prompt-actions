@@ -13,8 +13,6 @@ import {
   View,
 } from "react-native";
 
-import { hasSelectedText } from "./src/features/processText/processTextHandoff";
-import { useProcessTextHandoff } from "./src/features/processText/useProcessTextHandoff";
 import { HistorySection } from "./src/features/history";
 import { SettingsSection } from "./src/features/settings";
 import {
@@ -94,11 +92,8 @@ type SettingsState =
   | { status: "failure"; settings: AppSettings | null; message: string };
 
 export default function App() {
-  const handoff = useProcessTextHandoff();
-  const hasHandoffText = hasSelectedText(handoff);
-  const handoffSelectedText = handoff?.selectedText ?? "";
   const [localSourceText, setLocalSourceText] = useState("");
-  const selectedText = hasHandoffText ? handoffSelectedText : localSourceText;
+  const selectedText = localSourceText;
   const hasPromptSourceText = selectedText.trim().length > 0;
   const [generatedPrompt, setGeneratedPrompt] =
     useState<GeneratedPromptState | null>(null);
@@ -698,50 +693,12 @@ export default function App() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.eyebrow}>Android MVP debug shell</Text>
+        <Text style={styles.eyebrow}>Android MVP management shell</Text>
         <Text style={styles.title}>Prompt Actions</Text>
         <Text style={styles.subtitle}>
-          Android selected-text handoff is wired for the native spike. Use an
-          Android selected-text menu to send text into this local debug display.
+          Android selected-text actions now open the native popup. Use this full
+          app to manage templates, history, settings, and local prompt drafts.
         </Text>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Selected text preview</Text>
-          {hasHandoffText ? (
-            <>
-              <ScrollView style={styles.previewBox} nestedScrollEnabled>
-                <Text style={styles.previewText}>{handoff.selectedText}</Text>
-              </ScrollView>
-              <View style={styles.metadataGrid}>
-                <View style={styles.metadataItem}>
-                  <Text style={styles.metadataLabel}>Source</Text>
-                  <Text style={styles.metadataValue}>{handoff.source}</Text>
-                </View>
-                <View style={styles.metadataItem}>
-                  <Text style={styles.metadataLabel}>Read-only</Text>
-                  <Text style={styles.metadataValue}>
-                    {handoff.isReadOnly ? "Yes" : "No"}
-                  </Text>
-                </View>
-                <View style={styles.metadataItem}>
-                  <Text style={styles.metadataLabel}>Received</Text>
-                  <Text style={styles.metadataValue}>{handoff.receivedAt}</Text>
-                </View>
-              </View>
-            </>
-          ) : (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>
-                No selected text received yet
-              </Text>
-              <Text style={styles.emptyText}>
-                Open this app from an Android selected-text action to populate
-                this local in-memory display, or enter local source text below
-                to compose a prompt in the full app.
-              </Text>
-            </View>
-          )}
-        </View>
 
         <View style={styles.card}>
           {storedTemplatesState.status === "loading" ? (
@@ -845,25 +802,17 @@ export default function App() {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Local source text</Text>
           <Text style={styles.emptyText}>
-            Use this full-app input to compose and save prompts locally when the app was not opened from Android selected text. Android process-text handoff text is used instead whenever it is present.
+            Use this full-app input to compose and save prompts locally. Android selected-text actions use the native popup instead of this React Native shell.
           </Text>
           <TextInput
             accessibilityLabel="Local source text for prompt generation"
-            editable={!hasHandoffText}
             multiline
             onChangeText={setLocalSourceText}
-            placeholder={
-              hasHandoffText
-                ? "Using Android selected-text handoff above"
-                : "Paste or type text to use with templates"
-            }
-            style={[
-              styles.localSourceInput,
-              hasHandoffText ? styles.localSourceInputDisabled : null,
-            ]}
+            placeholder="Paste or type text to use with templates"
+            style={styles.localSourceInput}
             testID="local-source-text-input"
             textAlignVertical="top"
-            value={hasHandoffText ? handoffSelectedText : localSourceText}
+            value={localSourceText}
           />
         </View>
 
@@ -1278,19 +1227,6 @@ const styles = StyleSheet.create({
     padding: 14,
     backgroundColor: "#eff6ff",
   },
-  previewBox: {
-    maxHeight: 280,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 14,
-    padding: 14,
-    backgroundColor: "#f8fafc",
-  },
-  previewText: {
-    color: "#0f172a",
-    fontSize: 15,
-    lineHeight: 22,
-  },
   generatedMeta: {
     marginBottom: 12,
     color: "#475569",
@@ -1365,23 +1301,6 @@ const styles = StyleSheet.create({
   storageSmokeStatusFailure: {
     color: "#b91c1c",
   },
-  metadataGrid: {
-    gap: 10,
-    marginTop: 14,
-  },
-  metadataItem: {
-    gap: 4,
-  },
-  metadataLabel: {
-    color: "#64748b",
-    fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
-  },
-  metadataValue: {
-    color: "#334155",
-    fontSize: 14,
-  },
   emptyBox: {
     borderWidth: 1,
     borderColor: "#cbd5e1",
@@ -1417,9 +1336,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     fontSize: 15,
     lineHeight: 21,
-  },
-  localSourceInputDisabled: {
-    color: "#64748b",
-    backgroundColor: "#f1f5f9",
   },
 });

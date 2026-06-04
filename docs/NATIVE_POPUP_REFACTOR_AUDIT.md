@@ -88,14 +88,16 @@ Avoid in the next refactor:
 
 ## Stale Process-Text Spike Code Disposition
 
+Task 047 completed the cleanup that this audit deferred. Current disposition:
+
 | File | Classification | Rationale |
 | --- | --- | --- |
-| `MainActivity.kt` process-text handling | Defer removal | It is superseded by manifest routing to `ProcessTextPopupActivity`, but still acts as historical/fallback spike code and feeds the React Native handoff module if a future explicit fallback routes selected text back to the full app. Removal should be a separate cleanup task after confirming React Native no longer uses the module. |
-| `ProcessTextHandoffModule.kt` | Defer removal | The native module exposes the old React Native selected-text handoff shape. It may still be referenced by React Native debug/full-app code. Remove only in the planned stale-spike cleanup task after checking TypeScript imports/usages and native package registration. |
-| `ProcessTextHandoffPackage.kt` | Defer removal | It exists solely to register `ProcessTextHandoffModule`. It should be removed together with the module, not independently. |
-| `MainApplication.kt` manual package registration | Defer removal | This registration is still required while `ProcessTextHandoffPackage` exists. Remove only as part of the same scoped cleanup. |
+| `MainActivity.kt` process-text handling | Removed | It was superseded by manifest routing to `ProcessTextPopupActivity`; `MainActivity` now remains only the React Native launcher/deep-link host. |
+| `ProcessTextHandoffModule.kt` | Removed | The old React Native selected-text handoff bridge is no longer part of the active architecture. |
+| `ProcessTextHandoffPackage.kt` | Removed | The package existed only to register the removed native module. |
+| `MainApplication.kt` manual package registration | Removed | Manual registration is no longer needed after removing `ProcessTextHandoffPackage`. |
 
-No stale spike code should be removed during the next behavior-preserving popup refactor unless that task explicitly expands to the cleanup task.
+The superseded MainActivity/React Native handoff spike remains documented through `docs/adr/2026-06-03-use-mainactivity-for-android-process-text-entry.md` as historical context only.
 
 ## Native Source and Plugin Template Drift
 
