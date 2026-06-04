@@ -1,0 +1,106 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- tapOn:
+    id: "template-management-create-button"
+- assertVisible:
+    id: "template-editor-root"
+- tapOn:
+    id: "template-editor-title-input"
+- inputText: "E2E Reset Custom"
+- hideKeyboard
+- tapOn:
+    id: "template-editor-category-study"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-body-input"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-body-input"
+- inputText: "Reset validation custom prompt: {{selection}}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "template-editor-save-button"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-save-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Reset Custom"
+- hideKeyboard
+- assertVisible: "E2E Reset Custom"
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "Summarize"
+- hideKeyboard
+- assertVisible: "Summarize"
+- scrollUntilVisible:
+    element:
+      id: "template-management-delete-button"
+    direction: DOWN
+- tapOn:
+    id: "template-management-delete-button"
+- assertVisible:
+    id: "template-management-delete-confirmation"
+- tapOn:
+    id: "template-management-confirm-delete-button"
+- waitForAnimationToEnd
+- assertVisible: "No managed templates found"
+- scrollUntilVisible:
+    element:
+      id: "settings-section-root"
+    direction: DOWN
+- assertVisible:
+    id: "settings-reset-default-templates-button"
+- tapOn:
+    id: "settings-reset-default-templates-button"
+- assertVisible:
+    id: "settings-reset-default-templates-cancel-button"
+- assertVisible:
+    id: "settings-reset-default-templates-confirm-button"
+- tapOn:
+    id: "settings-reset-default-templates-cancel-button"
+- assertVisible:
+    id: "settings-reset-default-templates-button"
+- tapOn:
+    id: "settings-reset-default-templates-button"
+- tapOn:
+    id: "settings-reset-default-templates-confirm-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Bundled default templates restored. Custom templates, history, and settings were kept."
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "settings-history-toggle-button"
+    direction: UP
+- tapOn:
+    id: "settings-history-toggle-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "History saving is disabled. Existing history remains local."
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "Summarize"
+- hideKeyboard
+- assertVisible: "Summarize"
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Reset Custom"
+- hideKeyboard
+- assertVisible: "E2E Reset Custom"
