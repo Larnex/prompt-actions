@@ -165,6 +165,7 @@ Known limitations:
 - Development/debugging commands: `docs/DEBUGGING.md`
 - Manual Android validation record: `docs/MANUAL_TEST_RESULTS.md`
 - Demo notes and known limitations: `docs/DEMO_NOTES.md`
+- Release readiness and native reproducibility: `docs/RELEASE_READINESS.md`
 - Maestro E2E flows: `e2e/maestro/README.md`
 - Expo Android development-build ADR: `docs/adr/2026-06-03-use-expo-development-build-android-mvp.md`
 - Native contextual popup ADR: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`
