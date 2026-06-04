@@ -269,7 +269,9 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
-      hardcodedPopupTemplates.forEach { template ->
+      val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { hardcodedPopupTemplates }
+
+      popupTemplates.forEach { template ->
         val templateButton = Button(this).apply {
           text = template.title
           textSize = 14f
@@ -370,12 +372,6 @@ class ProcessTextPopupActivity : Activity() {
   private data class ProcessTextState(
     val selectedText: String?,
     val isReadOnly: Boolean
-  )
-
-  private data class PopupTemplate(
-    val id: String,
-    val title: String,
-    val body: String
   )
 
   private data class AiTarget(

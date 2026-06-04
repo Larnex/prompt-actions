@@ -235,15 +235,17 @@ The previous options considered were SharedPreferences/DataStore with a React Na
 Current React Native database contract:
 
 - Database filename: `prompt-actions.db`.
+- Expo SQLite default Android directory: `<app files dir>/SQLite`, matching `expo-sqlite`'s native `defaultDatabaseDirectory`.
+- Native popup path: `<app files dir>/SQLite/prompt-actions.db`.
 - Template table: `prompt_templates`.
 - Template booleans are stored as integer `0`/`1` flags for native Android readability.
 - Template timestamps are stored as ISO strings.
 - Default templates are seeded only when the template table is empty.
 - The React Native debug shell includes a storage runtime smoke action that initializes storage, reads all templates, reads popup-enabled templates, and confirms repeated initialization does not duplicate defaults. Task 025 runtime smoke was user-reported as passed.
+- The native popup reads enabled templates directly from SQLite without loading React Native and falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable.
 
 Before connecting persistent templates/history to product flows:
 
-- Prove the Kotlin popup can read enabled templates from the same database without loading React Native.
 - Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
 - Add settings, AI targets, and history schemas only in scoped future tasks.
 
