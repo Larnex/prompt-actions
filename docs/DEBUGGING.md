@@ -36,7 +36,7 @@ npm run android
 
 Expo Go is not a valid validation target for the selected-text integration because `ACTION_PROCESS_TEXT` requires native Android manifest/activity behavior.
 
-Native Android files now exist under `android/`. The original selected-text spike was implemented through `MainActivity`, but selected-text routing now points to the minimal native `ProcessTextPopupActivity` shell. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
+Native Android files now exist under `android/`. The original selected-text spike was implemented through `MainActivity`, but selected-text routing now points to the minimal dialog-style native `ProcessTextPopupActivity` shell. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
 The app uses `expo-clipboard` for copy actions. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
 
@@ -44,8 +44,10 @@ Validate the current selected-text route on an Android emulator or physical devi
 
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
-- Tap Prompt Actions and confirm the native popup placeholder opens.
+- Tap Prompt Actions and confirm the native dialog-style popup placeholder opens.
 - Confirm app icon launch still opens the React Native app.
+- Press Back and confirm the popup dismisses safely.
+- If supported, tap outside the popup and confirm it dismisses safely.
 - Repeat with the app closed for cold start.
 - Repeat with the app already running if feasible.
 - Confirm no selected text is displayed in the popup yet.
@@ -54,6 +56,12 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 012:
+
+- Result: popup shape and dismiss behavior were reported as manually verified.
+- Scope: dialog-like/bounded popup behavior, Back dismissal, and outside-tap dismissal.
+- Device/emulator, Android version, and selected-text source app were not recorded.
 
 Manual validation recorded 2026-06-03:
 

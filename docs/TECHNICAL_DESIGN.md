@@ -97,7 +97,7 @@ React Native should not be required for the fast contextual selected-text flow o
 
 ## Current Native Android Status
 
-Native Android selected-text behavior is currently implemented as an initial spike through `MainActivity`.
+Native Android selected-text behavior was initially spiked through `MainActivity`; current selected-text routing targets a dedicated native popup Activity.
 
 Existing native files:
 
@@ -112,7 +112,7 @@ Current behavior:
 
 - `AndroidManifest.xml` registers the `ACTION_PROCESS_TEXT` / `text/plain` intent filter on `.ProcessTextPopupActivity`.
 - `.MainActivity` remains the launcher and Expo dev-client/deep-link React Native host.
-- `ProcessTextPopupActivity.kt` exists as a minimal native Activity shell with placeholder UI and is now the process-text target.
+- `ProcessTextPopupActivity.kt` exists as a minimal native dialog-style Activity shell with placeholder UI and is now the process-text target.
 - `MainActivity.kt`, `ProcessTextHandoffModule.kt`, and `ProcessTextHandoffPackage.kt` still contain the original React Native handoff spike code for reference/fallback development, but process-text intents no longer route there from the manifest.
 
 The `MainActivity` process-text path remains useful as historical spike code, but the manifest now points selected-text entry at the native popup shell.
@@ -140,7 +140,7 @@ Target direction:
 - Keep `MainActivity` as the React Native full app launcher.
 - Add or refactor toward a dedicated Kotlin dialog-style Activity for `ACTION_PROCESS_TEXT`, for example `ProcessTextPopupActivity`.
 - Register the process-text intent filter on the popup Activity once implemented.
-- Use a dialog/no-history style where appropriate so the flow feels contextual and lightweight.
+- Use a dialog/no-history style where appropriate so the flow feels contextual and lightweight. The current popup shell uses a dialog-style Activity theme, no-history/recents behavior, Back dismissal, and outside-tap dismissal.
 
 The existing `MainActivity` process-text spike may be preserved temporarily while the popup Activity is developed. A minimal `ProcessTextPopupActivity` shell now exists, and `ACTION_PROCESS_TEXT` routes to it from the manifest. After the popup is validated, selected-text entry should continue avoiding the full React Native shell unless a fallback is intentionally needed.
 
@@ -467,7 +467,7 @@ The original MainActivity selected-text spike was manually validated on Android 
 - Cold start worked with Metro running.
 - Already-running updates worked.
 
-This validates the old selected-text bridge spike only. It does not validate the new native popup architecture.
+This validates the old selected-text bridge spike only. Task 012 popup shape and dismiss behavior were later manually reported as verified, but emulator/device and source-app details were not recorded in this document.
 
 ## Implementation Sequence Recommendation
 
@@ -484,7 +484,7 @@ This validates the old selected-text bridge spike only. It does not validate the
 
 ## Known Gaps
 
-- A minimal native popup Activity shell exists and is routed from `ACTION_PROCESS_TEXT`, but it is not dialog-styled yet.
+- A minimal dialog-style native popup Activity shell exists and is routed from `ACTION_PROCESS_TEXT`; manual verification was reported for popup shape and dismiss behavior, but device/source-app details are not recorded.
 - No native selected-text display or empty/long text UI exists yet.
 - No native template rendering exists yet.
 - No native copy/share/handoff implementation exists yet.
