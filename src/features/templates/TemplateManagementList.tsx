@@ -8,19 +8,29 @@ import type { PromptTemplate } from './templateTypes';
 
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
+  onCancelDeleteTemplate: () => void;
+  onConfirmDeleteTemplate: (template: PromptTemplate) => void;
   onCreateTemplate: () => void;
   onEditTemplate: (template: PromptTemplate) => void;
+  onDuplicateTemplate: (template: PromptTemplate) => void;
+  onRequestDeleteTemplate: (template: PromptTemplate) => void;
   onToggleFavorite: (template: PromptTemplate) => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
+  pendingDeleteTemplateId?: string | null;
   updatingTemplateId?: string | null;
 };
 
 export function TemplateManagementList({
   templates,
+  onCancelDeleteTemplate,
+  onConfirmDeleteTemplate,
   onCreateTemplate,
   onEditTemplate,
+  onDuplicateTemplate,
+  onRequestDeleteTemplate,
   onToggleFavorite,
   onTogglePopupEnabled,
+  pendingDeleteTemplateId = null,
   updatingTemplateId = null,
 }: TemplateManagementListProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +58,7 @@ export function TemplateManagementList({
       <View style={styles.header}>
         <Text style={styles.heading}>Template management</Text>
         <Text style={styles.helperText}>
-          Manage local templates, popup visibility, and favorites. Duplicate, delete, and reorder actions are future tasks.
+          Manage local templates, duplicate or delete local rows, popup visibility, and favorites. Reorder is a future task.
         </Text>
         <Text style={styles.summaryText}>
           {templates.length} templates · {popupEnabledCount} shown in popup · {favoriteCount} favorites
@@ -97,6 +107,7 @@ export function TemplateManagementList({
           <View style={styles.templateList}>
             {group.templates.map((template) => {
               const isUpdating = updatingTemplateId !== null;
+              const isPendingDelete = pendingDeleteTemplateId === template.id;
 
               return (
                 <View key={template.id} style={styles.templateCard}>
@@ -151,6 +162,21 @@ export function TemplateManagementList({
                       <Text style={styles.actionButtonText}>Edit</Text>
                     </Pressable>
                     <Pressable
+                      accessibilityLabel={`Duplicate ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onDuplicateTemplate(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        isUpdating ? styles.actionButtonDisabled : null,
+                        pressed ? styles.actionButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={styles.actionButtonText}>Duplicate</Text>
+                    </Pressable>
+                    <Pressable
                       accessibilityLabel={`${template.isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
@@ -188,7 +214,63 @@ export function TemplateManagementList({
                         {template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'}
                       </Text>
                     </Pressable>
+                    <Pressable
+                      accessibilityLabel={`Delete ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onRequestDeleteTemplate(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        styles.deleteButton,
+                        isUpdating ? styles.actionButtonDisabled : null,
+                        pressed ? styles.actionButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={styles.deleteButtonText}>Delete</Text>
+                    </Pressable>
                   </View>
+
+                  {isPendingDelete ? (
+                    <View style={styles.deleteConfirmationBox}>
+                      <Text style={styles.deleteConfirmationTitle}>Delete this template?</Text>
+                      <Text style={styles.deleteConfirmationText}>
+                        This removes only the local template row. Selected text, prompts, and history are not deleted.
+                      </Text>
+                      <View style={styles.actionsRow}>
+                        <Pressable
+                          accessibilityLabel={`Cancel delete ${template.title}`}
+                          accessibilityRole="button"
+                          disabled={isUpdating}
+                          onPress={onCancelDeleteTemplate}
+                          style={({ pressed }) => [
+                            styles.actionButton,
+                            isUpdating ? styles.actionButtonDisabled : null,
+                            pressed ? styles.actionButtonPressed : null,
+                          ]}
+                        >
+                          <Text style={styles.actionButtonText}>Cancel delete</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel={`Confirm delete ${template.title}`}
+                          accessibilityRole="button"
+                          disabled={isUpdating}
+                          onPress={() => {
+                            onConfirmDeleteTemplate(template);
+                          }}
+                          style={({ pressed }) => [
+                            styles.actionButton,
+                            styles.confirmDeleteButton,
+                            isUpdating ? styles.actionButtonDisabled : null,
+                            pressed ? styles.actionButtonPressed : null,
+                          ]}
+                        >
+                          <Text style={styles.confirmDeleteButtonText}>Confirm delete</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : null}
                 </View>
               );
             })}
@@ -379,6 +461,42 @@ const styles = StyleSheet.create({
   },
   popupButtonTextActive: {
     color: '#1d4ed8',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  deleteButton: {
+    borderColor: '#fecaca',
+    backgroundColor: '#fef2f2',
+  },
+  deleteButtonText: {
+    color: '#b91c1c',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  deleteConfirmationBox: {
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 12,
+    padding: 10,
+    backgroundColor: '#fff7ed',
+  },
+  deleteConfirmationTitle: {
+    color: '#9f1239',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  deleteConfirmationText: {
+    color: '#7f1d1d',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  confirmDeleteButton: {
+    borderColor: '#dc2626',
+    backgroundColor: '#dc2626',
+  },
+  confirmDeleteButtonText: {
+    color: '#ffffff',
     fontSize: 13,
     fontWeight: '700',
   },

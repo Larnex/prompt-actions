@@ -240,7 +240,7 @@ Current React Native database contract:
 - Template table: `prompt_templates`.
 - Template booleans are stored as integer `0`/`1` flags for native Android readability.
 - Template timestamps are stored as ISO strings.
-- Default templates are seeded only when the template table is empty.
+- Default templates are seeded only once, tracked by a small SQLite metadata flag, so deleting all local template rows does not immediately reseed defaults.
 - The React Native debug shell initializes shared template storage on launch, renders templates from SQLite, and persists favorite and popup-enabled toggles through the shared upsert path.
 - React Native template storage uses a singleton `expo-sqlite` database promise and serializes top-level template storage operations to avoid overlapping initialization/read/write calls on Android.
 - The React Native debug shell includes a storage runtime smoke action that initializes storage, reads all templates, reads popup-enabled templates, and confirms repeated initialization does not duplicate defaults. Task 025 runtime smoke was user-reported as passed.
@@ -379,7 +379,7 @@ Stale or transitional behavior:
 
 - React Native still contains the earlier selected-text contextual workflow UI, but `ACTION_PROCESS_TEXT` now routes to the native popup.
 - React Native copy/share remains available in the full app shell; native popup copy/share is now available for generated popup prompts.
-- React Native has a stored-template management list for viewing templates, toggling favorite/popup-enabled state, and creating/editing local templates. Duplicate/delete/reorder UI does not exist yet.
+- React Native has a stored-template management list for viewing templates, toggling favorite/popup-enabled state, creating/editing local templates, and duplicating/deleting local template rows. Reorder UI does not exist yet.
 - Shared SQLite template storage exists, the native popup reads popup-enabled templates from it, and the React Native debug shell can update favorite and popup-enabled template state.
 - The native popup keeps temporary hardcoded Kotlin templates as fallback when shared storage is missing, unreadable, or has no enabled readable rows.
 - The native AI-focused handoff picker detects installed ChatGPT, Claude, and Gemini apps before showing target-specific buttons. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
@@ -457,7 +457,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - Native copy and More apps/share actions exist for generated prompts in the popup.
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
-- React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, and create/edit template UI backed by shared SQLite. Duplicate/delete/reorder UI does not exist yet.
+- React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, create/edit template UI, and duplicate/delete actions backed by shared SQLite. Reorder UI does not exist yet.
 - Persisted settings, AI handoff targets, and history do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.

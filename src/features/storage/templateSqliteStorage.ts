@@ -10,6 +10,9 @@ import {
   type PromptTemplateRow,
 } from './templateStorageTypes';
 
+const TEMPLATE_STORAGE_METADATA_TABLE_NAME = 'template_storage_metadata';
+const DEFAULT_TEMPLATES_SEEDED_METADATA_KEY = 'default_templates_seeded';
+
 const CREATE_PROMPT_TEMPLATES_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS ${PROMPT_TEMPLATES_TABLE_NAME} (
   id TEXT PRIMARY KEY NOT NULL,
@@ -22,6 +25,13 @@ CREATE TABLE IF NOT EXISTS ${PROMPT_TEMPLATES_TABLE_NAME} (
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+`;
+
+const CREATE_TEMPLATE_STORAGE_METADATA_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS ${TEMPLATE_STORAGE_METADATA_TABLE_NAME} (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
 );
 `;
 
@@ -66,6 +76,10 @@ ON CONFLICT(id) DO UPDATE SET
 
 type CountRow = {
   template_count: number;
+};
+
+type MetadataRow = {
+  value: string;
 };
 
 let databasePromise: Promise<SQLiteDatabase> | null = null;
@@ -127,6 +141,22 @@ export async function upsertStoredTemplate(
   });
 }
 
+export async function deleteStoredTemplate(
+  templateId: string,
+  database?: SQLiteDatabase,
+): Promise<void> {
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    await deleteStoredTemplateWithDatabase(templateId, database);
+    return;
+  }
+
+  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+    await deleteStoredTemplateWithDatabase(templateId, activeDatabase);
+  });
+}
+
 async function runQueuedTemplateStorageOperation<T>(
   operation: (database: SQLiteDatabase) => Promise<T>,
 ): Promise<T> {
@@ -145,18 +175,49 @@ async function runQueuedTemplateStorageOperation<T>(
 
 async function initializeTemplateStorageWithDatabase(database: SQLiteDatabase): Promise<void> {
   await database.execAsync(CREATE_PROMPT_TEMPLATES_TABLE_SQL);
+  await database.execAsync(CREATE_TEMPLATE_STORAGE_METADATA_TABLE_SQL);
 
   const row = await database.getFirstAsync<CountRow>(
     `SELECT COUNT(*) AS template_count FROM ${PROMPT_TEMPLATES_TABLE_NAME}`,
   );
 
-  if ((row?.template_count ?? 0) > 0) {
+  const templateCount = row?.template_count ?? 0;
+  const hasSeededDefaults = await getHasSeededDefaultTemplates(database);
+
+  if (templateCount > 0) {
+    if (!hasSeededDefaults) {
+      await setHasSeededDefaultTemplates(database);
+    }
+
+    return;
+  }
+
+  if (hasSeededDefaults) {
     return;
   }
 
   for (const template of DEFAULT_PROMPT_TEMPLATES) {
     await upsertStoredTemplateWithDatabase(template, database);
   }
+
+  await setHasSeededDefaultTemplates(database);
+}
+
+async function getHasSeededDefaultTemplates(database: SQLiteDatabase): Promise<boolean> {
+  const row = await database.getFirstAsync<MetadataRow>(
+    `SELECT value FROM ${TEMPLATE_STORAGE_METADATA_TABLE_NAME} WHERE key = ?`,
+    DEFAULT_TEMPLATES_SEEDED_METADATA_KEY,
+  );
+
+  return row?.value === 'true';
+}
+
+async function setHasSeededDefaultTemplates(database: SQLiteDatabase): Promise<void> {
+  await database.runAsync(
+    `INSERT OR REPLACE INTO ${TEMPLATE_STORAGE_METADATA_TABLE_NAME} (key, value) VALUES (?, ?)`,
+    DEFAULT_TEMPLATES_SEEDED_METADATA_KEY,
+    'true',
+  );
 }
 
 async function getAllStoredTemplatesWithDatabase(database: SQLiteDatabase): Promise<PromptTemplate[]> {
@@ -193,5 +254,15 @@ async function upsertStoredTemplateWithDatabase(
     row.sort_order,
     row.created_at,
     row.updated_at,
+  );
+}
+
+async function deleteStoredTemplateWithDatabase(
+  templateId: string,
+  database: SQLiteDatabase,
+): Promise<void> {
+  await database.runAsync(
+    `DELETE FROM ${PROMPT_TEMPLATES_TABLE_NAME} WHERE id = ?`,
+    templateId,
   );
 }

@@ -12,6 +12,7 @@ export {
   templateIncludesSelectionVariable,
   type PromptInterpolationResult,
 } from './templateInterpolation';
+export { duplicatePromptTemplate } from './templateDuplicateActions';
 export {
   createPromptTemplateFromDraft,
   updatePromptTemplateFromDraft,

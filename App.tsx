@@ -16,6 +16,7 @@ import {
 import { hasSelectedText } from "./src/features/processText/processTextHandoff";
 import { useProcessTextHandoff } from "./src/features/processText/useProcessTextHandoff";
 import {
+  deleteStoredTemplate,
   getAllStoredTemplates,
   getPopupEnabledTemplates,
   initializeTemplateStorage,
@@ -23,6 +24,7 @@ import {
 } from "./src/features/storage";
 import {
   createPromptTemplateFromDraft,
+  duplicatePromptTemplate,
   generatePromptFromTemplate,
   TemplateEditor,
   TemplateManagementList,
@@ -90,6 +92,9 @@ export default function App() {
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(
     null,
   );
+  const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<
+    string | null
+  >(null);
   const visibleGeneratedPrompt =
     generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
@@ -172,6 +177,7 @@ export default function App() {
           );
 
     setUpdatingTemplateId(updatedTemplate.id);
+    setPendingDeleteTemplateId(null);
     setTemplateEditorError(null);
     setTemplateStorageStatus(null);
 
@@ -188,6 +194,69 @@ export default function App() {
     } catch (error) {
       setTemplateEditorError(`Could not save template. ${getErrorMessage(error)}`);
       await refreshStoredTemplates();
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  async function handleDuplicateTemplate(template: PromptTemplate) {
+    if (updatingTemplateId || storedTemplatesState.status !== "success") {
+      return;
+    }
+
+    const duplicatedTemplate = duplicatePromptTemplate(
+      template,
+      storedTemplatesState.templates,
+      new Date().toISOString(),
+    );
+
+    setUpdatingTemplateId(duplicatedTemplate.id);
+    setPendingDeleteTemplateId(null);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await upsertStoredTemplate(duplicatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === "success") {
+        setTemplateStorageStatus(
+          `${duplicatedTemplate.title} duplicated locally.`,
+        );
+      }
+    } catch (error) {
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not duplicate template. ${getErrorMessage(error)}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  async function handleConfirmDeleteTemplate(template: PromptTemplate) {
+    if (updatingTemplateId || pendingDeleteTemplateId !== template.id) {
+      return;
+    }
+
+    setUpdatingTemplateId(template.id);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await deleteStoredTemplate(template.id);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === "success") {
+        setPendingDeleteTemplateId(null);
+        setTemplateEditorState((currentState) =>
+          currentState?.mode === "edit" && currentState.template.id === template.id
+            ? null
+            : currentState,
+        );
+        setTemplateStorageStatus(`${template.title} template deleted locally.`);
+      }
+    } catch (error) {
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not delete template. ${getErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
     }
@@ -418,13 +487,30 @@ export default function App() {
                 </View>
               ) : null}
               <TemplateManagementList
+                onCancelDeleteTemplate={() => {
+                  setPendingDeleteTemplateId(null);
+                }}
+                onConfirmDeleteTemplate={(template) => {
+                  void handleConfirmDeleteTemplate(template);
+                }}
                 onCreateTemplate={() => {
+                  setPendingDeleteTemplateId(null);
                   setTemplateEditorError(null);
                   setTemplateEditorState({ mode: "create" });
                 }}
+                onDuplicateTemplate={(template) => {
+                  void handleDuplicateTemplate(template);
+                }}
                 onEditTemplate={(template) => {
+                  setPendingDeleteTemplateId(null);
                   setTemplateEditorError(null);
                   setTemplateEditorState({ mode: "edit", template });
+                }}
+                onRequestDeleteTemplate={(template) => {
+                  setTemplateEditorState(null);
+                  setTemplateEditorError(null);
+                  setPendingDeleteTemplateId(template.id);
+                  setTemplateStorageStatus(null);
                 }}
                 onToggleFavorite={(template) => {
                   void handleToggleFavorite(template);
@@ -432,6 +518,7 @@ export default function App() {
                 onTogglePopupEnabled={(template) => {
                   void handleTogglePopupEnabled(template);
                 }}
+                pendingDeleteTemplateId={pendingDeleteTemplateId}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
               />

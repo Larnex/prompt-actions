@@ -1,4 +1,5 @@
 export {
+  deleteStoredTemplate,
   getAllStoredTemplates,
   getPopupEnabledTemplates,
   initializeTemplateStorage,
