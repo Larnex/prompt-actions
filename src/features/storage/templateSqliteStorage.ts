@@ -68,16 +68,85 @@ type CountRow = {
   template_count: number;
 };
 
+let databasePromise: Promise<SQLiteDatabase> | null = null;
+let templateStorageQueue: Promise<void> = Promise.resolve();
+
 export async function openPromptActionsDatabase(): Promise<SQLiteDatabase> {
-  return openDatabaseAsync(PROMPT_ACTIONS_DATABASE_NAME);
+  databasePromise ??= openDatabaseAsync(PROMPT_ACTIONS_DATABASE_NAME);
+  return databasePromise;
 }
 
 export async function initializeTemplateStorage(database?: SQLiteDatabase): Promise<void> {
-  const activeDatabase = database ?? (await openPromptActionsDatabase());
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    return;
+  }
 
-  await activeDatabase.execAsync(CREATE_PROMPT_TEMPLATES_TABLE_SQL);
+  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+  });
+}
 
-  const row = await activeDatabase.getFirstAsync<CountRow>(
+export async function getAllStoredTemplates(database?: SQLiteDatabase): Promise<PromptTemplate[]> {
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    return getAllStoredTemplatesWithDatabase(database);
+  }
+
+  return runQueuedTemplateStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+    return getAllStoredTemplatesWithDatabase(activeDatabase);
+  });
+}
+
+export async function getPopupEnabledTemplates(database?: SQLiteDatabase): Promise<PromptTemplate[]> {
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    return getPopupEnabledTemplatesWithDatabase(database);
+  }
+
+  return runQueuedTemplateStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+    return getPopupEnabledTemplatesWithDatabase(activeDatabase);
+  });
+}
+
+export async function upsertStoredTemplate(
+  template: PromptTemplate,
+  database?: SQLiteDatabase,
+): Promise<void> {
+  if (database) {
+    await initializeTemplateStorageWithDatabase(database);
+    await upsertStoredTemplateWithDatabase(template, database);
+    return;
+  }
+
+  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+    await initializeTemplateStorageWithDatabase(activeDatabase);
+    await upsertStoredTemplateWithDatabase(template, activeDatabase);
+  });
+}
+
+async function runQueuedTemplateStorageOperation<T>(
+  operation: (database: SQLiteDatabase) => Promise<T>,
+): Promise<T> {
+  const runOperation = templateStorageQueue.then(async () => {
+    const database = await openPromptActionsDatabase();
+    return operation(database);
+  });
+
+  templateStorageQueue = runOperation.then(
+    () => undefined,
+    () => undefined,
+  );
+
+  return runOperation;
+}
+
+async function initializeTemplateStorageWithDatabase(database: SQLiteDatabase): Promise<void> {
+  await database.execAsync(CREATE_PROMPT_TEMPLATES_TABLE_SQL);
+
+  const row = await database.getFirstAsync<CountRow>(
     `SELECT COUNT(*) AS template_count FROM ${PROMPT_TEMPLATES_TABLE_NAME}`,
   );
 
@@ -86,42 +155,33 @@ export async function initializeTemplateStorage(database?: SQLiteDatabase): Prom
   }
 
   for (const template of DEFAULT_PROMPT_TEMPLATES) {
-    await upsertStoredTemplate(template, activeDatabase);
+    await upsertStoredTemplateWithDatabase(template, database);
   }
 }
 
-export async function getAllStoredTemplates(database?: SQLiteDatabase): Promise<PromptTemplate[]> {
-  const activeDatabase = database ?? (await openPromptActionsDatabase());
-
-  await initializeTemplateStorage(activeDatabase);
-
-  const rows = await activeDatabase.getAllAsync<PromptTemplateRow>(
+async function getAllStoredTemplatesWithDatabase(database: SQLiteDatabase): Promise<PromptTemplate[]> {
+  const rows = await database.getAllAsync<PromptTemplateRow>(
     `${SELECT_TEMPLATE_ROWS_SQL} ORDER BY sort_order ASC, title COLLATE NOCASE ASC`,
   );
 
   return rows.map(promptTemplateFromRow);
 }
 
-export async function getPopupEnabledTemplates(database?: SQLiteDatabase): Promise<PromptTemplate[]> {
-  const activeDatabase = database ?? (await openPromptActionsDatabase());
-
-  await initializeTemplateStorage(activeDatabase);
-
-  const rows = await activeDatabase.getAllAsync<PromptTemplateRow>(
+async function getPopupEnabledTemplatesWithDatabase(database: SQLiteDatabase): Promise<PromptTemplate[]> {
+  const rows = await database.getAllAsync<PromptTemplateRow>(
     `${SELECT_TEMPLATE_ROWS_SQL} WHERE is_enabled_in_popup = 1 ORDER BY sort_order ASC, title COLLATE NOCASE ASC`,
   );
 
   return rows.map(promptTemplateFromRow);
 }
 
-export async function upsertStoredTemplate(
+async function upsertStoredTemplateWithDatabase(
   template: PromptTemplate,
-  database?: SQLiteDatabase,
+  database: SQLiteDatabase,
 ): Promise<void> {
-  const activeDatabase = database ?? (await openPromptActionsDatabase());
   const row = promptTemplateToRow(template);
 
-  await activeDatabase.runAsync(
+  await database.runAsync(
     UPSERT_TEMPLATE_SQL,
     row.id,
     row.title,

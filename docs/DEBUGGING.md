@@ -85,9 +85,11 @@ Shared template storage notes:
 - Template rows live in `prompt_templates`.
 - Boolean template flags are stored as integer `0`/`1` values for native Android reads.
 - Default templates seed only when the template table is empty.
+- The React Native debug shell initializes shared template storage on launch, renders templates from SQLite, and persists favorite and popup-enabled toggles locally.
 - The React Native debug shell includes a `Storage runtime smoke` card. Tap `Run storage smoke` in an Android development build to initialize storage, read all templates, read popup-enabled templates, and confirm repeated initialization does not duplicate defaults.
 - The Task 025 storage runtime smoke was user-reported as passed.
 - The native popup reads rows where `is_enabled_in_popup = 1`, ordered by `sort_order ASC, title COLLATE NOCASE ASC`, and falls back to hardcoded Kotlin templates when the database, table, or enabled readable rows are unavailable.
+- If rapid React Native favorite/popup toggling causes `NativeDatabase.execAsync` Android null-pointer errors, check for overlapping SQLite operations. Current template storage uses a singleton database promise and serializes top-level template operations; keep future storage writes on that path.
 
 Useful native popup Maestro smoke check:
 
@@ -99,6 +101,14 @@ Manual validation summary:
 
 - Consolidated native popup validation status is recorded in `docs/MANUAL_TEST_RESULTS.md`.
 - Keep this file for debugging commands and short task-by-task notes; update `docs/MANUAL_TEST_RESULTS.md` for complete dated manual validation passes.
+
+Manual validation reported after Task 028:
+
+- Result: user reported the React Native shared-template picker reads/writes SQLite successfully after Task 028.
+- Result: user reported favorite and popup-enabled toggles persisted after the concurrency fix.
+- Result: user reported rapid favorite/popup toggling no longer reproduced the previous `NativeDatabase.execAsync` null-pointer error after storage operations were serialized and concurrent UI toggles were disabled while saving.
+- Automated checks: `npm run typecheck`, `npm run lint`, `npm run test`, and `git diff --check` passed during Task 028 validation.
+- Gaps: device/emulator, Android/API version, build/install command, and exact manual reproduction steps were not separately recorded for the Task 028 user-reported pass.
 
 Manual validation reported after Task 027:
 

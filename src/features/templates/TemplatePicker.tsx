@@ -1,55 +1,50 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { DEFAULT_PROMPT_TEMPLATES } from './defaultTemplates';
 import { filterTemplates } from './templateFilters';
 import { groupTemplatesByCategory } from './templateGrouping';
 import type { PromptTemplate } from './templateTypes';
 
-const initialFavoriteTemplateIds = new Set(
-  DEFAULT_PROMPT_TEMPLATES.filter((template) => template.isFavorite).map((template) => template.id),
-);
-
 type TemplatePickerProps = {
   canGeneratePrompt: boolean;
+  templates: PromptTemplate[];
   onSelectTemplate: (template: PromptTemplate) => void;
+  onToggleFavorite: (template: PromptTemplate) => void;
+  onTogglePopupEnabled: (template: PromptTemplate) => void;
+  updatingTemplateId?: string | null;
 };
 
-export function TemplatePicker({ canGeneratePrompt, onSelectTemplate }: TemplatePickerProps) {
+export function TemplatePicker({
+  canGeneratePrompt,
+  templates,
+  onSelectTemplate,
+  onToggleFavorite,
+  onTogglePopupEnabled,
+  updatingTemplateId = null,
+}: TemplatePickerProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [favoriteTemplateIds, setFavoriteTemplateIds] = useState<ReadonlySet<string>>(
-    initialFavoriteTemplateIds,
-  );
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
+  const favoriteTemplateIds = useMemo(
+    () => new Set(templates.filter((template) => template.isFavorite).map((template) => template.id)),
+    [templates],
+  );
+
   const templateGroups = useMemo(() => {
-    const filteredTemplates = filterTemplates(DEFAULT_PROMPT_TEMPLATES, {
+    const filteredTemplates = filterTemplates(templates, {
       searchQuery,
       favoriteTemplateIds,
       showFavoritesOnly,
     });
 
     return groupTemplatesByCategory(filteredTemplates);
-  }, [favoriteTemplateIds, searchQuery, showFavoritesOnly]);
-
-  function handleToggleFavorite(templateId: string) {
-    setFavoriteTemplateIds((currentFavoriteIds) => {
-      const nextFavoriteIds = new Set(currentFavoriteIds);
-      if (nextFavoriteIds.has(templateId)) {
-        nextFavoriteIds.delete(templateId);
-      } else {
-        nextFavoriteIds.add(templateId);
-      }
-
-      return nextFavoriteIds;
-    });
-  }
+  }, [favoriteTemplateIds, searchQuery, showFavoritesOnly, templates]);
 
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Choose a template</Text>
       <Text style={styles.helperText}>
-        Search and favorites are local to this session. Favorites are not saved yet.
+        Templates, favorites, and popup visibility are loaded from local shared storage.
       </Text>
       <TextInput
         accessibilityLabel="Search templates"
@@ -96,6 +91,7 @@ export function TemplatePicker({ canGeneratePrompt, onSelectTemplate }: Template
           <View style={styles.templateList}>
             {group.templates.map((template) => {
               const isFavorite = favoriteTemplateIds.has(template.id);
+              const isUpdating = updatingTemplateId !== null;
 
               return (
                 <View key={template.id} style={styles.templateRow}>
@@ -106,30 +102,62 @@ export function TemplatePicker({ canGeneratePrompt, onSelectTemplate }: Template
                     }}
                     style={({ pressed }) => [
                       styles.templateButton,
+                      !template.isEnabledInPopup ? styles.templateButtonDisabledForPopup : null,
                       pressed ? styles.templateButtonPressed : null,
                     ]}
                   >
                     <Text style={styles.templateTitle}>{template.title}</Text>
                     <Text style={styles.templateMeta}>
-                      {isFavorite ? 'Favorite template' : 'Not favorited'}
+                      {isFavorite ? 'Favorite' : 'Not favorited'} ·{' '}
+                      {template.isEnabledInPopup ? 'Shown in popup' : 'Hidden from popup'}
                     </Text>
                   </Pressable>
-                  <Pressable
-                    accessibilityLabel={`${isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      handleToggleFavorite(template.id);
-                    }}
-                    style={({ pressed }) => [
-                      styles.favoriteButton,
-                      isFavorite ? styles.favoriteButtonActive : null,
-                      pressed ? styles.favoriteButtonPressed : null,
-                    ]}
-                  >
-                    <Text style={isFavorite ? styles.favoriteButtonTextActive : styles.favoriteButtonText}>
-                      {isFavorite ? '★' : '☆'}
-                    </Text>
-                  </Pressable>
+                  <View style={styles.templateActions}>
+                    <Pressable
+                      accessibilityLabel={`${isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onToggleFavorite(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.smallActionButton,
+                        isFavorite ? styles.favoriteButtonActive : null,
+                        isUpdating ? styles.smallActionButtonDisabled : null,
+                        pressed ? styles.favoriteButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={isFavorite ? styles.favoriteButtonTextActive : styles.favoriteButtonText}>
+                        {isFavorite ? '★' : '☆'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityLabel={`${
+                        template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'
+                      } ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onTogglePopupEnabled(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.popupToggleButton,
+                        template.isEnabledInPopup ? styles.popupToggleButtonActive : null,
+                        isUpdating ? styles.smallActionButtonDisabled : null,
+                        pressed ? styles.favoriteButtonPressed : null,
+                      ]}
+                    >
+                      <Text
+                        style={
+                          template.isEnabledInPopup
+                            ? styles.popupToggleButtonTextActive
+                            : styles.popupToggleButtonText
+                        }
+                      >
+                        {template.isEnabledInPopup ? 'Popup on' : 'Popup off'}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               );
             })}
@@ -245,6 +273,10 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: '#f8fafc',
   },
+  templateButtonDisabledForPopup: {
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f1f5f9',
+  },
   templateButtonPressed: {
     borderColor: '#2563eb',
     backgroundColor: '#eff6ff',
@@ -259,14 +291,47 @@ const styles = StyleSheet.create({
     color: '#64748b',
     fontSize: 12,
   },
-  favoriteButton: {
-    width: 48,
+  templateActions: {
+    width: 92,
+    gap: 6,
+  },
+  smallActionButton: {
+    minHeight: 42,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#cbd5e1',
     borderRadius: 12,
     backgroundColor: '#ffffff',
+  },
+  smallActionButtonDisabled: {
+    opacity: 0.55,
+  },
+  popupToggleButton: {
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    paddingHorizontal: 6,
+    backgroundColor: '#ffffff',
+  },
+  popupToggleButtonActive: {
+    borderColor: '#2563eb',
+    backgroundColor: '#eff6ff',
+  },
+  popupToggleButtonText: {
+    color: '#475569',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  popupToggleButtonTextActive: {
+    color: '#1d4ed8',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   favoriteButtonActive: {
     borderColor: '#f59e0b',

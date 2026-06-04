@@ -138,6 +138,38 @@ This was primarily a validation/documentation task. Product code was not changed
 - Fallback was partially validated by direct-intent smoke showing hardcoded-only template labels, but a controlled cleared-data/database-missing scenario was not separately run.
 - Maestro direct-intent validation does not prove source-app context-menu exposure.
 
+### Task 028 React Native shared-template management validation — 2026-06-04
+
+Purpose: record manual verification for connecting the React Native template picker/management surface to shared SQLite storage.
+
+#### Automated/inspection validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Package scripts inspected | Passed | `package.json` contains `typecheck`, `lint`, `test`, `android`, and `e2e:maestro`. |
+| Manifest routing inspected | Passed | `AndroidManifest.xml` still routes `ACTION_PROCESS_TEXT` / `text/plain` to `.ProcessTextPopupActivity`; `.MainActivity` remains launcher. No Android implementation files were changed for Task 028. |
+| `npm run typecheck` | Passed | Completed successfully. |
+| `npm run lint` | Passed | Completed successfully. |
+| `npm run test` | Passed | Vitest: 5 files passed, 16 tests passed. |
+| `git diff --check` | Passed | No whitespace errors reported. |
+
+#### Runtime/manual validation record
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| React Native shared-template picker reads/writes SQLite | Passed by user report | User manually verified the current implementation after Task 028 changes. Device/emulator, Android/API version, source app, and build/install details were not separately recorded for this pass. |
+| Favorite toggle persistence | Passed by user report | User reported manual verification after the concurrency fix. Exact reload/reopen steps were not recorded. |
+| Popup enabled toggle persistence | Passed by user report | User reported manual verification after the concurrency fix. Exact native popup sync steps were not recorded. |
+| Rapid favorite/popup toggling DB stability | Passed by user report | A previously observed error, `Call to function 'NativeDatabase.execAsync' has been rejected. Cause by: - java.lang.NullPointerException`, no longer reproduced after serializing template storage operations and disabling concurrent UI toggles while a save is pending. |
+| Native popup sync after disabling templates | Not separately recorded | User confirmed the general Task 028 behavior, but a detailed source-app/direct-intent native popup sync matrix was not recorded. |
+| App icon launch and selected-text entry | Not rerun in this Task 028 pass | Manifest inspection still preserves `.MainActivity` launcher and `.ProcessTextPopupActivity` process-text routing. |
+
+#### Task 028 known gaps
+
+- The user-reported manual pass lacks recorded device/emulator, Android/API version, build/install command, and exact reproduction steps.
+- Native popup sync after changing `isEnabledInPopup` from React Native was not recorded with a detailed source-app or direct-intent matrix.
+- Full template CRUD remains out of scope; React Native management is currently limited to the existing picker plus favorite and popup-enabled toggles.
+
 ### Consolidated current status
 
 | Check | Status | Evidence / notes |

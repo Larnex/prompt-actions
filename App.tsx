@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from "react";
+import * as Clipboard from "expo-clipboard";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,21 +11,24 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { hasSelectedText } from './src/features/processText/processTextHandoff';
-import { useProcessTextHandoff } from './src/features/processText/useProcessTextHandoff';
+import { hasSelectedText } from "./src/features/processText/processTextHandoff";
+import { useProcessTextHandoff } from "./src/features/processText/useProcessTextHandoff";
 import {
   getAllStoredTemplates,
   getPopupEnabledTemplates,
   initializeTemplateStorage,
-} from './src/features/storage';
+  upsertStoredTemplate,
+} from "./src/features/storage";
 import {
   generatePromptFromTemplate,
   TemplatePicker,
+  updateTemplateFavoriteState,
+  updateTemplatePopupEnabledState,
   type PromptInterpolationResult,
   type PromptTemplate,
-} from './src/features/templates';
+} from "./src/features/templates";
 
 const MIN_PROMPT_INPUT_HEIGHT = 220;
 const PROMPT_INPUT_VERTICAL_PADDING = 28;
@@ -37,28 +40,132 @@ type GeneratedPromptState = {
   result: PromptInterpolationResult;
 };
 
+type StoredTemplatesState =
+  | { status: "loading" }
+  | { status: "success"; templates: PromptTemplate[] }
+  | { status: "failure"; message: string };
+
 type StorageSmokeStatus =
-  | { status: 'idle' }
-  | { status: 'running' }
+  | { status: "idle" }
+  | { status: "running" }
   | {
-      status: 'success';
+      status: "success";
       allTemplateCount: number;
       popupEnabledTemplateCount: number;
       repeatedInitTemplateCount: number;
     }
-  | { status: 'failure'; message: string };
+  | { status: "failure"; message: string };
 
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
-  const selectedText = handoff?.selectedText ?? '';
-  const [generatedPrompt, setGeneratedPrompt] = useState<GeneratedPromptState | null>(null);
-  const [promptInputHeight, setPromptInputHeight] = useState(MIN_PROMPT_INPUT_HEIGHT);
+  const selectedText = handoff?.selectedText ?? "";
+  const [generatedPrompt, setGeneratedPrompt] =
+    useState<GeneratedPromptState | null>(null);
+  const [promptInputHeight, setPromptInputHeight] = useState(
+    MIN_PROMPT_INPUT_HEIGHT,
+  );
   const [handoffStatus, setHandoffStatus] = useState<string | null>(null);
-  const [storageSmokeStatus, setStorageSmokeStatus] = useState<StorageSmokeStatus>({ status: 'idle' });
-  const visibleGeneratedPrompt = generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
-  const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? '';
+  const [storedTemplatesState, setStoredTemplatesState] =
+    useState<StoredTemplatesState>({ status: "loading" });
+  const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(
+    null,
+  );
+  const [templateStorageStatus, setTemplateStorageStatus] = useState<
+    string | null
+  >(null);
+  const [storageSmokeStatus, setStorageSmokeStatus] =
+    useState<StorageSmokeStatus>({ status: "idle" });
+  const visibleGeneratedPrompt =
+    generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
+  const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
   const canHandoffPrompt = currentEditedPrompt.trim().length > 0;
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadInitialTemplates() {
+      const nextState = await loadStoredTemplatesState();
+
+      if (isMounted) {
+        setStoredTemplatesState(nextState);
+      }
+    }
+
+    void loadInitialTemplates();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
+    const nextState = await loadStoredTemplatesState();
+    setStoredTemplatesState(nextState);
+    return nextState;
+  }
+
+  async function handleToggleFavorite(template: PromptTemplate) {
+    if (updatingTemplateId) {
+      return;
+    }
+
+    const updatedTemplate = updateTemplateFavoriteState(
+      template,
+      !template.isFavorite,
+      new Date().toISOString(),
+    );
+
+    await persistTemplateUpdate(updatedTemplate, `${updatedTemplate.title} favorite setting saved.`);
+  }
+
+  async function handleTogglePopupEnabled(template: PromptTemplate) {
+    if (updatingTemplateId) {
+      return;
+    }
+
+    const updatedTemplate = updateTemplatePopupEnabledState(
+      template,
+      !template.isEnabledInPopup,
+      new Date().toISOString(),
+    );
+
+    await persistTemplateUpdate(
+      updatedTemplate,
+      `${updatedTemplate.title} ${
+        updatedTemplate.isEnabledInPopup ? "will appear in the native popup." : "is hidden from the native popup."
+      }`,
+    );
+  }
+
+  async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
+    setUpdatingTemplateId(updatedTemplate.id);
+    setTemplateStorageStatus(null);
+
+    if (storedTemplatesState.status === "success") {
+      setStoredTemplatesState({
+        status: "success",
+        templates: storedTemplatesState.templates.map((template) =>
+          template.id === updatedTemplate.id ? updatedTemplate : template,
+        ),
+      });
+    }
+
+    try {
+      await upsertStoredTemplate(updatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === "success") {
+        setTemplateStorageStatus(successMessage);
+      }
+    } catch (error) {
+      const message = getErrorMessage(error);
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not save template setting. ${message}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
 
   function handleSelectTemplate(template: PromptTemplate) {
     const result = generatePromptFromTemplate(template, selectedText);
@@ -75,37 +182,37 @@ export default function App() {
 
   async function handleCopyPrompt() {
     if (!canHandoffPrompt) {
-      setHandoffStatus('Enter prompt text before copying.');
+      setHandoffStatus("Enter prompt text before copying.");
       return;
     }
 
     try {
       await Clipboard.setStringAsync(currentEditedPrompt);
-      setHandoffStatus('Copied edited prompt to clipboard.');
+      setHandoffStatus("Copied edited prompt to clipboard.");
     } catch {
-      setHandoffStatus('Could not copy the edited prompt.');
+      setHandoffStatus("Could not copy the edited prompt.");
     }
   }
 
   async function handleSharePrompt() {
     if (!canHandoffPrompt) {
-      setHandoffStatus('Enter prompt text before sharing.');
+      setHandoffStatus("Enter prompt text before sharing.");
       return;
     }
 
     try {
       await Share.share(
         { message: currentEditedPrompt },
-        { dialogTitle: 'Share generated prompt' },
+        { dialogTitle: "Share generated prompt" },
       );
-      setHandoffStatus('Share sheet opened for the edited prompt.');
+      setHandoffStatus("Share sheet opened for the edited prompt.");
     } catch {
-      setHandoffStatus('Could not open the share sheet.');
+      setHandoffStatus("Could not open the share sheet.");
     }
   }
 
   async function handleRunStorageSmoke() {
-    setStorageSmokeStatus({ status: 'running' });
+    setStorageSmokeStatus({ status: "running" });
 
     try {
       await initializeTemplateStorage();
@@ -117,29 +224,31 @@ export default function App() {
 
       if (allTemplates.length === 0 || popupEnabledTemplates.length === 0) {
         setStorageSmokeStatus({
-          status: 'failure',
-          message: 'Storage initialized, but expected nonzero template counts.',
+          status: "failure",
+          message: "Storage initialized, but expected nonzero template counts.",
         });
         return;
       }
 
       if (repeatedInitTemplates.length !== allTemplates.length) {
         setStorageSmokeStatus({
-          status: 'failure',
+          status: "failure",
           message: `Repeated initialization changed template count from ${allTemplates.length} to ${repeatedInitTemplates.length}.`,
         });
         return;
       }
 
+      await refreshStoredTemplates();
+
       setStorageSmokeStatus({
-        status: 'success',
+        status: "success",
         allTemplateCount: allTemplates.length,
         popupEnabledTemplateCount: popupEnabledTemplates.length,
         repeatedInitTemplateCount: repeatedInitTemplates.length,
       });
     } catch (error) {
       setStorageSmokeStatus({
-        status: 'failure',
+        status: "failure",
         message: getStorageSmokeErrorMessage(error),
       });
     }
@@ -147,15 +256,19 @@ export default function App() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.eyebrow}>Android MVP debug shell</Text>
         <Text style={styles.title}>Prompt Actions</Text>
         <Text style={styles.subtitle}>
-          Android selected-text handoff is wired for the native spike. Use an Android selected-text menu to send text into this local debug display.
+          Android selected-text handoff is wired for the native spike. Use an
+          Android selected-text menu to send text into this local debug display.
         </Text>
 
         <View style={styles.card}>
@@ -172,7 +285,9 @@ export default function App() {
                 </View>
                 <View style={styles.metadataItem}>
                   <Text style={styles.metadataLabel}>Read-only</Text>
-                  <Text style={styles.metadataValue}>{handoff.isReadOnly ? 'Yes' : 'No'}</Text>
+                  <Text style={styles.metadataValue}>
+                    {handoff.isReadOnly ? "Yes" : "No"}
+                  </Text>
                 </View>
                 <View style={styles.metadataItem}>
                   <Text style={styles.metadataLabel}>Received</Text>
@@ -182,43 +297,96 @@ export default function App() {
             </>
           ) : (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>No selected text received yet</Text>
+              <Text style={styles.emptyTitle}>
+                No selected text received yet
+              </Text>
               <Text style={styles.emptyText}>
-                Open this app from an Android selected-text action to populate this local in-memory display.
+                Open this app from an Android selected-text action to populate
+                this local in-memory display.
               </Text>
             </View>
           )}
         </View>
 
         <View style={styles.card}>
-          <TemplatePicker canGeneratePrompt={hasHandoffText} onSelectTemplate={handleSelectTemplate} />
+          {storedTemplatesState.status === "loading" ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>Loading templates</Text>
+              <Text style={styles.emptyText}>Initializing local shared template storage…</Text>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === "failure" ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.emptyTitle}>Could not load templates</Text>
+              <Text style={styles.emptyText}>{storedTemplatesState.message}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setStoredTemplatesState({ status: "loading" });
+                  void refreshStoredTemplates();
+                }}
+                style={({ pressed }) => [
+                  styles.storageSmokeButton,
+                  pressed ? styles.handoffButtonPressed : null,
+                ]}
+              >
+                <Text style={styles.handoffButtonText}>Retry template storage</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === "success" ? (
+            <>
+              <TemplatePicker
+                canGeneratePrompt={hasHandoffText}
+                onSelectTemplate={handleSelectTemplate}
+                onToggleFavorite={(template) => {
+                  void handleToggleFavorite(template);
+                }}
+                onTogglePopupEnabled={(template) => {
+                  void handleTogglePopupEnabled(template);
+                }}
+                templates={storedTemplatesState.templates}
+                updatingTemplateId={updatingTemplateId}
+              />
+              {templateStorageStatus ? (
+                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+                  {templateStorageStatus}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
         </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Storage runtime smoke</Text>
           <Text style={styles.storageSmokeText}>
-            Debug-only check for local SQLite template storage. This does not save selected text or generated prompts.
+            Debug-only check for local SQLite template storage. This does not
+            save selected text or generated prompts.
           </Text>
           <Pressable
             accessibilityRole="button"
-            disabled={storageSmokeStatus.status === 'running'}
+            disabled={storageSmokeStatus.status === "running"}
             onPress={() => {
               void handleRunStorageSmoke();
             }}
             style={({ pressed }) => [
               styles.storageSmokeButton,
-              storageSmokeStatus.status === 'running' ? styles.handoffButtonDisabled : null,
+              storageSmokeStatus.status === "running"
+                ? styles.handoffButtonDisabled
+                : null,
               pressed ? styles.handoffButtonPressed : null,
             ]}
           >
             <Text
               style={
-                storageSmokeStatus.status === 'running'
+                storageSmokeStatus.status === "running"
                   ? styles.handoffButtonTextDisabled
                   : styles.handoffButtonText
               }
             >
-              {storageSmokeStatus.status === 'running' ? 'Running storage smoke…' : 'Run storage smoke'}
+              {storageSmokeStatus.status === "running"
+                ? "Running storage smoke…"
+                : "Run storage smoke"}
             </Text>
           </Pressable>
           <Text style={getStorageSmokeStatusTextStyle(storageSmokeStatus)}>
@@ -229,11 +397,15 @@ export default function App() {
         {visibleGeneratedPrompt ? (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Prompt preview</Text>
-            <Text style={styles.generatedMeta}>Template: {visibleGeneratedPrompt.templateTitle}</Text>
-            {visibleGeneratedPrompt.result.status === 'empty-selection' ? (
+            <Text style={styles.generatedMeta}>
+              Template: {visibleGeneratedPrompt.templateTitle}
+            </Text>
+            {visibleGeneratedPrompt.result.status === "empty-selection" ? (
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyTitle}>Selected text is required</Text>
-                <Text style={styles.emptyText}>{visibleGeneratedPrompt.result.message}</Text>
+                <Text style={styles.emptyText}>
+                  {visibleGeneratedPrompt.result.message}
+                </Text>
               </View>
             ) : null}
             <TextInput
@@ -242,7 +414,10 @@ export default function App() {
               onChangeText={(nextPrompt) => {
                 setHandoffStatus(null);
                 setGeneratedPrompt((currentPrompt) => {
-                  if (!currentPrompt || currentPrompt.selectedText !== selectedText) {
+                  if (
+                    !currentPrompt ||
+                    currentPrompt.selectedText !== selectedText
+                  ) {
                     return currentPrompt;
                   }
 
@@ -256,12 +431,16 @@ export default function App() {
                 setPromptInputHeight(
                   Math.max(
                     MIN_PROMPT_INPUT_HEIGHT,
-                    event.nativeEvent.contentSize.height + PROMPT_INPUT_VERTICAL_PADDING,
+                    event.nativeEvent.contentSize.height +
+                      PROMPT_INPUT_VERTICAL_PADDING,
                   ),
                 );
               }}
               scrollEnabled={false}
-              style={[styles.generatedPromptInput, { height: promptInputHeight }]}
+              style={[
+                styles.generatedPromptInput,
+                { height: promptInputHeight },
+              ]}
               textAlignVertical="top"
               value={visibleGeneratedPrompt.editablePrompt}
             />
@@ -278,7 +457,13 @@ export default function App() {
                   pressed ? styles.handoffButtonPressed : null,
                 ]}
               >
-                <Text style={canHandoffPrompt ? styles.handoffButtonText : styles.handoffButtonTextDisabled}>
+                <Text
+                  style={
+                    canHandoffPrompt
+                      ? styles.handoffButtonText
+                      : styles.handoffButtonTextDisabled
+                  }
+                >
                   Copy prompt
                 </Text>
               </Pressable>
@@ -294,12 +479,20 @@ export default function App() {
                   pressed ? styles.handoffButtonPressed : null,
                 ]}
               >
-                <Text style={canHandoffPrompt ? styles.handoffButtonText : styles.handoffButtonTextDisabled}>
+                <Text
+                  style={
+                    canHandoffPrompt
+                      ? styles.handoffButtonText
+                      : styles.handoffButtonTextDisabled
+                  }
+                >
                   Share prompt
                 </Text>
               </Pressable>
             </View>
-            {handoffStatus ? <Text style={styles.handoffStatus}>{handoffStatus}</Text> : null}
+            {handoffStatus ? (
+              <Text style={styles.handoffStatus}>{handoffStatus}</Text>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -309,119 +502,145 @@ export default function App() {
 
 function getStorageSmokeStatusText(status: StorageSmokeStatus): string {
   switch (status.status) {
-    case 'idle':
-      return 'Not run yet.';
-    case 'running':
-      return 'Initializing SQLite template storage…';
-    case 'success':
+    case "idle":
+      return "Not run yet.";
+    case "running":
+      return "Initializing SQLite template storage…";
+    case "success":
       return `Passed. All templates: ${status.allTemplateCount}. Popup-enabled templates: ${status.popupEnabledTemplateCount}. Count after repeated initialization: ${status.repeatedInitTemplateCount}.`;
-    case 'failure':
+    case "failure":
       return `Failed. ${status.message}`;
   }
 }
 
 function getStorageSmokeStatusTextStyle(status: StorageSmokeStatus) {
-  if (status.status === 'success') {
+  if (status.status === "success") {
     return [styles.storageSmokeStatus, styles.storageSmokeStatusSuccess];
   }
 
-  if (status.status === 'failure') {
+  if (status.status === "failure") {
     return [styles.storageSmokeStatus, styles.storageSmokeStatusFailure];
   }
 
   return styles.storageSmokeStatus;
 }
 
+function getTemplateStorageStatusTextStyle(message: string) {
+  if (message.startsWith("Could not")) {
+    return [styles.storageSmokeStatus, styles.storageSmokeStatusFailure];
+  }
+
+  return [styles.storageSmokeStatus, styles.storageSmokeStatusSuccess];
+}
+
+async function loadStoredTemplatesState(): Promise<StoredTemplatesState> {
+  try {
+    await initializeTemplateStorage();
+    const templates = await getAllStoredTemplates();
+
+    return { status: "success", templates };
+  } catch (error) {
+    return {
+      status: "failure",
+      message: getErrorMessage(error),
+    };
+  }
+}
+
 function getStorageSmokeErrorMessage(error: unknown): string {
+  return getErrorMessage(error);
+}
+
+function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
   }
 
-  return 'Unknown storage error.';
+  return "Unknown storage error.";
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: "#f8fafc",
   },
   content: {
     flexGrow: 1,
     gap: 16,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
     padding: 24,
     paddingBottom: 48,
   },
   eyebrow: {
     marginBottom: 8,
-    color: '#2563eb',
+    color: "#2563eb",
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 0.4,
-    textAlign: 'center',
-    textTransform: 'uppercase',
+    textAlign: "center",
+    textTransform: "uppercase",
   },
   title: {
     marginBottom: 12,
-    color: '#0f172a',
+    color: "#0f172a",
     fontSize: 32,
-    fontWeight: '700',
-    textAlign: 'center',
+    fontWeight: "700",
+    textAlign: "center",
   },
   subtitle: {
     marginBottom: 24,
-    color: '#475569',
+    color: "#475569",
     fontSize: 16,
     lineHeight: 23,
-    textAlign: 'center',
+    textAlign: "center",
   },
   card: {
-    width: '100%',
+    width: "100%",
     maxWidth: 640,
-    alignSelf: 'center',
+    alignSelf: "center",
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: "#e2e8f0",
     borderRadius: 20,
     padding: 18,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
   },
   sectionTitle: {
     marginBottom: 12,
-    color: '#0f172a',
+    color: "#0f172a",
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   previewBox: {
     maxHeight: 280,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: "#cbd5e1",
     borderRadius: 14,
     padding: 14,
-    backgroundColor: '#f8fafc',
+    backgroundColor: "#f8fafc",
   },
   previewText: {
-    color: '#0f172a',
+    color: "#0f172a",
     fontSize: 15,
     lineHeight: 22,
   },
   generatedMeta: {
     marginBottom: 12,
-    color: '#475569',
+    color: "#475569",
     fontSize: 14,
   },
   generatedPromptInput: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: "#cbd5e1",
     borderRadius: 14,
     padding: 14,
-    color: '#0f172a',
-    backgroundColor: '#f8fafc',
+    color: "#0f172a",
+    backgroundColor: "#f8fafc",
     fontSize: 15,
     lineHeight: 22,
   },
   handoffActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 10,
     marginTop: 14,
   },
@@ -429,54 +648,54 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#2563eb',
+    backgroundColor: "#2563eb",
   },
   storageSmokeButton: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     marginTop: 12,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#2563eb',
+    backgroundColor: "#2563eb",
   },
   handoffButtonDisabled: {
-    backgroundColor: '#cbd5e1',
+    backgroundColor: "#cbd5e1",
   },
   handoffButtonPressed: {
     opacity: 0.8,
   },
   handoffButtonText: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   handoffButtonTextDisabled: {
-    color: '#64748b',
+    color: "#64748b",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   handoffStatus: {
     marginTop: 10,
-    color: '#475569',
+    color: "#475569",
     fontSize: 14,
     lineHeight: 20,
   },
   storageSmokeText: {
-    color: '#475569',
+    color: "#475569",
     fontSize: 14,
     lineHeight: 20,
   },
   storageSmokeStatus: {
     marginTop: 10,
-    color: '#475569',
+    color: "#475569",
     fontSize: 14,
     lineHeight: 20,
   },
   storageSmokeStatusSuccess: {
-    color: '#166534',
+    color: "#166534",
   },
   storageSmokeStatusFailure: {
-    color: '#b91c1c',
+    color: "#b91c1c",
   },
   metadataGrid: {
     gap: 10,
@@ -486,30 +705,37 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metadataLabel: {
-    color: '#64748b',
+    color: "#64748b",
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: "700",
+    textTransform: "uppercase",
   },
   metadataValue: {
-    color: '#334155',
+    color: "#334155",
     fontSize: 14,
   },
   emptyBox: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: "#cbd5e1",
     borderRadius: 14,
     padding: 18,
-    backgroundColor: '#f8fafc',
+    backgroundColor: "#f8fafc",
+  },
+  errorBox: {
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    borderRadius: 14,
+    padding: 18,
+    backgroundColor: "#fef2f2",
   },
   emptyTitle: {
     marginBottom: 8,
-    color: '#0f172a',
+    color: "#0f172a",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   emptyText: {
-    color: '#475569',
+    color: "#475569",
     fontSize: 15,
     lineHeight: 22,
   },

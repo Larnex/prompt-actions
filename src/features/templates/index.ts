@@ -9,4 +9,8 @@ export {
   templateIncludesSelectionVariable,
   type PromptInterpolationResult,
 } from './templateInterpolation';
+export {
+  updateTemplateFavoriteState,
+  updateTemplatePopupEnabledState,
+} from './templateStateUpdates';
 export { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from './templateTypes';
