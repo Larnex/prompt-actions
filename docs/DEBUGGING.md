@@ -38,7 +38,7 @@ Expo Go is not a valid validation target for the selected-text integration becau
 
 Native Android files now exist under `android/`. The original selected-text spike was implemented through `MainActivity`, but selected-text routing now points to the minimal dialog-style native `ProcessTextPopupActivity` shell. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
-The app uses `expo-clipboard` for copy actions. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
+The React Native shell uses `expo-clipboard` for its copy actions. The native process-text popup uses Android clipboard APIs directly and does not require an additional dependency. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
 
 Validate the current selected-text route on an Android emulator or physical device:
 
@@ -46,6 +46,7 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
+- After generating a prompt, tap Copy prompt and confirm the copied text can be pasted into a local text field/app.
 - Confirm app icon launch still opens the React Native app.
 - Press Back and confirm the popup dismisses safely.
 - If supported, tap outside the popup and confirm it dismisses safely.
@@ -58,6 +59,14 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 016:
+
+- Emulator/device: Android emulator shown in provided screenshot.
+- Source app shown in screenshot: Chrome on `en.wikipedia.org`.
+- Result: native dialog-style popup opened from selected text, generated prompt preview was visible after selecting `Translate`, `Copy prompt` was visible, and Android clipboard preview appeared after copying.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed.
+- Gaps: pasted clipboard content, very long generated prompt completeness, multiline preservation, app icon launch, empty/whitespace-only behavior, Back dismissal, and outside-tap dismissal were not separately re-recorded for Task 016.
 
 Manual validation reported after Task 015:
 

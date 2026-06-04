@@ -112,7 +112,7 @@ Current behavior:
 
 - `AndroidManifest.xml` registers the `ACTION_PROCESS_TEXT` / `text/plain` intent filter on `.ProcessTextPopupActivity`.
 - `.MainActivity` remains the launcher and Expo dev-client/deep-link React Native host.
-- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, bounds selected-text preview for long input, shows three hardcoded template choices when selected text is available, and renders a bounded generated-prompt preview with Kotlin `{{selection}}` replacement after template selection.
+- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, bounds selected-text preview for long input, shows three hardcoded template choices when selected text is available, renders a bounded generated-prompt preview with Kotlin `{{selection}}` replacement after template selection, and exposes a guarded native copy action for the full generated prompt.
 - `MainActivity.kt`, `ProcessTextHandoffModule.kt`, and `ProcessTextHandoffPackage.kt` still contain the original React Native handoff spike code for reference/fallback development, but process-text intents no longer route there from the manifest.
 
 The `MainActivity` process-text path remains useful as historical spike code, but the manifest now points selected-text entry at the native popup shell.
@@ -205,7 +205,7 @@ MVP rendering contract:
 - Treat whitespace-only selected text as an explicit empty-selection state.
 - Do not send selected text to any backend or model API.
 
-During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary. The current popup shows three hardcoded choices: Summarize, Explain in simple terms, and Translate. Each has a small Kotlin template body containing `{{selection}}`; selecting one renders a bounded generated-prompt preview locally. Native copy/share/handoff actions are not implemented yet.
+During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary. The current popup shows three hardcoded choices: Summarize, Explain in simple terms, and Translate. Each has a small Kotlin template body containing `{{selection}}`; selecting one renders a bounded generated-prompt preview locally. The popup can copy the full generated prompt through Android clipboard APIs after explicit user action. Native share and AI handoff actions are not implemented yet.
 
 Longer-term, template data should come from shared local storage so the native popup and React Native management UI use the same enabled templates.
 
@@ -488,7 +488,7 @@ This validates the old selected-text bridge spike only. Task 012 popup shape and
 - Native selected-text empty-state handling and bounded preview exist; Task 013 manual validation was reported on a Pixel 8 emulator, but whitespace-only direct intent behavior is not separately recorded.
 - The native popup has a hardcoded UI-only template list; templates are not yet loaded from React Native or shared storage.
 - Native Kotlin `{{selection}}` rendering exists for the hardcoded popup templates only; templates are not yet loaded from React Native or shared storage.
-- No native copy/share/handoff implementation exists yet.
+- Native copy exists for generated prompts in the popup; native share and AI handoff are not implemented yet.
 - No AI-focused handoff picker exists yet.
 - No shared local storage exists yet.
 - No persisted templates, settings, or history exist yet.

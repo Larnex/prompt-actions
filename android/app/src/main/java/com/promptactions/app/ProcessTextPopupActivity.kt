@@ -1,6 +1,9 @@
 package com.promptactions.app
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -14,6 +17,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 
 class ProcessTextPopupActivity : Activity() {
   private val hardcodedPopupTemplates = listOf(
@@ -162,15 +166,30 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
+      var currentGeneratedPrompt: String? = null
+
+      val copyPromptButton = Button(this).apply {
+        text = getString(R.string.process_text_copy_prompt_action)
+        textSize = 14f
+        isAllCaps = false
+        visibility = View.GONE
+        setOnClickListener {
+          copyGeneratedPrompt(currentGeneratedPrompt)
+        }
+      }
+
       hardcodedPopupTemplates.forEach { template ->
         val templateButton = Button(this).apply {
           text = template.title
           textSize = 14f
           isAllCaps = false
           setOnClickListener {
-            generatedPromptPreview.text = renderTemplate(template.body, selectedText).toBoundedPreview(maxPreviewLength = 900)
+            val generatedPrompt = renderTemplate(template.body, selectedText)
+            currentGeneratedPrompt = generatedPrompt
+            generatedPromptPreview.text = generatedPrompt.toBoundedPreview(maxPreviewLength = 900)
             generatedPromptHeading.visibility = View.VISIBLE
             generatedPromptPreview.visibility = View.VISIBLE
+            copyPromptButton.visibility = View.VISIBLE
           }
         }
 
@@ -197,6 +216,16 @@ class ProcessTextPopupActivity : Activity() {
 
       container.addView(
         generatedPromptPreview,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (8 * density).toInt()
+        }
+      )
+
+      container.addView(
+        copyPromptButton,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -235,6 +264,18 @@ class ProcessTextPopupActivity : Activity() {
 
   private fun renderTemplate(body: String, selectedText: String): String {
     return body.replace(SELECTION_PLACEHOLDER, selectedText)
+  }
+
+  private fun copyGeneratedPrompt(generatedPrompt: String?) {
+    if (generatedPrompt.isNullOrBlank()) {
+      Toast.makeText(this, R.string.process_text_copy_prompt_empty_feedback, Toast.LENGTH_SHORT).show()
+      return
+    }
+
+    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
+    clipboardManager.setPrimaryClip(clipData)
+    Toast.makeText(this, R.string.process_text_copy_prompt_success_feedback, Toast.LENGTH_SHORT).show()
   }
 
   private fun String.toBoundedPreview(maxPreviewLength: Int = 280): String {
