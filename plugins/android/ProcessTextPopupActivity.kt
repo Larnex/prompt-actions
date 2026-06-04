@@ -51,32 +51,86 @@ class ProcessTextPopupActivity : Activity() {
       )
     }
 
+    val iconTile = TextView(this).apply {
+      text = "✦"
+      textSize = NativePopupDesign.Typography.iconTextSizeSp
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setTextColor(NativePopupDesign.Colors.iconTileText)
+      setPadding(
+        NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileInnerPaddingDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileInnerPaddingDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileInnerPaddingDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileInnerPaddingDp, density)
+      )
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(NativePopupDesign.Colors.iconTileBackground)
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.iconTileCornerRadiusDp, density)
+      }
+    }
+
     val title = TextView(this).apply {
       text = getString(R.string.app_name)
       textSize = NativePopupDesign.Typography.titleTextSizeSp
-      gravity = Gravity.CENTER
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.START
     }
 
-    val message = TextView(this).apply {
+    val subtitle = TextView(this).apply {
       text = if (hasSelectedText) {
-        getString(R.string.process_text_received_message)
+        getString(R.string.process_text_header_subtitle)
       } else {
         getString(R.string.process_text_empty_message)
       }
-      textSize = NativePopupDesign.Typography.bodyTextSizeSp
-      gravity = Gravity.CENTER
-      setPadding(0, NativePopupDesign.dp(NativePopupDesign.Spacing.messageTopPaddingDp, density), 0, 0)
+      textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+      setTextColor(NativePopupDesign.Colors.subtitleText)
+      gravity = Gravity.START
+    }
+
+    val headerTextColumn = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_VERTICAL
+      addView(
+        title,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+      )
+      addView(
+        subtitle,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+      )
+    }
+
+    val header = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      addView(
+        iconTile,
+        LinearLayout.LayoutParams(
+          NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileSizeDp, density),
+          NativePopupDesign.dp(NativePopupDesign.Spacing.iconTileSizeDp, density)
+        )
+      )
+      addView(
+        headerTextColumn,
+        LinearLayout.LayoutParams(
+          0,
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+          1f
+        ).apply {
+          leftMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.headerGapDp, density)
+        }
+      )
     }
 
     container.addView(
-      title,
-      LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-      )
-    )
-    container.addView(
-      message,
+      header,
       LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -104,7 +158,11 @@ class ProcessTextPopupActivity : Activity() {
         keepParentFromInterceptingScrollableTouches()
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
-          setColor(NativePopupDesign.Colors.previewBackground)
+          setColor(NativePopupDesign.Colors.selectedTextCardBackground)
+          setStroke(
+            NativePopupDesign.dp(NativePopupDesign.Shape.selectedTextCardStrokeWidthDp, density),
+            NativePopupDesign.Colors.selectedTextCardStroke
+          )
           cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.previewCornerRadiusDp, density)
         }
         addView(

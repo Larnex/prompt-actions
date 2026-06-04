@@ -6,11 +6,19 @@ internal object NativePopupDesign {
   object Colors {
     val containerBackground: Int = Color.WHITE
     val previewBackground: Int = Color.rgb(246, 248, 250)
+    val selectedTextCardBackground: Int = Color.rgb(248, 250, 255)
+    val selectedTextCardStroke: Int = Color.rgb(218, 226, 241)
+    val iconTileBackground: Int = Color.rgb(232, 239, 255)
+    val iconTileText: Int = Color.rgb(50, 91, 191)
+    val subtitleText: Int = Color.rgb(89, 99, 116)
   }
 
   object Spacing {
     const val containerHorizontalPaddingDp = 24
     const val containerVerticalPaddingDp = 28
+    const val headerGapDp = 12
+    const val iconTileSizeDp = 44
+    const val iconTileInnerPaddingDp = 8
     const val messageTopPaddingDp = 12
     const val previewInnerPaddingDp = 12
     const val selectedTextPreviewTopMarginDp = 16
@@ -26,14 +34,18 @@ internal object NativePopupDesign {
   object Shape {
     const val containerCornerRadiusDp = 20
     const val previewCornerRadiusDp = 12
+    const val selectedTextCardStrokeWidthDp = 1
+    const val iconTileCornerRadiusDp = 14
     const val containerElevationDp = 12
   }
 
   object Typography {
     const val titleTextSizeSp = 24f
     const val bodyTextSizeSp = 16f
+    const val subtitleTextSizeSp = 14f
     const val previewTextSizeSp = 14f
     const val actionTextSizeSp = 14f
+    const val iconTextSizeSp = 20f
   }
 
   object Preview {

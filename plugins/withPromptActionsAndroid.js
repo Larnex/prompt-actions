@@ -28,6 +28,7 @@ const PROCESS_TEXT_STRINGS = {
   process_text_action_name: 'Prompt Actions',
   process_text_received_message: 'Selected text received',
   process_text_empty_message: 'No selected text was received.',
+  process_text_header_subtitle: 'Choose a prompt template',
   process_text_template_heading: 'Choose a template',
   process_text_generated_prompt_heading: 'Generated prompt',
   process_text_handoff_heading: 'Choose a handoff target',
