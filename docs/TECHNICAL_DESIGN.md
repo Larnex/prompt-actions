@@ -113,7 +113,7 @@ Current behavior:
 
 - `AndroidManifest.xml` registers the `ACTION_PROCESS_TEXT` / `text/plain` intent filter on `.ProcessTextPopupActivity`.
 - `.MainActivity` remains the launcher and Expo dev-client/deep-link React Native host.
-- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, shows long selected text in a bounded scrollable preview, shows three hardcoded template choices when selected text is available, renders a bounded scrollable generated-prompt preview with Kotlin `{{selection}}` replacement after template selection, exposes guarded native copy and More apps/share actions for the full generated prompt, detects installed AI targets with local package-manager checks, implements a ChatGPT handoff with documented Android intent/package-launch fallbacks, and keeps Claude/Gemini as installed-only UI placeholders.
+- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, shows long selected text in a bounded scrollable preview, reads popup-enabled templates from shared SQLite storage when available, falls back to three hardcoded Kotlin templates when storage is missing/unreadable/empty, renders a bounded scrollable generated-prompt preview with Kotlin `{{selection}}` replacement after template selection, exposes guarded native copy and More apps/share actions for the full generated prompt, detects installed AI targets with local package-manager checks, implements a ChatGPT handoff with documented Android intent/package-launch fallbacks, and keeps Claude/Gemini as installed-only UI placeholders.
 - `MainActivity.kt`, `ProcessTextHandoffModule.kt`, and `ProcessTextHandoffPackage.kt` still contain the original React Native handoff spike code for reference/fallback development, but process-text intents no longer route there from the manifest.
 
 The `MainActivity` process-text path remains useful as historical spike code, but the manifest now points selected-text entry at the native popup shell.
@@ -207,9 +207,9 @@ MVP rendering contract:
 - Treat whitespace-only selected text as an explicit empty-selection state.
 - Do not send selected text to any backend or model API.
 
-During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary. The current popup shows three hardcoded choices: Summarize, Explain in simple terms, and Translate. Each has a small Kotlin template body containing `{{selection}}`; selecting one renders a bounded scrollable generated-prompt preview locally. The popup can copy the full generated prompt through Android clipboard APIs, open Android's More apps/share chooser after explicit user action, or attempt ChatGPT handoff through documented Android plain-text/package launch behavior with copy-open fallback. Installed AI target detection is local and best-effort. Claude and Gemini remain UI-only placeholders when detected.
+The current popup reads enabled templates from shared SQLite storage without loading React Native. Stored template rows provide the native popup button title and body, and selecting one renders a bounded scrollable generated-prompt preview locally with `{{selection}}` replacement. If the shared database, table, or enabled template rows are unavailable, the popup falls back to three hardcoded choices: Summarize, Explain in simple terms, and Translate. The popup can copy the full generated prompt through Android clipboard APIs, open Android's More apps/share chooser after explicit user action, or attempt ChatGPT handoff through documented Android plain-text/package launch behavior with copy-open fallback. Installed AI target detection is local and best-effort. Claude and Gemini remain UI-only placeholders when detected.
 
-Longer-term, template data should come from shared local storage so the native popup and React Native management UI use the same enabled templates.
+Longer-term, React Native template management should write user changes to shared storage so the native popup reflects enabled/disabled templates, ordering, and edits.
 
 ## Shared Local Storage
 
@@ -377,8 +377,8 @@ Stale or transitional behavior:
 - React Native still contains the earlier selected-text contextual workflow UI, but `ACTION_PROCESS_TEXT` now routes to the native popup.
 - React Native copy/share remains available in the full app shell; native popup copy/share is now available for generated popup prompts.
 - Favorites are in-memory only.
-- There is no shared storage.
-- The native popup template picker uses temporary hardcoded Kotlin templates rather than shared React Native/local storage templates.
+- Shared SQLite template storage exists and the native popup reads popup-enabled templates from it, but React Native product template-management UI is not connected to storage yet.
+- The native popup keeps temporary hardcoded Kotlin templates as fallback when shared storage is missing, unreadable, or has no enabled readable rows.
 - The native AI-focused handoff picker detects installed ChatGPT, Claude, and Gemini apps before showing target-specific buttons. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 
 ## Validation Expectations
@@ -449,12 +449,12 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 
 - A minimal dialog-style native popup Activity shell exists and is routed from `ACTION_PROCESS_TEXT`; manual verification was reported for popup shape and dismiss behavior, but device/source-app details are not recorded.
 - Native selected-text empty-state handling and bounded scrollable preview exist; Task 013 manual validation was reported on a Pixel 8 emulator, and Task 022 manual validation was user-reported as passed, but Task 022 device/source-app details are not separately recorded.
-- The native popup has a hardcoded UI-only template list; templates are not yet loaded from React Native or shared storage.
-- Native Kotlin `{{selection}}` rendering exists for the hardcoded popup templates only; templates are not yet loaded from React Native or shared storage.
+- The native popup reads enabled templates from shared SQLite storage and falls back to hardcoded Kotlin templates when storage is unavailable; Task 027 documented a user-reported manual pass that app/shared templates render in the popup, but device/source-app details were not separately recorded for that user report.
+- Native Kotlin `{{selection}}` rendering is used for both stored shared templates and fallback hardcoded templates; Task 027 did not separately record prompt-generation/copy/share payload checks with a clearly distinguished shared-storage template row.
 - Native copy and More apps/share actions exist for generated prompts in the popup.
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
-- No product UI or native popup flow reads shared SQLite templates yet.
+- No React Native product template-management UI reads or writes the shared SQLite templates yet.
 - Persisted settings, AI handoff targets, and history do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.

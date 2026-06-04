@@ -90,6 +90,54 @@ User-reported result: manual pass succeeded after making the native popup select
 | Full generated prompt used for handoff actions | Passed | Copy, More apps/share, and ChatGPT handoff logic still use the full generated prompt. |
 | Very long text does not make popup unusable | Passed | Included in the user-reported successful manual pass. |
 
+### Task 027 shared-template sync validation — 2026-06-04
+
+Purpose: validate and document the native popup/shared SQLite template sync added in Task 026.
+
+This was primarily a validation/documentation task. Product code was not changed.
+
+#### Automated/inspection validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Package scripts inspected | Passed | `package.json` contains `typecheck`, `lint`, `test`, `android`, and `e2e:maestro`. |
+| Manifest routing inspected | Passed | `AndroidManifest.xml` still routes `ACTION_PROCESS_TEXT` / `text/plain` to `.ProcessTextPopupActivity`; `.MainActivity` remains launcher. |
+| Native popup code inspected | Passed | `ProcessTextPopupActivity` calls `SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { hardcodedPopupTemplates }`. |
+| Native storage code inspected | Passed | `SharedTemplateStorage` reads `<app files dir>/SQLite/prompt-actions.db`, checks `prompt_templates`, filters `is_enabled_in_popup = 1`, orders by `sort_order ASC, title COLLATE NOCASE ASC`, skips blank title/body rows, and returns empty on missing DB/table/read errors. |
+| React Native storage contract inspected | Passed | `src/features/storage` still defines database `prompt-actions.db`, table `prompt_templates`, integer booleans, and popup-enabled reads ordered by `sort_order ASC, title COLLATE NOCASE ASC`. |
+| `npm run typecheck` | Passed | Completed successfully. |
+| `npm run lint` | Passed | Completed successfully. |
+| `npm run test` | Passed | Vitest: 4 files passed, 14 tests passed. |
+| `cd android && ./gradlew :app:assembleDebug` | Passed | Build successful. Gradle emitted existing deprecation warnings and `NODE_ENV` notice from Expo constants. |
+| `npm run e2e:maestro -- emulator-5554` | Passed | Direct `ACTION_PROCESS_TEXT` smoke passed on `Pixel_8_API_35`, validating popup launch, selected/empty/long text states, template selection, generated prompt UI, Copy prompt, and More apps reachability. |
+
+#### Runtime/manual validation record
+
+| Item | Result |
+| --- | --- |
+| Direct-smoke emulator | `emulator-5554` / `Pixel_8_API_35` |
+| Device model observed by `adb shell getprop ro.product.model` | `sdk_gphone16k_arm64` |
+| Android version observed by `adb shell getprop ro.build.version.release` | `15` |
+| API level observed by `adb shell getprop ro.build.version.sdk` | `35` |
+| App install observed by `adb shell pm path com.promptactions.app` | Installed at `/data/app/.../com.promptactions.app.../base.apk` |
+| Build/runtime type | Android development build; Expo Go not used. |
+| Source-app method used by automated smoke | Direct `ACTION_PROCESS_TEXT` intent to `ProcessTextPopupActivity`, not a source-app context menu. |
+| User-reported shared-template manual check | Passed: user verified that prompt templates from the app/shared SQLite storage are rendered in the native popup. Device/source-app/build details were not separately recorded for that user report. |
+| Shared-template prompt generation | Not separately recorded in manual testing. Code path uses the same `renderTemplate(template.body, selectedText)` for stored and fallback templates; Maestro validated generated prompt UI through direct-intent flow, but not with a clearly distinguished shared-storage template row. |
+| Copy/share from shared templates | Not separately recorded. Maestro validated Copy prompt and More apps reachability after prompt generation, but not clipboard/share payload from a clearly distinguished shared-storage template row. |
+| Disabled popup templates hidden | Not tested. Current app does not yet expose product UI for disabling popup templates, and no safe debug setup was used in this task. Native query filtering was inspected in code. |
+| Fallback hardcoded templates when shared storage unavailable | Partially validated. Maestro direct-intent smoke on `emulator-5554` displayed hardcoded-only label `Explain in simple terms`, indicating fallback templates were available in that run. A controlled database-missing/cleared-data setup was not separately performed. |
+| App icon opens React Native app | Not rerun in Task 027. Previously passed on physical Pixel 10. Manifest inspection still shows `.MainActivity` as launcher. |
+| No auto-submit / no automatic network or model submission | Passed by scope/inspection. No product code changed; popup handoff remains user-mediated. Network traffic was not inspected. |
+
+#### Task 027 known gaps
+
+- The user-reported shared-template render pass lacks recorded device, Android/API, source-app, and build/install details.
+- Prompt generation, Copy prompt payload, and More apps/share payload were not manually rechecked with a clearly distinguished shared-storage template row.
+- Disabled-template hiding was not runtime-tested because there is no current product UI for disabling templates.
+- Fallback was partially validated by direct-intent smoke showing hardcoded-only template labels, but a controlled cleared-data/database-missing scenario was not separately run.
+- Maestro direct-intent validation does not prove source-app context-menu exposure.
+
 ### Consolidated current status
 
 | Check | Status | Evidence / notes |

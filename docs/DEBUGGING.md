@@ -53,7 +53,8 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
-- For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded scrollable generated-prompt preview that includes the selected text.
+- For non-empty selected text, confirm the popup shows popup-enabled templates from shared SQLite storage when storage has been initialized; if storage is unavailable, confirm the fallback hardcoded template choices appear.
+- Tap a template and confirm it shows a bounded scrollable generated-prompt preview that includes the selected text.
 - After generating a prompt, confirm the AI-focused handoff picker always shows Copy prompt and More apps.
 - Confirm Send to ChatGPT, Send to Claude, and Send to Gemini appear only when the corresponding AI app is detected as installed/resolvable.
 - If no target-specific AI apps are detected, confirm the popup says `No installed AI apps detected. Use Copy prompt or More apps.` while Copy prompt and More apps remain available.
@@ -80,12 +81,13 @@ cd android && ./gradlew :app:assembleDebug
 Shared template storage notes:
 
 - React Native opens SQLite database `prompt-actions.db` through `expo-sqlite`.
+- On Android, the native popup reads the same database at `<app files dir>/SQLite/prompt-actions.db` using Android SQLite APIs.
 - Template rows live in `prompt_templates`.
-- Boolean template flags are stored as integer `0`/`1` values for future native Android reads.
+- Boolean template flags are stored as integer `0`/`1` values for native Android reads.
 - Default templates seed only when the template table is empty.
 - The React Native debug shell includes a `Storage runtime smoke` card. Tap `Run storage smoke` in an Android development build to initialize storage, read all templates, read popup-enabled templates, and confirm repeated initialization does not duplicate defaults.
 - The Task 025 storage runtime smoke was user-reported as passed.
-- The native popup does not read this database yet; it still uses hardcoded Kotlin templates until a later task connects it.
+- The native popup reads rows where `is_enabled_in_popup = 1`, ordered by `sort_order ASC, title COLLATE NOCASE ASC`, and falls back to hardcoded Kotlin templates when the database, table, or enabled readable rows are unavailable.
 
 Useful native popup Maestro smoke check:
 
@@ -97,6 +99,13 @@ Manual validation summary:
 
 - Consolidated native popup validation status is recorded in `docs/MANUAL_TEST_RESULTS.md`.
 - Keep this file for debugging commands and short task-by-task notes; update `docs/MANUAL_TEST_RESULTS.md` for complete dated manual validation passes.
+
+Manual validation reported after Task 027:
+
+- Result: user reported that prompt templates from the app/shared SQLite storage render in the native popup.
+- Automated checks: `npm run typecheck`, `npm run lint`, `npm run test`, and `cd android && ./gradlew :app:assembleDebug` passed during Task 027 validation.
+- Maestro direct-intent smoke: `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35` during Task 027 validation. A later validation attempt was aborted and should not be treated as a completed check.
+- Gaps: device/source-app/build details for the user-reported shared-template render pass were not separately recorded; disabled-template hiding, controlled database-missing fallback, and copy/share payloads from a clearly distinguished shared-storage template row were not fully tested.
 
 Manual validation reported after Task 022:
 
