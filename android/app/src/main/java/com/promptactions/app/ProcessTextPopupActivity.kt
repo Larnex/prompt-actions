@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -169,6 +170,44 @@ class ProcessTextPopupActivity : Activity() {
 
       var currentGeneratedPrompt: String? = null
 
+      val handoffHeading = TextView(this).apply {
+        text = getString(R.string.process_text_handoff_heading)
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.START
+        visibility = View.GONE
+      }
+
+      val chatGptButton = Button(this).apply {
+        text = getString(R.string.process_text_handoff_chatgpt_action)
+        textSize = 14f
+        isAllCaps = false
+        visibility = View.GONE
+        setOnClickListener {
+          showAiTargetPlaceholder(currentGeneratedPrompt)
+        }
+      }
+
+      val claudeButton = Button(this).apply {
+        text = getString(R.string.process_text_handoff_claude_action)
+        textSize = 14f
+        isAllCaps = false
+        visibility = View.GONE
+        setOnClickListener {
+          showAiTargetPlaceholder(currentGeneratedPrompt)
+        }
+      }
+
+      val geminiButton = Button(this).apply {
+        text = getString(R.string.process_text_handoff_gemini_action)
+        textSize = 14f
+        isAllCaps = false
+        visibility = View.GONE
+        setOnClickListener {
+          showAiTargetPlaceholder(currentGeneratedPrompt)
+        }
+      }
+
       val copyPromptButton = Button(this).apply {
         text = getString(R.string.process_text_copy_prompt_action)
         textSize = 14f
@@ -200,6 +239,10 @@ class ProcessTextPopupActivity : Activity() {
             generatedPromptPreview.text = generatedPrompt.toBoundedPreview(maxPreviewLength = 900)
             generatedPromptHeading.visibility = View.VISIBLE
             generatedPromptPreview.visibility = View.VISIBLE
+            handoffHeading.visibility = View.VISIBLE
+            chatGptButton.visibility = View.VISIBLE
+            claudeButton.visibility = View.VISIBLE
+            geminiButton.visibility = View.VISIBLE
             copyPromptButton.visibility = View.VISIBLE
             sharePromptButton.visibility = View.VISIBLE
           }
@@ -237,27 +280,33 @@ class ProcessTextPopupActivity : Activity() {
       )
 
       container.addView(
-        copyPromptButton,
+        handoffHeading,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (8 * density).toInt()
+          topMargin = (16 * density).toInt()
         }
       )
 
-      container.addView(
-        sharePromptButton,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = (8 * density).toInt()
-        }
-      )
+      listOf(chatGptButton, claudeButton, geminiButton, copyPromptButton, sharePromptButton).forEach { handoffButton ->
+        container.addView(
+          handoffButton,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = (8 * density).toInt()
+          }
+        )
+      }
     }
 
-    setContentView(container)
+    val scrollContainer = ScrollView(this).apply {
+      addView(container)
+    }
+
+    setContentView(scrollContainer)
     configureDialogWindow(density)
   }
 
@@ -317,6 +366,15 @@ class ProcessTextPopupActivity : Activity() {
     } catch (_: ActivityNotFoundException) {
       Toast.makeText(this, R.string.process_text_share_prompt_unavailable_feedback, Toast.LENGTH_SHORT).show()
     }
+  }
+
+  private fun showAiTargetPlaceholder(generatedPrompt: String?) {
+    if (generatedPrompt.isNullOrBlank()) {
+      Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
+      return
+    }
+
+    Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
   }
 
   private fun String.toBoundedPreview(maxPreviewLength: Int = 280): String {

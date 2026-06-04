@@ -5,6 +5,10 @@
   <string name="process_text_empty_message">No selected text was received.</string>
   <string name="process_text_template_heading">Choose a template</string>
   <string name="process_text_generated_prompt_heading">Generated prompt</string>
+  <string name="process_text_handoff_heading">Choose a handoff target</string>
+  <string name="process_text_handoff_chatgpt_action">Send to ChatGPT</string>
+  <string name="process_text_handoff_claude_action">Send to Claude</string>
+  <string name="process_text_handoff_gemini_action">Send to Gemini</string>
   <string name="process_text_copy_prompt_action">Copy prompt</string>
   <string name="process_text_copy_prompt_success_feedback">Prompt copied</string>
   <string name="process_text_copy_prompt_empty_feedback">Generate a prompt first</string>
@@ -12,5 +16,7 @@
   <string name="process_text_share_prompt_chooser_title">Share prompt</string>
   <string name="process_text_share_prompt_empty_feedback">Generate a prompt first</string>
   <string name="process_text_share_prompt_unavailable_feedback">No apps available to share</string>
+  <string name="process_text_ai_target_empty_feedback">Generate a prompt first</string>
+  <string name="process_text_ai_target_coming_soon_feedback">AI target handoff coming soon</string>
   <string name="process_text_clipboard_label">Generated prompt</string>
 </resources>

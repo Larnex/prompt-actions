@@ -46,6 +46,8 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
+- After generating a prompt, confirm the AI-focused handoff picker shows Send to ChatGPT, Send to Claude, Send to Gemini, Copy prompt, and More apps.
+- Tap each AI target placeholder and confirm it shows local `AI target handoff coming soon` feedback without opening another app, copying automatically, or auto-submitting anything.
 - After generating a prompt, tap Copy prompt and confirm the copied text can be pasted into a local text field/app.
 - After generating a prompt, tap More apps and confirm Android opens a user-mediated share chooser with the full generated prompt as plain text.
 - Confirm app icon launch still opens the React Native app.
@@ -60,6 +62,16 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 018:
+
+- Emulator/device: Android emulator shown in provided screenshot.
+- Result: native dialog-style popup opened with selected text received, generated prompt preview visible after selecting `Explain in simple terms`, and AI-focused handoff picker visible.
+- Result: picker showed `Send to ChatGPT`, `Send to Claude`, `Send to Gemini`, `Copy prompt`, and `More apps`.
+- Result: tapping an AI target showed local UI-only feedback: `AI target handoff coming soon`.
+- Privacy/user-control note: screenshot shows no AI app launch, no auto-submit, and no automatic copy/share from the AI target placeholder.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed before this manual validation report.
+- Gaps: Copy prompt, More apps/share, app icon launch, empty/whitespace-only behavior, Back dismissal, outside-tap dismissal, multiline preservation, and very long selected-text behavior were not separately re-recorded for Task 018.
 
 Manual validation reported after Task 017:
 
