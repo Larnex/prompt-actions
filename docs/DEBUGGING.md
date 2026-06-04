@@ -83,6 +83,8 @@ Shared template storage notes:
 - Template rows live in `prompt_templates`.
 - Boolean template flags are stored as integer `0`/`1` values for future native Android reads.
 - Default templates seed only when the template table is empty.
+- The React Native debug shell includes a `Storage runtime smoke` card. Tap `Run storage smoke` in an Android development build to initialize storage, read all templates, read popup-enabled templates, and confirm repeated initialization does not duplicate defaults.
+- The Task 025 storage runtime smoke was user-reported as passed.
 - The native popup does not read this database yet; it still uses hardcoded Kotlin templates until a later task connects it.
 
 Useful native popup Maestro smoke check:

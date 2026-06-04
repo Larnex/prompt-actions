@@ -239,6 +239,7 @@ Current React Native database contract:
 - Template booleans are stored as integer `0`/`1` flags for native Android readability.
 - Template timestamps are stored as ISO strings.
 - Default templates are seeded only when the template table is empty.
+- The React Native debug shell includes a storage runtime smoke action that initializes storage, reads all templates, reads popup-enabled templates, and confirms repeated initialization does not duplicate defaults. Task 025 runtime smoke was user-reported as passed.
 
 Before connecting persistent templates/history to product flows:
 
@@ -450,7 +451,8 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - Native Kotlin `{{selection}}` rendering exists for the hardcoded popup templates only; templates are not yet loaded from React Native or shared storage.
 - Native copy and More apps/share actions exist for generated prompts in the popup.
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
-- React Native-side shared template storage foundation exists with `expo-sqlite`, but no product UI or native popup flow reads from it yet.
+- React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
+- No product UI or native popup flow reads shared SQLite templates yet.
 - Persisted settings, AI handoff targets, and history do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.

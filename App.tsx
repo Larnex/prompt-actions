@@ -16,6 +16,11 @@ import {
 import { hasSelectedText } from './src/features/processText/processTextHandoff';
 import { useProcessTextHandoff } from './src/features/processText/useProcessTextHandoff';
 import {
+  getAllStoredTemplates,
+  getPopupEnabledTemplates,
+  initializeTemplateStorage,
+} from './src/features/storage';
+import {
   generatePromptFromTemplate,
   TemplatePicker,
   type PromptInterpolationResult,
@@ -32,6 +37,17 @@ type GeneratedPromptState = {
   result: PromptInterpolationResult;
 };
 
+type StorageSmokeStatus =
+  | { status: 'idle' }
+  | { status: 'running' }
+  | {
+      status: 'success';
+      allTemplateCount: number;
+      popupEnabledTemplateCount: number;
+      repeatedInitTemplateCount: number;
+    }
+  | { status: 'failure'; message: string };
+
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
@@ -39,6 +55,7 @@ export default function App() {
   const [generatedPrompt, setGeneratedPrompt] = useState<GeneratedPromptState | null>(null);
   const [promptInputHeight, setPromptInputHeight] = useState(MIN_PROMPT_INPUT_HEIGHT);
   const [handoffStatus, setHandoffStatus] = useState<string | null>(null);
+  const [storageSmokeStatus, setStorageSmokeStatus] = useState<StorageSmokeStatus>({ status: 'idle' });
   const visibleGeneratedPrompt = generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? '';
   const canHandoffPrompt = currentEditedPrompt.trim().length > 0;
@@ -84,6 +101,47 @@ export default function App() {
       setHandoffStatus('Share sheet opened for the edited prompt.');
     } catch {
       setHandoffStatus('Could not open the share sheet.');
+    }
+  }
+
+  async function handleRunStorageSmoke() {
+    setStorageSmokeStatus({ status: 'running' });
+
+    try {
+      await initializeTemplateStorage();
+      const allTemplates = await getAllStoredTemplates();
+      const popupEnabledTemplates = await getPopupEnabledTemplates();
+
+      await initializeTemplateStorage();
+      const repeatedInitTemplates = await getAllStoredTemplates();
+
+      if (allTemplates.length === 0 || popupEnabledTemplates.length === 0) {
+        setStorageSmokeStatus({
+          status: 'failure',
+          message: 'Storage initialized, but expected nonzero template counts.',
+        });
+        return;
+      }
+
+      if (repeatedInitTemplates.length !== allTemplates.length) {
+        setStorageSmokeStatus({
+          status: 'failure',
+          message: `Repeated initialization changed template count from ${allTemplates.length} to ${repeatedInitTemplates.length}.`,
+        });
+        return;
+      }
+
+      setStorageSmokeStatus({
+        status: 'success',
+        allTemplateCount: allTemplates.length,
+        popupEnabledTemplateCount: popupEnabledTemplates.length,
+        repeatedInitTemplateCount: repeatedInitTemplates.length,
+      });
+    } catch (error) {
+      setStorageSmokeStatus({
+        status: 'failure',
+        message: getStorageSmokeErrorMessage(error),
+      });
     }
   }
 
@@ -134,6 +192,38 @@ export default function App() {
 
         <View style={styles.card}>
           <TemplatePicker canGeneratePrompt={hasHandoffText} onSelectTemplate={handleSelectTemplate} />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Storage runtime smoke</Text>
+          <Text style={styles.storageSmokeText}>
+            Debug-only check for local SQLite template storage. This does not save selected text or generated prompts.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={storageSmokeStatus.status === 'running'}
+            onPress={() => {
+              void handleRunStorageSmoke();
+            }}
+            style={({ pressed }) => [
+              styles.storageSmokeButton,
+              storageSmokeStatus.status === 'running' ? styles.handoffButtonDisabled : null,
+              pressed ? styles.handoffButtonPressed : null,
+            ]}
+          >
+            <Text
+              style={
+                storageSmokeStatus.status === 'running'
+                  ? styles.handoffButtonTextDisabled
+                  : styles.handoffButtonText
+              }
+            >
+              {storageSmokeStatus.status === 'running' ? 'Running storage smoke…' : 'Run storage smoke'}
+            </Text>
+          </Pressable>
+          <Text style={getStorageSmokeStatusTextStyle(storageSmokeStatus)}>
+            {getStorageSmokeStatusText(storageSmokeStatus)}
+          </Text>
         </View>
 
         {visibleGeneratedPrompt ? (
@@ -215,6 +305,39 @@ export default function App() {
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+function getStorageSmokeStatusText(status: StorageSmokeStatus): string {
+  switch (status.status) {
+    case 'idle':
+      return 'Not run yet.';
+    case 'running':
+      return 'Initializing SQLite template storage…';
+    case 'success':
+      return `Passed. All templates: ${status.allTemplateCount}. Popup-enabled templates: ${status.popupEnabledTemplateCount}. Count after repeated initialization: ${status.repeatedInitTemplateCount}.`;
+    case 'failure':
+      return `Failed. ${status.message}`;
+  }
+}
+
+function getStorageSmokeStatusTextStyle(status: StorageSmokeStatus) {
+  if (status.status === 'success') {
+    return [styles.storageSmokeStatus, styles.storageSmokeStatusSuccess];
+  }
+
+  if (status.status === 'failure') {
+    return [styles.storageSmokeStatus, styles.storageSmokeStatusFailure];
+  }
+
+  return styles.storageSmokeStatus;
+}
+
+function getStorageSmokeErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+
+  return 'Unknown storage error.';
 }
 
 const styles = StyleSheet.create({
@@ -308,6 +431,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: '#2563eb',
   },
+  storageSmokeButton: {
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#2563eb',
+  },
   handoffButtonDisabled: {
     backgroundColor: '#cbd5e1',
   },
@@ -329,6 +460,23 @@ const styles = StyleSheet.create({
     color: '#475569',
     fontSize: 14,
     lineHeight: 20,
+  },
+  storageSmokeText: {
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  storageSmokeStatus: {
+    marginTop: 10,
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  storageSmokeStatusSuccess: {
+    color: '#166534',
+  },
+  storageSmokeStatusFailure: {
+    color: '#b91c1c',
   },
   metadataGrid: {
     gap: 10,
