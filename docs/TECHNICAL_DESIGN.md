@@ -1,35 +1,126 @@
 # Technical Design
 
-## Current foundation
+## Current Foundation
 
-Prompt Actions is currently a minimal Android-only Expo TypeScript app configured for Expo development builds.
+Prompt Actions is an Android-only Expo development-build app with native Android files checked in.
 
 Current tooling:
 
 - Package manager: npm.
 - Root lockfile: `package-lock.json`.
 - App framework: Expo SDK 56 with React Native and TypeScript.
+- React Native version: 0.85.x.
 - Development-build dependency: `expo-dev-client`.
-- Clipboard dependency: `expo-clipboard` for supported async clipboard writes.
+- Clipboard dependency: `expo-clipboard` for current React Native copy actions.
 - Validation scripts: `npm run typecheck`, `npm run lint`, and `npm run test`.
 - Android run script: `npm run android`, mapped to `expo run:android`.
 - Unit test runner: Vitest for pure TypeScript logic tests.
 
-## Platform scope
+Expo Go is not a valid runtime for the core Android integration because selected-text handling and the native contextual popup require Android manifest/activity behavior.
 
-The MVP is Android-first. `app.json` limits Expo platforms to Android for the current foundation.
+## Platform Scope
 
-## Native Android status
+The MVP is Android-first. `app.json` limits Expo platforms to Android.
 
-Native Android selected-text behavior is implemented as an initial spike through `MainActivity`.
+Out of scope for the MVP:
 
-Native Android project files now exist under `android/`. `android/app/src/main/AndroidManifest.xml` adds an `ACTION_PROCESS_TEXT` / `text/plain` intent filter to `.MainActivity`. `android/app/src/main/java/com/promptactions/app/MainActivity.kt` reads process-text intents on cold start and `onNewIntent`. `ProcessTextHandoffModule.kt` and `ProcessTextHandoffPackage.kt` expose the latest handoff to React Native.
+- iOS support.
+- Backend services.
+- User accounts.
+- Cloud sync.
+- OpenAI API execution.
+- Direct ChatGPT automation.
+- Auto-submit into AI apps.
+- Dynamic Android OS-level menu entries for every template.
 
-## Android `ACTION_PROCESS_TEXT` handoff design
+## Product Pivot Summary
 
-### Entry intent
+The previous implementation path opened the React Native app from Android `ACTION_PROCESS_TEXT`, then showed selected text, templates, prompt preview, copy, and share inside the React Native shell.
 
-The selected-text spike should register one Android activity entry for Android's process-text action:
+The updated product direction is a hybrid architecture:
+
+```text
+Android selected text
+→ ACTION_PROCESS_TEXT
+→ native Kotlin dialog-style Activity
+→ template picker
+→ generated prompt
+→ AI-focused handoff picker / copy / share fallback
+```
+
+React Native remains the full app layer for template management, history, settings, onboarding, and future polish.
+
+## Hybrid Architecture
+
+Prompt Actions has two runtime surfaces.
+
+### 1. Native Kotlin Contextual Popup
+
+The contextual popup is the primary selected-text workflow.
+
+Responsibilities:
+
+- Receive Android `ACTION_PROCESS_TEXT` intents.
+- Parse selected text from `Intent.EXTRA_PROCESS_TEXT`.
+- Capture `Intent.EXTRA_PROCESS_TEXT_READONLY` when useful.
+- Show a lightweight dialog-style Activity.
+- Display enabled templates.
+- Render generated prompts with `{{selection}}` interpolation.
+- Offer an AI-focused handoff picker.
+- Copy generated prompts.
+- Share generated prompts.
+- Attempt direct AI-app handoff only as an optimization.
+- Fall back safely when target apps are unavailable or do not accept prefilled text.
+
+The popup should be Kotlin-first for startup speed and reliability. It should not require loading the React Native bridge before the user can choose a template.
+
+### 2. React Native Full App
+
+The full app is the management surface.
+
+Responsibilities:
+
+- Template management:
+  - create
+  - edit
+  - duplicate
+  - delete
+  - favorite
+  - reorder
+  - enable/disable in popup
+- History UI.
+- Settings UI.
+- AI handoff target management.
+- Onboarding and documentation screens if added later.
+
+React Native should not be required for the fast contextual selected-text flow once the native popup is implemented.
+
+## Current Native Android Status
+
+Native Android selected-text behavior is currently implemented as an initial spike through `MainActivity`.
+
+Existing native files:
+
+- `android/app/src/main/AndroidManifest.xml`
+- `android/app/src/main/java/com/promptactions/app/MainActivity.kt`
+- `android/app/src/main/java/com/promptactions/app/MainApplication.kt`
+- `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffModule.kt`
+- `android/app/src/main/java/com/promptactions/app/ProcessTextHandoffPackage.kt`
+
+Current behavior:
+
+- `AndroidManifest.xml` adds an `ACTION_PROCESS_TEXT` / `text/plain` intent filter to `.MainActivity`.
+- `MainActivity.kt` reads process-text intents on cold start and `onNewIntent`.
+- `ProcessTextHandoffModule.kt` exposes the latest handoff to React Native.
+- React Native displays selected text and supports current TypeScript template flow.
+
+This remains useful as a proven selected-text spike, but it is not the target UX after the native contextual popup pivot.
+
+## Target Native Android Design
+
+### Process Text Entry Intent
+
+The selected-text entry uses Android process text:
 
 - Action: `android.intent.action.PROCESS_TEXT` (`Intent.ACTION_PROCESS_TEXT`).
 - Category: `android.intent.category.DEFAULT`.
@@ -37,99 +128,366 @@ The selected-text spike should register one Android activity entry for Android's
 - Payload extra: `Intent.EXTRA_PROCESS_TEXT`.
 - Read-only hint extra: `Intent.EXTRA_PROCESS_TEXT_READONLY`.
 
-The MVP should read `Intent.EXTRA_PROCESS_TEXT` as a `CharSequence` and convert it to a plain string before passing it to React Native. Rich text spans are not needed for the MVP. `Intent.EXTRA_PROCESS_TEXT_READONLY` should be captured as metadata for debugging/future behavior, but the MVP should not attempt to replace the selected text in the source app.
+Selected text should be read as `CharSequence` and converted to plain `String`. Rich text spans are not required for the MVP.
 
-The process-text activity must be user-visible enough that selecting the action clearly opens Prompt Actions. It should not silently process text in the background.
+The app should not attempt to replace selected text in the source app during the MVP.
 
-### Manifest and Expo approach
+### Activity Strategy
 
-The implementation should use an Expo development build, not Expo Go. Expo Go cannot validate process-text manifest/activity behavior.
+Target direction:
 
-Implemented native path:
+- Keep `MainActivity` as the React Native full app launcher.
+- Add or refactor toward a dedicated Kotlin dialog-style Activity for `ACTION_PROCESS_TEXT`, for example `ProcessTextPopupActivity`.
+- Register the process-text intent filter on the popup Activity once implemented.
+- Use a dialog/no-history style where appropriate so the flow feels contextual and lightweight.
 
-1. Android native files were generated with Expo prebuild for Android.
-2. The process-text intent filter is attached to `MainActivity`, following the ADR decision.
-3. Native handoff parsing is isolated to `MainActivity` and `ProcessTextHandoffModule`.
-4. The implementation is currently a direct native project change, not a config plugin. If prebuild regeneration becomes part of the workflow, this should be converted to a config plugin or otherwise made reproducible.
+The existing `MainActivity` process-text spike may be preserved temporarily while the popup Activity is developed. After the popup is validated, the manifest should avoid routing selected-text entry through the full React Native shell unless a fallback is intentionally needed.
 
-The manifest intent filter is specific to `ACTION_PROCESS_TEXT` and `text/plain`; no broad share/deep-link filters were added for the selected-text spike.
+### Popup Activity Behavior
 
-### Native-to-React-Native data contract
+Cold start from selected text:
 
-React Native receives a small local object representing the latest process-text handoff:
+1. Android starts the popup Activity from `ACTION_PROCESS_TEXT`.
+2. The Activity extracts selected text and read-only metadata.
+3. The Activity loads enabled templates from local storage or spike defaults.
+4. The Activity displays a dialog-style template picker.
+5. User selects a template.
+6. Activity renders the generated prompt.
+7. Activity shows handoff options.
 
-- `selectedText: string`
-- `isReadOnly: boolean`
-- `receivedAt: string`
-- `source: "android-process-text"`
+Already-running behavior:
 
-This object stays in local in-memory React Native state for the selected-text spike. It is not persisted, uploaded, or sent to third-party services.
+- If another process-text intent arrives while the popup or app is active, the latest selected text should replace the current popup state or open a new popup instance according to Android launch mode decisions.
+- The behavior must be explicitly validated on emulator/device because process-text behavior varies by source app and Android version.
 
-### Cold start behavior
+Normal launcher behavior:
 
-When Prompt Actions is not running and Android starts it from selected text:
+- Launching Prompt Actions from the app icon should open the React Native full app.
+- Normal launcher startup should not show stale selected text.
 
-1. `MainActivity` reads the launch intent.
-2. `MainActivity` extracts `Intent.EXTRA_PROCESS_TEXT` and `Intent.EXTRA_PROCESS_TEXT_READONLY`.
-3. `ProcessTextHandoffModule` stores the latest handoff until React Native asks for it.
-4. The React Native debug shell calls `getInitialHandoff()` and displays the selected text or a safe empty-state message.
+Empty or missing selected text:
 
-The normal launcher path still has no process-text payload and should show the empty state.
+- Missing, empty, or whitespace-only `Intent.EXTRA_PROCESS_TEXT` must not crash the popup.
+- The popup should show a safe empty state or disabled template actions.
+- Copy/share/handoff actions should be disabled or guarded for empty generated prompt content.
 
-For the current Expo development-build spike, cold-start validation requires Metro to be running so the dev client can load the JavaScript bundle. If Metro is not running, the Expo development build menu may open instead of the React Native debug shell.
+Long selected text:
 
-### Already-running behavior
+- Long selected text must not break layout.
+- The popup should avoid displaying huge selected text in full by default unless necessary.
+- Generated prompt preview, if shown, should be scrollable or otherwise bounded.
 
-When Prompt Actions is already running and receives another process-text intent, `MainActivity.onNewIntent` uses the same parsing path as cold start and sends a `ProcessTextHandoffReceived` event to React Native when listeners are active.
+## Template Rendering
 
-This behavior has been implemented and manually validated on an Android emulator with Metro running during the development-build spike.
+### Current TypeScript Template Engine
 
-### Empty or missing selected text
+Current TypeScript files under `src/features/templates/` define:
 
-Missing, empty, or whitespace-only `Intent.EXTRA_PROCESS_TEXT` must not crash the app. React Native should show a clear local empty state such as "No selected text received" and keep the app usable from normal launch.
+- default templates
+- template categories
+- template grouping
+- template filtering
+- `{{selection}}` interpolation
+- unit tests for pure template logic
 
-Long selected text should be displayed in a scrollable or otherwise non-breaking UI during the spike.
+This remains valid and should be preserved for the React Native full app and test coverage.
 
-### Privacy and network constraints
+### Native Popup Template Rendering
 
-Selected text must remain on-device during process-text receipt and display. The selected-text spike must not add:
+The native popup needs Kotlin-side template rendering because it should not wait for React Native to load.
 
-- backend calls;
-- telemetry or analytics;
-- OpenAI API calls;
-- direct ChatGPT automation;
-- cloud sync;
-- broad or unjustified Android network permissions.
+MVP rendering contract:
 
-The only future ways selected text may leave the device are explicit user actions such as copy/share/open handoff, which are not part of the process-text spike.
+- Support exact `{{selection}}` replacement.
+- Replace every occurrence of `{{selection}}`.
+- Preserve selected-text whitespace and line breaks.
+- Treat whitespace-only selected text as an explicit empty-selection state.
+- Do not send selected text to any backend or model API.
 
-### Validation expectations
+During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary.
 
-Native validation must happen with an Android emulator or physical Android device. The development-build spike was manually validated on Android emulator `13.5_Freeform_API_33` with Metro running, including cold start and already-running updates. Manual validation should check these items again when behavior changes:
+Longer-term, template data should come from shared local storage so the native popup and React Native management UI use the same enabled templates.
+
+## Shared Local Storage
+
+No shared local storage layer is implemented yet.
+
+The target architecture requires storage that both native Kotlin and React Native can access.
+
+Storage must support:
+
+- Prompt templates.
+- Template enabled/disabled state for popup.
+- Template ordering.
+- Favorite state.
+- AI handoff target settings.
+- Prompt history if history is enabled.
+
+Possible options:
+
+### Option A: SharedPreferences / DataStore + React Native Bridge
+
+Good for simple settings and template JSON.
+
+Pros:
+
+- Native Kotlin access is straightforward.
+- Works well for the popup.
+- Small storage footprint.
+
+Cons:
+
+- React Native needs a bridge/module or compatible library path.
+- Complex history/search may become awkward.
+
+### Option B: SQLite
+
+Good if history, search, and relational template data become important.
+
+Pros:
+
+- Native Kotlin and React Native can share a durable database.
+- Better for history and future search.
+
+Cons:
+
+- More setup and schema management.
+- Requires careful library choice for React Native compatibility.
+
+### Option C: MMKV
+
+Good for fast key-value storage if native and React Native access are both available and stable.
+
+Pros:
+
+- Fast.
+- Good for settings and template JSON.
+
+Cons:
+
+- Adds dependency and native integration complexity.
+- Must verify Kotlin and React Native access patterns before adopting.
+
+### Storage Recommendation
+
+For the native popup spike:
+
+- Use hardcoded Kotlin templates.
+- Do not add storage yet unless the task explicitly requires persistence.
+
+Before implementing persistent templates/history:
+
+- Add an ADR or technical-design update choosing shared storage.
+- Prove both Kotlin popup and React Native full app can read/write the selected storage safely.
+
+## Data Contracts
+
+### Prompt Template
+
+Target logical model:
+
+```ts
+type PromptTemplate = {
+  id: string;
+  title: string;
+  category: string;
+  body: string;
+  isFavorite: boolean;
+  isDefault: boolean;
+  isEnabledInPopup: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+```
+
+Kotlin should use an equivalent data class when native templates are introduced.
+
+### Process Text Handoff
+
+Existing React Native handoff shape:
+
+```ts
+type AndroidProcessTextHandoff = {
+  selectedText: string;
+  isReadOnly: boolean;
+  receivedAt: string;
+  source: 'android-process-text';
+};
+```
+
+This remains useful for debugging and full-app fallback behavior, but the native popup should primarily consume the Android intent directly.
+
+### AI Handoff Target
+
+Target logical model:
+
+```ts
+type AiHandoffTarget = {
+  id: string;
+  label: string;
+  packageName: string | null;
+  isEnabled: boolean;
+  fallbackBehavior: 'copy-open-app' | 'share' | 'copy-only';
+};
+```
+
+Native Kotlin should use an equivalent data class once configurable handoff targets are implemented.
+
+## Layered AI Handoff
+
+The native popup should provide an AI-focused handoff picker rather than relying only on the Android system share sheet.
+
+Recommended visible options:
+
+- Send to ChatGPT.
+- Send to Claude.
+- Send to Gemini.
+- Copy prompt.
+- More apps.
+
+Handoff logic should be layered:
+
+```text
+1. Try direct ACTION_SEND to the selected AI app if available.
+2. If unavailable or unreliable, copy prompt and open the target AI app.
+3. If the target app is unavailable, open Android share sheet through More apps.
+4. If sharing is unavailable, copy prompt only.
+```
+
+Rules:
+
+- Never auto-submit the prompt.
+- Never use accessibility automation to click Send.
+- Never make undocumented deep links a hard requirement.
+- Always keep copy/share fallbacks.
+- Handoff only happens after explicit user action.
+
+Implementation notes:
+
+- Use Android package visibility queries only for known target package checks that are needed.
+- Prefer documented Android intents such as `ACTION_SEND` for share-style handoff.
+- If opening a target package after copying, handle `ActivityNotFoundException` or missing package safely.
+- Show simple local feedback when the prompt is copied or when fallback behavior is used.
+
+## Privacy and Network Constraints
+
+Selected text must remain on-device unless the user explicitly copies, shares, or hands it off to another app.
+
+The selected-text and popup workflows must not add:
+
+- backend calls
+- telemetry
+- analytics
+- OpenAI API calls
+- direct model execution
+- cloud sync
+- direct ChatGPT automation
+- broad or unjustified Android permissions
+
+The current Expo development build may include development permissions such as internet access. That must not be interpreted as permission to transmit selected text.
+
+## React Native Full App Status
+
+Current React Native app shell already contains still-valid pieces:
+
+- Process-text handoff display.
+- Default template data.
+- `{{selection}}` interpolation.
+- Grouped template picker.
+- Search.
+- In-memory favorites.
+- Editable prompt preview.
+- Copy and share actions.
+- Vitest coverage for pure template logic.
+
+After the pivot, these should be preserved where useful but refactored into the full-app management surface over time.
+
+Stale or transitional behavior:
+
+- React Native currently acts as the selected-text contextual workflow.
+- Copy/share currently live in React Native rather than the native popup.
+- Favorites are in-memory only.
+- There is no shared storage.
+- There is no native popup template picker.
+- There is no native AI-focused handoff picker.
+
+## Validation Expectations
+
+### Automated Checks
+
+For TypeScript or React Native changes:
+
+- `npm run typecheck`
+- `npm run lint`
+- `npm run test`
+
+For native Android changes:
+
+- Run the smallest relevant Android build check, for example Gradle assemble, when feasible.
+- Do not use Expo Go as validation.
+- Do not claim emulator/device validation unless actually performed.
+
+### Manual Android Validation
+
+Native validation must happen with an Android emulator or physical Android device.
+
+Test selected-text entry from supported apps where available:
+
+- Chrome
+- Gmail
+- Telegram
+- Google Keep
+- Google Docs
+- PDF reader
+- Reddit app or browser
+
+Expected after native popup implementation:
 
 - Prompt Actions appears in supported selected-text menus.
-- Tapping the action opens the app.
-- Selected text from `Intent.EXTRA_PROCESS_TEXT` is visible in React Native.
-- Empty/missing text shows the safe fallback.
-- Cold start works.
-- Already-running app behavior is checked and documented.
-- Normal launcher startup still works.
-- No selected text is sent over the network and no telemetry is added.
+- Tapping Prompt Actions opens the native dialog-style popup.
+- Selected text from `Intent.EXTRA_PROCESS_TEXT` is received correctly.
+- Empty/missing selected text does not crash.
+- Long selected text does not break the popup.
+- Template selection generates the expected prompt.
+- Copy copies the full prompt.
+- Share sends the full prompt.
+- AI-target handoff uses safe fallback behavior.
+- Normal launcher startup still opens the React Native full app.
+- No selected text is sent over the network automatically.
 
-Expo Go must not be used as proof for this integration.
+### Existing Manual Validation Record
 
-## Template engine status
+The original MainActivity selected-text spike was manually validated on Android emulator `13.5_Freeform_API_33` with Metro running. It confirmed:
 
-Local default templates are defined in TypeScript under `src/features/templates/`. The current template model follows the PRD fields for default templates and uses PRD categories: Reading, Study, Writing, Thinking, Coding, and Translation.
+- Prompt Actions appeared in the selected-text context menu.
+- Tapping it opened the app.
+- Selected text reached the React Native debug shell.
+- Cold start worked with Metro running.
+- Already-running updates worked.
 
-The MVP template engine currently supports only the exact `{{selection}}` variable. Interpolation is pure TypeScript, replaces every `{{selection}}` occurrence, and preserves selected-text whitespace and line breaks. Whitespace-only selected text returns an explicit `empty-selection` result for future UI handling.
+This validates the old selected-text bridge spike only. It does not validate the new native popup architecture.
 
-Template interpolation has focused Vitest unit coverage. A simple grouped template picker is implemented in the current app shell and displays generated prompts inline in memory. Template search and favorites UI are implemented locally in memory; favorites are not persisted. Editable prompt preview is implemented locally in memory with a multiline React Native input. Copy and share handoff actions use the current edited prompt only when the user explicitly taps them. Persistence, history, and ChatGPT handoff are not implemented yet.
+## Implementation Sequence Recommendation
 
-## Privacy constraints
+1. Add a task card for the native popup pivot.
+2. Implement a dedicated Kotlin dialog-style process-text Activity with hardcoded templates.
+3. Move the process-text intent filter from `MainActivity` to the popup Activity once validated.
+4. Add Kotlin `{{selection}}` rendering.
+5. Add native copy and share actions.
+6. Add native AI-focused handoff picker with safe fallbacks.
+7. Document manual Android validation results.
+8. Choose shared local storage in an ADR before persistent templates/history.
+9. Refactor React Native UI toward full-app template management and settings.
+10. Connect native popup to shared enabled templates.
 
-Selected text must remain local unless the user explicitly copies or shares content into another app. The current foundation and template engine add no backend, accounts, cloud sync, telemetry, analytics, OpenAI API calls, or direct ChatGPT automation.
+## Known Gaps
 
-## Storage status
-
-No local storage layer is implemented yet. Storage decisions for templates and history remain future work and should be documented before persistence is added.
+- No native dialog-style popup Activity exists yet.
+- No native template rendering exists yet.
+- No native copy/share/handoff implementation exists yet.
+- No AI-focused handoff picker exists yet.
+- No shared local storage exists yet.
+- No persisted templates, settings, or history exist yet.
+- Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
+- Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.

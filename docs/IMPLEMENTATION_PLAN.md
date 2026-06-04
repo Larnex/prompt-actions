@@ -1,276 +1,437 @@
-# Implementation Plan: Android Selected-Text Prompt App
+# Implementation Plan: Android Native Contextual Prompt Popup
 
 ## 1. Objective
 
-Build an Android-first React Native app that turns selected text from other Android apps into reusable ChatGPT-ready prompts.
+Build an Android-first app that turns selected text from other Android apps into reusable AI-ready prompts through a fast native Kotlin contextual popup.
 
-The MVP must first prove the Android selected-text entry path:
+Target product flow:
 
-Selected text → Android `ACTION_PROCESS_TEXT` menu action → Prompt Actions opens → selected text is displayed in the app.
+```text
+Selected text
+→ Android ACTION_PROCESS_TEXT menu action
+→ native Kotlin dialog-style popup
+→ template picker
+→ generated prompt
+→ AI-focused handoff picker / copy / share fallback
+```
 
-After that spike works, implement local templates, prompt generation, preview/edit, copy/share/manual Open ChatGPT handoff, local template management, and local history.
+React Native remains the full app surface for template management, history, settings, onboarding, and portfolio polish.
 
-## 2. Assumptions
+## 2. Current Status
 
-- The repository is currently mostly empty: no `package.json`, no Expo/React Native app, no `android/` directory, no TypeScript config, and no test/lint setup were found.
-- `docs/PRD.md` is the source of product scope.
-- `docs/TECHNICAL_DESIGN.md` does not currently exist and should be created before native Android handoff implementation.
-- `tasks/000-initialize-expo-development-build-foundation.md` exists as the first implementation task card.
-- ADR `docs/adr/2026-06-03-use-expo-development-build-android-mvp.md` proposes Expo development build for the Android MVP.
-- Expo Go is not a valid validation target for the Android process-text integration because native Android manifest/activity behavior is required.
-- The safest MVP interpretation is Android-only, local-first, no backend, no accounts, no cloud sync, no analytics/telemetry, and no OpenAI API execution.
+The repository is no longer empty. The completed foundation includes:
 
-## 3. Non-goals
+- Expo development-build Android app.
+- TypeScript React Native app shell.
+- Native Android project under `android/`.
+- `ACTION_PROCESS_TEXT` spike through `MainActivity`.
+- Native-to-React-Native handoff module.
+- Local TypeScript default templates.
+- `{{selection}}` interpolation.
+- Vitest unit tests for template logic.
+- Grouped template picker.
+- Template search.
+- In-memory favorites.
+- Editable prompt preview.
+- React Native copy/share actions.
+- Native popup ADR: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`.
 
-- iOS support.
-- Backend services.
-- User accounts.
-- Cloud sync.
-- OpenAI API calls or direct model execution.
-- Analytics or telemetry.
-- Direct ChatGPT automation, auto-submit, or undocumented deep-link dependency.
-- Public prompt marketplace.
-- Dynamic Android menu entries for every template.
-- UI polish before the Android selected-text spike is proven.
+The old selected-text flow opened the React Native shell. The product pivot requires the selected-text flow to open a native Kotlin dialog-style popup instead.
 
-## 4. Technical risks
+## 3. Completed Milestones To Preserve
 
-- Android `ACTION_PROCESS_TEXT` availability varies by source app and Android implementation.
-- Expo development builds require native build setup; Expo Go cannot validate the core native behavior.
-- Native Android changes may be lost or become hard to reproduce if prebuild/config-plugin decisions are not documented.
-- Passing process-text intent data into React Native may require careful handling for cold start and already-running app cases.
-- ChatGPT handoff is unreliable if it depends on undocumented deep links; copy/share/open must remain the stable, user-mediated handoff path.
-- Long selected text may create layout, performance, clipboard, or share edge cases.
-- Adding storage/state libraries too early may create churn before the selected-text entry point is proven.
-- Package manager inconsistency can create avoidable setup friction if more than one lockfile appears.
-- Local storage choice may affect architecture and should be documented before persistence work begins.
+### Completed Milestone 0: Project Foundation
 
-## 5. Milestones
+Status: completed.
 
-### Milestone 0: Project foundation, task cards, and debug tooling
+Preserve:
 
-Goal: Create a minimal Expo TypeScript development-build project that can support Android native integration.
+- npm package manager and `package-lock.json`.
+- Expo development-build setup.
+- Android-only `app.json` platform scope.
+- TypeScript strict setup.
+- ESLint setup.
+- Vitest setup.
+- Scripts:
+  - `npm run start`
+  - `npm run android`
+  - `npm run typecheck`
+  - `npm run lint`
+  - `npm run test`
+
+### Completed Milestone 1: Android Process Text Spike
+
+Status: completed as a spike.
+
+Preserve:
+
+- Knowledge that Android `ACTION_PROCESS_TEXT` works for this app.
+- Manifest/process-text implementation details as reference.
+- Native parsing of `Intent.EXTRA_PROCESS_TEXT` and `Intent.EXTRA_PROCESS_TEXT_READONLY`.
+- Manual validation record for the original spike.
+
+Refactor later:
+
+- Move selected-text entry away from full React Native `MainActivity` and toward a dedicated Kotlin popup Activity.
+
+### Completed Milestone 2: Static Templates and Template Engine
+
+Status: completed in TypeScript.
+
+Preserve:
+
+- Template model.
+- Default templates.
+- PRD categories.
+- `{{selection}}` interpolation behavior.
+- Unit tests.
+
+Refactor later:
+
+- Add equivalent Kotlin rendering for the native popup.
+- Decide shared template storage so Kotlin and React Native use the same enabled templates.
+
+### Completed Milestone 3: React Native Template Picker and Prompt Preview
+
+Status: completed as old full-app flow.
+
+Preserve:
+
+- Grouping logic.
+- Search logic.
+- In-memory favorites as UI prototype.
+- Editable preview behavior.
+- Copy/share behavior as useful reference.
+
+Refactor later:
+
+- React Native should become management/full-app UI, not the primary selected-text popup.
+
+## 4. Superseded Work
+
+### Superseded: Old Copy/Share/Manual ChatGPT Handoff Task
+
+Old task:
+
+- `tasks/009-add-copy-and-share-prompt-handoff-actions.md`
+
+Status:
+
+- The React Native copy/share implementation is still useful and should be preserved as completed app-shell work.
+- The old milestone direction is superseded as the selected-text MVP handoff model.
+
+Reason:
+
+- `docs/CHANGE_REQUEST_001_NATIVE_CONTEXTUAL_POPUP.md` changes the target UX from React Native full-app handoff to native contextual popup handoff.
+- Copy/share must now be implemented inside the Kotlin popup for the selected-text flow.
+- Manual ChatGPT/open-app behavior must become part of a native AI-focused handoff picker with fallback layers.
+
+Do not remove the React Native implementation just to satisfy the pivot. Refactor only when a task explicitly calls for it.
+
+## 5. Updated Architecture Direction
+
+### Native Kotlin Contextual Popup
+
+Primary selected-text flow.
+
+Responsibilities:
+
+- Receive `ACTION_PROCESS_TEXT`.
+- Parse selected text.
+- Open a dialog-style Activity.
+- Show enabled templates.
+- Generate prompt with `{{selection}}`.
+- Copy prompt.
+- Share prompt.
+- Show AI-focused target picker.
+- Attempt safe AI handoff with fallbacks.
+
+### React Native Full App
+
+Management and configuration layer.
+
+Responsibilities:
+
+- Template CRUD.
+- Favorite templates.
+- Enable/disable templates in popup.
+- Reorder templates.
+- History UI.
+- Settings.
+- AI handoff target settings.
+
+### Shared Local Storage
+
+Future bridge between both layers.
+
+Responsibilities:
+
+- Store templates.
+- Store popup-enabled state.
+- Store template order/favorites.
+- Store AI target settings.
+- Store history if enabled.
+
+Storage choice must be documented before implementation.
+
+## 6. New Milestones From Current Step Onward
+
+### Milestone 4: Native Contextual Popup Spike
+
+Goal:
+
+Replace the selected-text full-app launch experience with a lightweight Kotlin dialog-style popup through small, independently validated native tasks.
 
 Acceptance criteria:
 
-- First task card exists under `tasks/` before implementation begins.
-- One package manager is chosen and represented by exactly one lockfile.
-- `package.json` exists with scripts for starting, Android development, typecheck, and lint where feasible.
-- Expo/React Native TypeScript app structure exists.
-- Android development-build workflow is documented enough for the first native spike.
-- Minimal app renders a simple screen.
-- No product template CRUD, backend, cloud, API, telemetry, or iOS work is added.
+- A Kotlin dialog-style Activity exists for process-text popup behavior.
+- The process-text menu still shows one `Prompt Actions` entry.
+- Tapping `Prompt Actions` opens the native popup, not the React Native debug shell.
+- Popup receives selected text from `Intent.EXTRA_PROCESS_TEXT`.
+- Popup handles empty/missing selected text safely.
+- Popup handles long selected text without breaking layout.
+- Popup shows at least three hardcoded templates.
+- Tapping a template generates a prompt using `{{selection}}`.
+- Normal launcher startup still opens the React Native app.
+- No backend, telemetry, OpenAI API, cloud sync, or auto-submit behavior is added.
 
-### Milestone 1: Android Process Text Spike
+Recommended task cards:
 
-Goal: Prove selected text can enter the app from Android contextual menu.
+1. `tasks/010-add-process-text-popup-activity-shell.md`
+   - Add a minimal Kotlin popup Activity shell only.
+   - Do not route `ACTION_PROCESS_TEXT` away from `MainActivity` yet.
+   - Do not add templates, prompt generation, copy/share, AI handoff, or shared storage.
+2. `tasks/011-route-process-text-to-popup-activity.md`
+   - Move the `ACTION_PROCESS_TEXT` intent filter from `MainActivity` to the popup Activity.
+   - Validate selected text opens the popup while app icon launch still opens React Native `MainActivity`.
+   - Confirm launcher open does not show stale selected text.
+3. `tasks/012-add-popup-dialog-theme-and-dismiss-behavior.md`
+   - Add dialog-style theme/window behavior, back behavior, and safe dismiss behavior.
+4. `tasks/013-handle-empty-and-long-selected-text-states.md`
+   - Handle missing, whitespace-only, and long selected text in the popup.
+5. `tasks/014-add-native-popup-hardcoded-template-list.md`
+   - Add UI-only hardcoded template choices without full handoff logic.
+6. `tasks/015-add-kotlin-selection-template-rendering.md`
+   - Add Kotlin `{{selection}}` rendering and focused validation.
 
-Acceptance criteria:
+### Milestone 5: Native Copy and Share Fallbacks
 
-- `docs/TECHNICAL_DESIGN.md` describes the Android process-text handoff before native implementation.
-- Android manifest/activity setup supports `ACTION_PROCESS_TEXT` for `text/plain`.
-- App appears in supported Android selected-text menus.
-- Tapping the action opens Prompt Actions.
-- Selected text is displayed in the app.
-- Empty/missing text is handled gracefully.
-- Cold start and already-running app behavior are checked.
-- Native Android changes are documented.
-- Manual validation is performed on an Android emulator or device, or the blocker is documented.
-- Privacy is verified: selected text is not sent over the network and no analytics/telemetry is added.
+Goal:
 
-### Milestone 2: Static templates and template engine
-
-Goal: Generate prompts from selected text using local hardcoded templates.
-
-Acceptance criteria:
-
-- Default templates exist in local TypeScript data.
-- Templates are grouped by PRD categories.
-- User can choose a template from a simple grouped list.
-- Template search and favorites are added after the simple picker works.
-- `{{selection}}` interpolation works and preserves line breaks.
-- A small unit-test target validates template interpolation behavior once test tooling exists.
-- Missing selected text has a clear empty state.
-- Selected text remains local unless the user explicitly copies or shares generated output.
-
-### Milestone 3: Prompt preview and handoff
-
-Goal: Make generated prompts usable without direct ChatGPT automation.
+Make generated prompts usable from the native popup without relying on the React Native shell.
 
 Acceptance criteria:
 
-- Generated prompt is shown before handoff.
-- User can edit the generated prompt.
-- Copy action copies the full prompt.
-- Share action sends the full prompt to Android share sheet.
-- Open ChatGPT action stays simple and user-mediated: open the app/package if reliable, or rely on stable copy/share behavior.
-- No undocumented deep-link behavior is required.
-- Long prompts remain editable and usable.
+- Native popup has a copy action.
+- Copy uses the generated prompt.
+- Native popup has a More apps/share action.
+- Share sends the generated prompt through Android share intent.
+- Empty generated prompt is guarded.
+- Failure cases show local feedback and do not crash.
+- React Native copy/share remains available in the full app but is no longer the selected-text MVP handoff path.
 
-### Milestone 4: Local template management
+Recommended task cards:
 
-Goal: Allow user-created templates after the core selected-text flow works.
+7. `tasks/016-add-native-popup-copy-action.md`
+8. `tasks/017-add-native-popup-share-more-apps-action.md`
+
+### Milestone 6: Native AI Target Picker and Layered Handoff
+
+Goal:
+
+Add AI-focused handoff options while keeping robust copy/share fallbacks.
 
 Acceptance criteria:
 
-- User can create, edit, duplicate, delete, and favorite templates.
-- Template title and body are required.
-- App warns when a template body does not include `{{selection}}`.
+- Popup shows an AI-focused picker with options such as:
+  - Send to ChatGPT
+  - Send to Claude
+  - Send to Gemini
+  - Copy prompt
+  - More apps
+- AI target picker UI can be implemented before target-specific handoff logic.
+- Direct target handoff uses documented Android intents where possible.
+- If target-specific handoff is unavailable, prompt is copied and target app is opened when possible.
+- If target app is unavailable, user can use More apps/share fallback.
+- If share fallback fails, prompt can still be copied.
+- The app never auto-submits the prompt.
+- The app does not rely on undocumented deep links as a core requirement.
+
+Recommended task cards:
+
+9. `tasks/018-add-ai-target-picker-ui-only.md`
+10. `tasks/019-add-chatgpt-copy-open-fallback-handoff.md`
+    - Include package visibility, missing-package handling, and safe fallback behavior.
+11. `tasks/020-document-native-popup-manual-test-results.md`
+
+### Milestone 7: Shared Template Access
+
+Goal:
+
+Connect the native popup and React Native full app to the same local template source, after the native popup and basic handoff flow are proven.
+
+Acceptance criteria:
+
+- Storage choice is documented in an ADR or technical-design update.
+- Storage can be read by Kotlin popup.
+- Storage can be read/written by React Native full app.
+- Default templates can be seeded locally.
+- Popup reads enabled templates from shared storage.
+- React Native can enable/disable templates for popup.
+- Template order/favorites are persisted if implemented.
+- No selected text is uploaded or synced.
+
+Recommended task cards:
+
+12. `tasks/021-decide-shared-local-storage.md`
+    - Make this an ADR-level storage decision before adding storage dependencies or implementation.
+13. `tasks/022-implement-shared-template-storage-foundation.md`
+14. `tasks/023-connect-native-popup-to-shared-templates.md`
+15. `tasks/024-connect-react-native-template-management-to-shared-storage.md`
+
+### Milestone 8: Full Template Management
+
+Goal:
+
+Turn the React Native app into the management surface for user templates.
+
+Acceptance criteria:
+
+- User can create templates.
+- User can edit templates.
+- User can duplicate templates.
+- User can delete templates.
+- User can favorite templates.
+- User can enable/disable templates for popup.
+- User is warned when a template body does not include `{{selection}}`.
 - Templates persist locally.
-- Local storage choice is documented in `docs/TECHNICAL_DESIGN.md` or an ADR if it has architectural impact.
-- Default templates can remain available.
+- Native popup reflects enabled template changes.
 
-### Milestone 5: Local history and settings
+Recommended task cards:
 
-Goal: Add local reuse and basic user controls.
+16. `tasks/025-add-template-management-list.md`
+17. `tasks/026-add-template-editor.md`
+18. `tasks/027-add-template-duplicate-delete-enable-favorite-actions.md`
+19. `tasks/028-validate-native-popup-template-sync.md`
+
+### Milestone 9: Local History and Settings
+
+Goal:
+
+Add daily-use features while preserving local-first privacy.
 
 Acceptance criteria:
 
 - Generated prompts can be saved locally when history is enabled.
-- User can view recent prompt history.
-- User can copy a previous prompt.
+- User can view history in React Native full app.
+- User can copy previous prompts.
 - User can delete one history entry.
 - User can clear all history.
-- Settings include history enabled/disabled and reset default templates if implemented.
-- History remains local-only.
+- User can configure enabled AI handoff targets.
+- User can reset default templates.
 
-### Milestone 6: Portfolio documentation and release readiness
+Recommended task cards:
 
-Goal: Make the project understandable and demonstrable.
+20. `tasks/029-add-local-history-storage.md`
+21. `tasks/030-add-history-screen.md`
+22. `tasks/031-add-settings-for-history-and-ai-targets.md`
+23. `tasks/032-add-reset-default-templates-action.md`
+
+### Milestone 10: Portfolio Documentation and Release Readiness
+
+Goal:
+
+Make the project understandable and demonstrable.
 
 Acceptance criteria:
 
-- README explains product flow, architecture, local-first privacy stance, and Android native integration.
-- Manual test checklist is complete and includes results.
+- README explains the product flow.
+- README explains hybrid architecture.
+- README explains native Android integration.
+- README explains local-first privacy stance.
+- Manual test checklist includes results.
 - Known limitations are documented.
-- Demo instructions or demo video notes are included.
+- Demo notes or demo video plan exists.
 
-## 6. Recommended task order
+Recommended task cards:
 
-1. Create task card for project foundation.
-2. Initialize Expo TypeScript development-build foundation.
-3. Choose package manager and add baseline scripts.
-4. Add debug tooling and minimal validation commands.
-5. Create `docs/TECHNICAL_DESIGN.md` for Android process-text handoff.
-6. Add minimal app shell with selected-text/debug display.
-7. Implement Android `ACTION_PROCESS_TEXT` spike.
-8. Manually validate selected-text entry on an Android device or emulator.
-9. Add static templates and `{{selection}}` interpolation.
-10. Add unit tests for template interpolation (`tasks/005-add-template-interpolation-unit-tests.md`).
-11. Add simple template picker grouped by category.
-12. Add template search and favorites.
-13. Add prompt preview/edit screen.
-14. Add copy/share/manual ChatGPT handoff.
-15. Choose and document local storage approach in `docs/TECHNICAL_DESIGN.md` or an ADR if architecturally significant.
-16. Persist templates and implement template management.
-17. Persist history and implement history/settings flows.
-18. Complete README, native integration notes, and manual test documentation.
+24. `tasks/033-add-readme-architecture-and-setup.md`
+25. `tasks/034-add-manual-test-results.md`
+26. `tasks/035-add-demo-notes-and-known-limitations.md`
 
-## 7. Validation strategy
+## 7. Validation Strategy
 
-For each implementation task:
+For every implementation task:
 
-- Run the smallest relevant package script once available.
-- Prefer `typecheck` for TypeScript changes.
-- Prefer `lint` for code style/static checks.
-- Add and run focused unit tests for pure logic such as `{{selection}}` interpolation once test tooling exists.
-- Run Android build/start commands for native or platform integration changes.
-- Do not claim manual Android validation unless it was actually performed on an emulator or device.
-- Verify privacy-sensitive work does not add telemetry, analytics, backend calls, cloud sync, third-party text submission, or unjustified network permissions.
+- Run the smallest relevant checks.
+- Use `npm run typecheck` for TypeScript changes.
+- Use `npm run lint` for lintable code changes.
+- Use `npm run test` for pure TypeScript logic changes.
+- For native Android changes, prefer `cd android && ./gradlew :app:assembleDebug` when feasible.
+- Use `npm run android` when the task requires installing/running the app on an emulator or device.
+- Do not claim manual Android validation unless actually performed on emulator/device.
 
-Expected baseline scripts after setup:
+Native popup validation must use an Android emulator or physical device. Expo Go is not sufficient.
 
-- Package-manager equivalent of `npm run android`.
-- Package-manager equivalent of `npm run start`.
-- Package-manager equivalent of `npm run typecheck`.
-- Package-manager equivalent of `npm run lint`.
-- Optional test command only after tests are intentionally introduced.
+Manual selected-text test apps should include, where available:
 
-Automated test scope:
+- Chrome
+- Gmail
+- Telegram
+- Google Keep
+- Google Docs
+- PDF reader
+- Reddit app or browser
 
-- Add unit tests for pure logic starting in Milestone 2, beginning with `{{selection}}` template interpolation.
-- Do not add E2E tooling during the native selected-text spike. Keep `ACTION_PROCESS_TEXT` validation manual on an Android emulator or physical device because selected-text menu behavior varies by source app and Android environment.
-- Reconsider lightweight Android E2E smoke tests near release readiness, after template picker, prompt preview, and handoff flows exist.
+Native popup manual validation should explicitly cover:
 
-Native spike validation:
+- selected-text menu entry still appears
+- process-text routes to popup Activity
+- normal launcher still opens React Native app
+- cold start
+- already-running behavior where relevant
+- empty selected text
+- long selected text
+- generated prompt correctness
+- copy/share fallback behavior
+- no auto-submit and no automatic network submission
 
-- Confirm manifest intent filter exists.
-- Confirm selected-text extras are read correctly.
-- Confirm React Native receives selected text on cold start.
-- Confirm React Native receives selected text when app is already running, if supported by implementation.
-- Confirm validation happens on an Android emulator or physical device.
-- Confirm no network submission occurs for selected text.
-- Confirm no new Android network permissions are introduced unless explicitly justified by the task.
+## 8. Privacy Rules
 
-## 8. Manual testing strategy
+Selected text must remain local unless the user explicitly copies, shares, or hands it off to another app.
 
-Manual Android validation requires an Android emulator or physical device. If neither is available, record that as a blocker and do not claim the selected-text spike is manually validated.
+Never add without explicit task scope:
 
-### Android selected-text entry
+- backend
+- telemetry
+- analytics
+- cloud sync
+- OpenAI API calls
+- model execution
+- accessibility automation
+- auto-submit into ChatGPT or another AI app
 
-Test with supported apps from the PRD checklist where available:
+## 9. Stop Conditions
 
-- Chrome.
-- Gmail.
-- Telegram.
-- Google Keep.
-- Google Docs.
-- PDF reader.
-- Reddit app or browser.
+Stop and reassess if:
 
-Expected:
+- The native popup cannot receive `ACTION_PROCESS_TEXT` reliably.
+- Android selected-text entry only works by launching the full React Native app.
+- ChatGPT handoff requires undocumented deep links as the only working path.
+- Shared storage cannot be safely accessed by both Kotlin and React Native.
+- Native changes become unreproducible after Expo prebuild/regeneration.
+- A task requires backend, telemetry, cloud sync, iOS, OpenAI API execution, or direct automation.
+- Manual Android validation is required but no emulator/device is available.
 
-- Prompt Actions appears where Android supports process-text actions.
-- Tapping Prompt Actions opens the app.
-- Selected text appears correctly.
-- Long selected text is displayed without breaking the screen.
-- Empty or missing selected text shows a safe fallback.
-- App behavior is acceptable on cold start and when already running.
+## 10. Documentation Follow-Up
 
-### Prompt generation
+Documentation status:
 
-Expected:
+- Native popup ADR has already been created: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`.
+- The old `docs/adr/2026-06-03-use-mainactivity-for-android-process-text-entry.md` is superseded for the target selected-text UX, but remains useful historical context for the completed spike.
 
-- `{{selection}}` is replaced exactly.
-- Line breaks are preserved.
-- Long selected text does not break layout.
-- Generated prompt remains editable.
-- No selected text leaves the device during generation.
+Recommended documentation updates during future tasks:
 
-### Handoff
-
-Expected:
-
-- Copy places the full prompt on the clipboard.
-- Share sends the full prompt to the Android share sheet.
-- Open ChatGPT does not lose the generated prompt and remains a manual handoff.
-- No direct ChatGPT automation or auto-submit occurs.
-
-## 9. Stop conditions
-
-Stop and reassess before continuing if:
-
-- Expo development build cannot support the required Android process-text integration without excessive native work.
-- The app cannot appear in the selected-text contextual menu on a supported Android test device/emulator.
-- Selected text cannot be passed reliably to React Native on cold start.
-- No Android emulator or physical device is available when the task requires manual native validation.
-- A proposed task requires backend, cloud sync, OpenAI API execution, iOS implementation, analytics/telemetry, unjustified network permissions, or direct ChatGPT automation.
-- Native Android changes become hard to reproduce after prebuild/regeneration.
-- Multiple package-manager lockfiles are introduced without an explicit migration decision.
-- Validation scripts or Android build commands fail for reasons unrelated to the current task and block reliable development.
-
-## 10. Portfolio/documentation requirements
-
-- Keep ADRs for non-trivial architecture decisions.
-- Keep task cards in `tasks/` small enough for one implementation session.
-- Add `docs/TECHNICAL_DESIGN.md` before architecture, storage, or native Android implementation tasks.
-- Document Android manifest/activity changes when implementing `ACTION_PROCESS_TEXT`.
-- README should include:
-  - Product summary.
-  - Core selected-text flow.
-  - Android development-build requirement.
-  - Local-first privacy stance.
-  - Setup and validation commands.
-  - Manual test checklist or link to it.
-  - Known limitations.
-- Include demo notes or video instructions once the selected-text MVP works.
+- Keep `docs/TECHNICAL_DESIGN.md` updated when choosing shared storage.
+- Keep task cards small and scoped to one implementation session.
+- Record manual Android test results whenever native popup behavior changes.
