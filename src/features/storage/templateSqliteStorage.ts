@@ -83,7 +83,7 @@ type MetadataRow = {
 };
 
 let databasePromise: Promise<SQLiteDatabase> | null = null;
-let templateStorageQueue: Promise<void> = Promise.resolve();
+let storageOperationQueue: Promise<void> = Promise.resolve();
 
 export async function openPromptActionsDatabase(): Promise<SQLiteDatabase> {
   databasePromise ??= openDatabaseAsync(PROMPT_ACTIONS_DATABASE_NAME);
@@ -96,7 +96,7 @@ export async function initializeTemplateStorage(database?: SQLiteDatabase): Prom
     return;
   }
 
-  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+  await runQueuedStorageOperation(async (activeDatabase) => {
     await initializeTemplateStorageWithDatabase(activeDatabase);
   });
 }
@@ -107,7 +107,7 @@ export async function getAllStoredTemplates(database?: SQLiteDatabase): Promise<
     return getAllStoredTemplatesWithDatabase(database);
   }
 
-  return runQueuedTemplateStorageOperation(async (activeDatabase) => {
+  return runQueuedStorageOperation(async (activeDatabase) => {
     await initializeTemplateStorageWithDatabase(activeDatabase);
     return getAllStoredTemplatesWithDatabase(activeDatabase);
   });
@@ -119,7 +119,7 @@ export async function getPopupEnabledTemplates(database?: SQLiteDatabase): Promi
     return getPopupEnabledTemplatesWithDatabase(database);
   }
 
-  return runQueuedTemplateStorageOperation(async (activeDatabase) => {
+  return runQueuedStorageOperation(async (activeDatabase) => {
     await initializeTemplateStorageWithDatabase(activeDatabase);
     return getPopupEnabledTemplatesWithDatabase(activeDatabase);
   });
@@ -135,7 +135,7 @@ export async function upsertStoredTemplate(
     return;
   }
 
-  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+  await runQueuedStorageOperation(async (activeDatabase) => {
     await initializeTemplateStorageWithDatabase(activeDatabase);
     await upsertStoredTemplateWithDatabase(template, activeDatabase);
   });
@@ -151,21 +151,21 @@ export async function deleteStoredTemplate(
     return;
   }
 
-  await runQueuedTemplateStorageOperation(async (activeDatabase) => {
+  await runQueuedStorageOperation(async (activeDatabase) => {
     await initializeTemplateStorageWithDatabase(activeDatabase);
     await deleteStoredTemplateWithDatabase(templateId, activeDatabase);
   });
 }
 
-async function runQueuedTemplateStorageOperation<T>(
+export async function runQueuedStorageOperation<T>(
   operation: (database: SQLiteDatabase) => Promise<T>,
 ): Promise<T> {
-  const runOperation = templateStorageQueue.then(async () => {
+  const runOperation = storageOperationQueue.then(async () => {
     const database = await openPromptActionsDatabase();
     return operation(database);
   });
 
-  templateStorageQueue = runOperation.then(
+  storageOperationQueue = runOperation.then(
     () => undefined,
     () => undefined,
   );

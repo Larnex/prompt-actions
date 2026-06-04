@@ -1,4 +1,18 @@
 export {
+  clearPromptHistory,
+  deletePromptHistoryItem,
+  getPromptHistoryItems,
+  initializeHistoryStorage,
+  insertPromptHistoryItem,
+} from './historySqliteStorage';
+export {
+  PROMPT_HISTORY_TABLE_NAME,
+  promptHistoryItemFromRow,
+  promptHistoryItemToRow,
+  type PromptHistoryItem,
+  type PromptHistoryRow,
+} from './historyStorageTypes';
+export {
   deleteStoredTemplate,
   getAllStoredTemplates,
   getPopupEnabledTemplates,

@@ -238,18 +238,21 @@ Current React Native database contract:
 - Expo SQLite default Android directory: `<app files dir>/SQLite`, matching `expo-sqlite`'s native `defaultDatabaseDirectory`.
 - Native popup path: `<app files dir>/SQLite/prompt-actions.db`.
 - Template table: `prompt_templates`.
+- History table: `prompt_history`.
 - Template booleans are stored as integer `0`/`1` flags for native Android readability.
-- Template timestamps are stored as ISO strings.
+- Template and history timestamps are stored as ISO strings.
 - Default templates are seeded only once, tracked by a small SQLite metadata flag, so deleting all local template rows does not immediately reseed defaults.
 - The React Native debug shell initializes shared template storage on launch, renders templates from SQLite, and persists favorite and popup-enabled toggles through the shared upsert path.
 - React Native template storage uses a singleton `expo-sqlite` database promise and serializes top-level template storage operations to avoid overlapping initialization/read/write calls on Android.
 - The React Native debug shell includes a storage runtime smoke action that initializes storage, reads all templates, reads popup-enabled templates, and confirms repeated initialization does not duplicate defaults. Task 025 runtime smoke was user-reported as passed.
+- React Native history storage helpers can initialize `prompt_history`, insert complete caller-provided history entries, list entries newest first, delete one history entry, and clear all history rows without modifying templates.
 - The native popup reads enabled templates directly from SQLite without loading React Native and falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable.
 
-Before connecting persistent templates/history to product flows:
+Before connecting persistent history to product flows:
 
 - Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
-- Add settings, AI targets, and history schemas only in scoped future tasks.
+- Add settings and AI target schemas only in scoped future tasks.
+- Do not silently persist selected text or generated prompts until a scoped history UI/settings task wires explicit product behavior.
 
 ## Data Contracts
 
@@ -304,6 +307,31 @@ type AiHandoffTarget = {
 ```
 
 Native Kotlin should use an equivalent data class once configurable handoff targets are implemented.
+
+### Prompt History Item
+
+Current React Native logical model:
+
+```ts
+type PromptHistoryItem = {
+  id: string;
+  templateId: string | null;
+  templateTitle: string;
+  selectedText: string;
+  generatedPrompt: string;
+  handoffTarget: string | null;
+  createdAt: string;
+};
+```
+
+SQLite table contract:
+
+- Table: `prompt_history`.
+- Nullable fields: `template_id`, `handoff_target`.
+- Local text fields: `selected_text`, `generated_prompt`.
+- Read order: `created_at DESC, id DESC`.
+
+History storage is currently a foundation only. The React Native app does not yet automatically save selected text or generated prompts, and the native popup does not yet write history rows.
 
 ## Layered AI Handoff
 
@@ -458,6 +486,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
 - React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, create/edit template UI, and duplicate/delete actions backed by shared SQLite. Reorder UI does not exist yet.
-- Persisted settings, AI handoff targets, and history do not exist yet.
+- React Native local history storage helpers and the `prompt_history` table exist, but no history screen or automatic history writes exist yet.
+- Persisted settings and AI handoff targets do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.
