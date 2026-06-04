@@ -18,6 +18,9 @@ internal object NativePopupDesign {
     val templateRowChevronText: Int = Color.rgb(148, 163, 184)
     val templateRowIconBackground: Int = Color.rgb(239, 246, 255)
     val templateRowIconText: Int = Color.rgb(37, 99, 235)
+    val manageTemplatesButtonBackground: Int = Color.rgb(255, 255, 255)
+    val manageTemplatesButtonStroke: Int = Color.rgb(203, 213, 225)
+    val manageTemplatesButtonText: Int = Color.rgb(37, 99, 235)
   }
 
   object Spacing {
@@ -42,6 +45,7 @@ internal object NativePopupDesign {
     const val handoffHeadingTopMarginDp = 16
     const val handoffMessageTopMarginDp = 8
     const val handoffButtonTopMarginDp = 8
+    const val manageTemplatesButtonTopMarginDp = 16
   }
 
   object Shape {
@@ -52,6 +56,8 @@ internal object NativePopupDesign {
     const val iconTileCornerRadiusDp = 14
     const val templateRowCornerRadiusDp = 12
     const val templateRowIconCornerRadiusDp = 10
+    const val manageTemplatesButtonStrokeWidthDp = 1
+    const val manageTemplatesButtonCornerRadiusDp = 12
     const val containerElevationDp = 12
   }
 

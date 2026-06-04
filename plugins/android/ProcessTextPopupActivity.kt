@@ -393,6 +393,35 @@ class ProcessTextPopupActivity : Activity() {
       }
     }
 
+    val manageTemplatesButton = Button(this).apply {
+      text = getString(R.string.process_text_manage_templates_action)
+      textSize = NativePopupDesign.Typography.actionTextSizeSp
+      isAllCaps = false
+      setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(NativePopupDesign.Colors.manageTemplatesButtonBackground)
+        setStroke(
+          NativePopupDesign.dp(NativePopupDesign.Shape.manageTemplatesButtonStrokeWidthDp, density),
+          NativePopupDesign.Colors.manageTemplatesButtonStroke
+        )
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.manageTemplatesButtonCornerRadiusDp, density)
+      }
+      setOnClickListener {
+        openTemplateManagement()
+      }
+    }
+
+    container.addView(
+      manageTemplatesButton,
+      LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply {
+        topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.manageTemplatesButtonTopMarginDp, density)
+      }
+    )
+
     val scrollContainer = ScrollView(this).apply {
       addView(container)
     }
@@ -403,6 +432,17 @@ class ProcessTextPopupActivity : Activity() {
 
   @Deprecated("Deprecated in Android API; retained because app disables OnBackInvokedCallback.")
   override fun onBackPressed() {
+    finish()
+  }
+
+  private fun openTemplateManagement() {
+    val launchIntent = Intent(this, MainActivity::class.java).apply {
+      action = Intent.ACTION_MAIN
+      addCategory(Intent.CATEGORY_LAUNCHER)
+      addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
+    startActivity(launchIntent)
     finish()
   }
 

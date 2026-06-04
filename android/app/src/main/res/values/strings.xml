@@ -5,6 +5,7 @@
   <string name="process_text_empty_message">No selected text was received.</string>
   <string name="process_text_header_subtitle">Choose a prompt template</string>
   <string name="process_text_template_heading">Choose a template</string>
+  <string name="process_text_manage_templates_action">Manage templates</string>
   <string name="process_text_generated_prompt_heading">Generated prompt</string>
   <string name="process_text_handoff_heading">Choose a handoff target</string>
   <string name="process_text_handoff_chatgpt_action">Send to ChatGPT</string>

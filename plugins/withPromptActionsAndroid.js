@@ -30,6 +30,7 @@ const PROCESS_TEXT_STRINGS = {
   process_text_empty_message: 'No selected text was received.',
   process_text_header_subtitle: 'Choose a prompt template',
   process_text_template_heading: 'Choose a template',
+  process_text_manage_templates_action: 'Manage templates',
   process_text_generated_prompt_heading: 'Generated prompt',
   process_text_handoff_heading: 'Choose a handoff target',
   process_text_handoff_chatgpt_action: 'Send to ChatGPT',
