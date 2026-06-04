@@ -8,5 +8,9 @@
   <string name="process_text_copy_prompt_action">Copy prompt</string>
   <string name="process_text_copy_prompt_success_feedback">Prompt copied</string>
   <string name="process_text_copy_prompt_empty_feedback">Generate a prompt first</string>
+  <string name="process_text_share_prompt_action">More apps</string>
+  <string name="process_text_share_prompt_chooser_title">Share prompt</string>
+  <string name="process_text_share_prompt_empty_feedback">Generate a prompt first</string>
+  <string name="process_text_share_prompt_unavailable_feedback">No apps available to share</string>
   <string name="process_text_clipboard_label">Generated prompt</string>
 </resources>

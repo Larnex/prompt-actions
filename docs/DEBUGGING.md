@@ -47,6 +47,7 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
 - After generating a prompt, tap Copy prompt and confirm the copied text can be pasted into a local text field/app.
+- After generating a prompt, tap More apps and confirm Android opens a user-mediated share chooser with the full generated prompt as plain text.
 - Confirm app icon launch still opens the React Native app.
 - Press Back and confirm the popup dismisses safely.
 - If supported, tap outside the popup and confirm it dismisses safely.
@@ -59,6 +60,17 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 017:
+
+- Emulator/device: Android emulator shown in provided screenshots.
+- Source app shown in screenshots: Chrome on `en.wikipedia.org`.
+- Result: native dialog-style popup opened from selected text, generated prompt preview was visible after selecting `Translate`, `Copy prompt` and `More apps` were visible.
+- Result: tapping `More apps` opened Android's share sheet with the full generated prompt as plain text.
+- Result: ChatGPT appeared as an available share target and received the generated prompt in its composer for manual user submission.
+- Privacy/user-control note: screenshots show user-mediated share target selection and no auto-submit.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed before this manual validation report.
+- Gaps: very long generated prompt completeness, multiline preservation, app icon launch, empty/whitespace-only behavior, Back dismissal, and outside-tap dismissal were not separately re-recorded for Task 017.
 
 Manual validation reported after Task 016:
 

@@ -1,6 +1,7 @@
 package com.promptactions.app
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -178,6 +179,16 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
+      val sharePromptButton = Button(this).apply {
+        text = getString(R.string.process_text_share_prompt_action)
+        textSize = 14f
+        isAllCaps = false
+        visibility = View.GONE
+        setOnClickListener {
+          shareGeneratedPrompt(currentGeneratedPrompt)
+        }
+      }
+
       hardcodedPopupTemplates.forEach { template ->
         val templateButton = Button(this).apply {
           text = template.title
@@ -190,6 +201,7 @@ class ProcessTextPopupActivity : Activity() {
             generatedPromptHeading.visibility = View.VISIBLE
             generatedPromptPreview.visibility = View.VISIBLE
             copyPromptButton.visibility = View.VISIBLE
+            sharePromptButton.visibility = View.VISIBLE
           }
         }
 
@@ -226,6 +238,16 @@ class ProcessTextPopupActivity : Activity() {
 
       container.addView(
         copyPromptButton,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (8 * density).toInt()
+        }
+      )
+
+      container.addView(
+        sharePromptButton,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -276,6 +298,25 @@ class ProcessTextPopupActivity : Activity() {
     val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
     clipboardManager.setPrimaryClip(clipData)
     Toast.makeText(this, R.string.process_text_copy_prompt_success_feedback, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun shareGeneratedPrompt(generatedPrompt: String?) {
+    if (generatedPrompt.isNullOrBlank()) {
+      Toast.makeText(this, R.string.process_text_share_prompt_empty_feedback, Toast.LENGTH_SHORT).show()
+      return
+    }
+
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_TEXT, generatedPrompt)
+    }
+    val chooserIntent = Intent.createChooser(shareIntent, getString(R.string.process_text_share_prompt_chooser_title))
+
+    try {
+      startActivity(chooserIntent)
+    } catch (_: ActivityNotFoundException) {
+      Toast.makeText(this, R.string.process_text_share_prompt_unavailable_feedback, Toast.LENGTH_SHORT).show()
+    }
   }
 
   private fun String.toBoundedPreview(maxPreviewLength: Int = 280): String {
