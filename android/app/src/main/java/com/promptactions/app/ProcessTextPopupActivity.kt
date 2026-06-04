@@ -10,8 +10,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -104,22 +104,38 @@ class ProcessTextPopupActivity : Activity() {
 
     if (hasSelectedText) {
       val preview = TextView(this).apply {
-        text = selectedText.toBoundedPreview()
+        text = selectedText
         textSize = 14f
         typeface = Typeface.MONOSPACE
         gravity = Gravity.START
-        maxLines = 6
-        ellipsize = TextUtils.TruncateAt.END
+      }
+
+      val previewMaxHeight = minOf(
+        (resources.displayMetrics.heightPixels * SELECTED_TEXT_PREVIEW_MAX_SCREEN_FRACTION).toInt(),
+        (SELECTED_TEXT_PREVIEW_MAX_HEIGHT_DP * density).toInt()
+      )
+
+      val previewScrollContainer = BoundedHeightScrollView(this, previewMaxHeight).apply {
         setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        isFillViewport = false
+        isNestedScrollingEnabled = true
+        keepParentFromInterceptingScrollableTouches()
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
           setColor(Color.rgb(246, 248, 250))
           cornerRadius = 12 * density
         }
+        addView(
+          preview,
+          ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
       }
 
       container.addView(
-        preview,
+        previewScrollContainer,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -157,15 +173,31 @@ class ProcessTextPopupActivity : Activity() {
         textSize = 14f
         typeface = Typeface.MONOSPACE
         gravity = Gravity.START
-        maxLines = 8
-        ellipsize = TextUtils.TruncateAt.END
-        visibility = View.GONE
+      }
+
+      val generatedPromptMaxHeight = minOf(
+        (resources.displayMetrics.heightPixels * GENERATED_PROMPT_PREVIEW_MAX_SCREEN_FRACTION).toInt(),
+        (GENERATED_PROMPT_PREVIEW_MAX_HEIGHT_DP * density).toInt()
+      )
+
+      val generatedPromptPreviewScrollContainer = BoundedHeightScrollView(this, generatedPromptMaxHeight).apply {
         setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        isFillViewport = false
+        isNestedScrollingEnabled = true
+        keepParentFromInterceptingScrollableTouches()
+        visibility = View.GONE
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
           setColor(Color.rgb(246, 248, 250))
           cornerRadius = 12 * density
         }
+        addView(
+          generatedPromptPreview,
+          ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
       }
 
       var currentGeneratedPrompt: String? = null
@@ -245,9 +277,9 @@ class ProcessTextPopupActivity : Activity() {
           setOnClickListener {
             val generatedPrompt = renderTemplate(template.body, selectedText)
             currentGeneratedPrompt = generatedPrompt
-            generatedPromptPreview.text = generatedPrompt.toBoundedPreview(maxPreviewLength = 900)
+            generatedPromptPreview.text = generatedPrompt
             generatedPromptHeading.visibility = View.VISIBLE
-            generatedPromptPreview.visibility = View.VISIBLE
+            generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
             handoffHeading.visibility = View.VISIBLE
             noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
             chatGptButton.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
@@ -280,7 +312,7 @@ class ProcessTextPopupActivity : Activity() {
       )
 
       container.addView(
-        generatedPromptPreview,
+        generatedPromptPreviewScrollContainer,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -492,19 +524,15 @@ class ProcessTextPopupActivity : Activity() {
     Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
   }
 
-  private fun String.toBoundedPreview(maxPreviewLength: Int = 280): String {
-    return if (length <= maxPreviewLength) {
-      this
-    } else {
-      take(maxPreviewLength).trimEnd() + "…"
-    }
-  }
-
   companion object {
     private const val CHATGPT_PACKAGE_NAME = "com.openai.chatgpt"
     private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
     private const val GEMINI_PACKAGE_NAME = "com.google.android.apps.bard"
     private const val SELECTION_PLACEHOLDER = "{{selection}}"
+    private const val SELECTED_TEXT_PREVIEW_MAX_HEIGHT_DP = 160
+    private const val SELECTED_TEXT_PREVIEW_MAX_SCREEN_FRACTION = 0.24f
+    private const val GENERATED_PROMPT_PREVIEW_MAX_HEIGHT_DP = 180
+    private const val GENERATED_PROMPT_PREVIEW_MAX_SCREEN_FRACTION = 0.28f
 
     private val aiTargets = listOf(
       AiTarget(AiTargetId.CHATGPT, CHATGPT_PACKAGE_NAME),
@@ -525,6 +553,31 @@ class ProcessTextPopupActivity : Activity() {
       attributes = attributes.apply {
         dimAmount = 0.32f
       }
+    }
+  }
+
+  private fun ScrollView.keepParentFromInterceptingScrollableTouches() {
+    setOnTouchListener { view, event ->
+      val canScroll = view.canScrollVertically(-1) || view.canScrollVertically(1)
+
+      when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN,
+        MotionEvent.ACTION_MOVE -> view.parent?.requestDisallowInterceptTouchEvent(canScroll)
+        MotionEvent.ACTION_UP,
+        MotionEvent.ACTION_CANCEL -> view.parent?.requestDisallowInterceptTouchEvent(false)
+      }
+
+      false
+    }
+  }
+
+  private class BoundedHeightScrollView(
+    context: Context,
+    private val maxHeightPx: Int
+  ) : ScrollView(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+      val boundedHeightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST)
+      super.onMeasure(widthMeasureSpec, boundedHeightMeasureSpec)
     }
   }
 }

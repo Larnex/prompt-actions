@@ -9,11 +9,13 @@ These smoke tests validate the native Android popup by launching `ProcessTextPop
 - Selecting a template shows generated prompt UI.
 - Copy prompt and More apps actions appear after prompt generation.
 - Blank/whitespace process text shows the no-selected-text state.
-- Long process text keeps the popup usable enough to select a template.
+- Very long process text keeps the popup usable enough to select a template and reach handoff actions after prompt generation.
 
 ## What they do not cover
 
 These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item in `docs/MANUAL_TEST_RESULTS.md`.
+
+The long selected-text smoke test does not assert the exact inner `ScrollView` offset because Maestro cannot reliably target the native preview box without test IDs. It instead validates the strongest practical layout signal: a very long `ACTION_PROCESS_TEXT` payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable without triggering third-party handoff.
 
 ## Run
 

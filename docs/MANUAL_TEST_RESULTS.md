@@ -77,6 +77,19 @@ User-reported results from a physical Pixel 10. Android version/API level and bu
 | Back dismiss | Passed | Back dismissed the native popup. |
 | Outside-tap dismiss | Passed | Tapping outside dismissed the native popup. |
 
+### Task 022 scrollable preview manual pass — 2026-06-04
+
+User-reported result: manual pass succeeded after making the native popup selected-text preview scrollable and adding nested-scroll handling. Device and source app were not separately recorded for this Task 022 pass.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Selected-text preview scrolls initially | Passed | Long selected text was scrollable in the bounded selected-text preview. |
+| Selected-text preview remains scrollable after generated prompt appears | Passed | User reported the manual pass succeeded after nested scrolling/touch handling was added. |
+| Generated prompt preview scrolls | Passed | Generated prompt preview was changed to a bounded scrollable box and included in the successful manual pass. |
+| Full selected text used for generated prompt | Passed | Code continues to render templates from the original selected text rather than the visible preview. |
+| Full generated prompt used for handoff actions | Passed | Copy, More apps/share, and ChatGPT handoff logic still use the full generated prompt. |
+| Very long text does not make popup unusable | Passed | Included in the user-reported successful manual pass. |
+
 ### Consolidated current status
 
 | Check | Status | Evidence / notes |
@@ -94,14 +107,14 @@ User-reported results from a physical Pixel 10. Android version/API level and bu
 | Normal selected text preview | Previously passed | Task 013 reported `Selected text received` with concise bounded preview on a Pixel 8 emulator; later screenshots also showed selected text received. |
 | Missing/empty selected text | Previously passed | Task 013 reported empty/missing text showed `No selected text was received.` without crashing. |
 | Whitespace-only selected text | Passed | User reported whitespace-only selected text shows the no-selected-text state in the Prompt Actions popup, which matches expected blank/whitespace handling. |
-| Long selected text preview | Passed with UI follow-up | Task 013 reported long selected text stayed bounded/truncated in the popup preview. Physical Pixel 10 test reported the popup preview truncates long selected text, but ChatGPT handoff sends the full selected text. Follow-up: consider a scrollable selected-text box in the popup. |
+| Long selected text preview | Passed | Task 022 manual pass reported the selected-text preview scrolls in a bounded box, including after generated prompt content appears. Earlier Task 013/021 passes reported long selected text stayed bounded/truncated and full ChatGPT handoff content was preserved. |
 | Back dismiss | Passed | Physical Pixel 10 test reported Back dismissal passed. Task 012 also reported Back dismissal manually verified. |
 | Outside-tap dismiss | Passed | Physical Pixel 10 test reported outside-tap dismissal passed. Task 012 also reported outside-tap dismissal manually verified. |
 | `Summarize` template | Previously passed for selection feedback; current generation not fully recorded | Task 014 reported tapping `Summarize` showed selection feedback. Generated prompt correctness after Kotlin rendering was reported generally in Task 015, but exact template/source text matrix was not recorded. |
 | `Explain in simple terms` template | Previously passed | Task 018 screenshot/report showed generated prompt preview after selecting `Explain in simple terms`. |
 | `Translate` template | Previously passed | Tasks 016 and 017 screenshots/reports showed generated prompt preview after selecting `Translate`. |
 | `{{selection}}` replacement correctness | Previously passed | Task 015 reported native Kotlin `{{selection}}` rendering verified. Exact selected text, multiline behavior, and very long selected-text behavior were not separately recorded. |
-| Multiline preservation | Passed | Physical Pixel 10 test reported multiline selected text worked through the popup flow. Exact copy/share/ChatGPT line-break matrix was not separately recorded. |
+| Multiline preservation | Passed | Physical Pixel 10 test reported multiline selected text worked through the popup flow. Task 022 selected-text preview uses the full original text in a scrollable `TextView`, preserving line breaks visually. Exact copy/share/ChatGPT line-break matrix was not separately recorded. |
 | Copy prompt | Previously passed, incomplete completeness check | Task 016 reported Android clipboard preview appeared after tapping `Copy prompt`. Pasted full clipboard content was not separately recorded. |
 | More apps/share | Previously passed | Task 017 reported Android share sheet opened with the full generated prompt as plain text and ChatGPT appeared as a share target. |
 | ChatGPT installed behavior | Previously passed | Task 019 reported ChatGPT installed path verified and generated/selected prompt content was available in ChatGPT for manual submission. Current connected emulator has ChatGPT installed. |

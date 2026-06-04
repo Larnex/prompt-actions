@@ -5,6 +5,9 @@ appId: com.promptactions.app
 - assertVisible: "Choose a template"
 - tapOn: "Translate"
 - assertVisible: "Generated prompt"
+- assertVisible: "Choose a handoff target"
+- swipe:
+    direction: UP
 - assertVisible: "Copy prompt"
 - assertVisible: "More apps"
 - back

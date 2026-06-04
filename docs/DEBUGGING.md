@@ -53,7 +53,7 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
-- For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
+- For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded scrollable generated-prompt preview that includes the selected text.
 - After generating a prompt, confirm the AI-focused handoff picker always shows Copy prompt and More apps.
 - Confirm Send to ChatGPT, Send to Claude, and Send to Gemini appear only when the corresponding AI app is detected as installed/resolvable.
 - If no target-specific AI apps are detected, confirm the popup says `No installed AI apps detected. Use Copy prompt or More apps.` while Copy prompt and More apps remain available.
@@ -68,8 +68,9 @@ Validate the current selected-text route on an Android emulator or physical devi
 - If supported, tap outside the popup and confirm it dismisses safely.
 - Repeat with the app closed for cold start.
 - Repeat with the app already running if feasible.
-- Confirm normal selected text shows only a concise bounded preview.
-- Confirm long selected text remains bounded and the popup stays dismissible.
+- Confirm normal selected text shows a readable bounded preview.
+- Confirm long selected text scrolls inside the bounded selected-text preview and the popup stays dismissible.
+- After generating a prompt from long selected text, confirm the selected-text preview and generated-prompt preview remain scrollable enough that Copy prompt and More apps are reachable.
 - Confirm no network submission, telemetry, or direct ChatGPT automation occurs.
 
 Useful native Android build check:
@@ -80,12 +81,21 @@ Useful native popup Maestro smoke check:
 
 npm run e2e:maestro
 
-The Maestro smoke check directly launches `ProcessTextPopupActivity` with `ACTION_PROCESS_TEXT` test data. It validates popup UI behavior, not source-app text-selection menu exposure. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
+The Maestro smoke check directly launches `ProcessTextPopupActivity` with `ACTION_PROCESS_TEXT` test data. It validates popup UI behavior, not source-app text-selection menu exposure. The long selected-text smoke test validates the strongest practical layout signal: a very long process-text payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable. It does not assert the exact inner native `ScrollView` offset. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
 
 Manual validation summary:
 
 - Consolidated native popup validation status is recorded in `docs/MANUAL_TEST_RESULTS.md`.
 - Keep this file for debugging commands and short task-by-task notes; update `docs/MANUAL_TEST_RESULTS.md` for complete dated manual validation passes.
+
+Manual validation reported after Task 022:
+
+- Result: user-reported manual pass succeeded after making the native popup selected-text preview scrollable and adding nested-scroll handling.
+- Result: selected-text preview scrolls initially and remains scrollable after generated prompt content appears.
+- Result: generated prompt preview scrolls in a bounded box.
+- Result: full selected text remains the source for generated prompts; full generated prompt remains the source for copy/share/ChatGPT handoff actions.
+- Automated checks: `cd android && ./gradlew :app:assembleDebug` passed; `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35` for direct `ACTION_PROCESS_TEXT` popup smoke coverage.
+- Gaps: device/source app for the Task 022 user-reported manual pass were not separately recorded; Maestro does not assert exact inner `ScrollView` offset.
 
 Manual validation reported after Task 021:
 
@@ -96,7 +106,7 @@ Manual validation reported after Task 021:
 - Maestro smoke check: `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35` for direct `ACTION_PROCESS_TEXT` popup launch and UI assertions.
 - User run recorded: `npm run android -- --device Pixel_8_API_35` built successfully, installed `android/app/build/outputs/apk/debug/app-debug.apk`, started Metro, and opened the Expo development build URL on the emulator.
 - Manual selected-text source-app check on a physical Pixel 10 was reported: Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor showed `Prompt Actions`, and the full flow worked as expected when the action appeared; whitespace-only selected text showed the no-selected-text state as expected; Wikipedia, Gmail, and Google Keep did not show `Prompt Actions`; Messages, Google Docs, PDF readers, and Reddit did not expose the desired standard selected-text context menu in the tested flow.
-- Physical Pixel 10 flow checks reported as passed: app icon opens React Native full app, cold start selected-text flow, already-running selected-text flow, multiline selected text, very long selected text handoff completeness, Back dismiss, and outside-tap dismiss. Note: long selected text is truncated in the popup preview but the full selected text is sent to ChatGPT; consider a scrollable selected-text box.
+- Physical Pixel 10 flow checks reported as passed: app icon opens React Native full app, cold start selected-text flow, already-running selected-text flow, multiline selected text, very long selected text handoff completeness, Back dismiss, and outside-tap dismiss. Note: this Task 021 pass predated the Task 022 scrollable selected-text preview update.
 - Gaps: see `docs/MANUAL_TEST_RESULTS.md` for the consolidated pass/fail/not-run matrix.
 
 Manual validation reported after Task 020:

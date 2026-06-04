@@ -113,7 +113,7 @@ Current behavior:
 
 - `AndroidManifest.xml` registers the `ACTION_PROCESS_TEXT` / `text/plain` intent filter on `.ProcessTextPopupActivity`.
 - `.MainActivity` remains the launcher and Expo dev-client/deep-link React Native host.
-- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, bounds selected-text preview for long input, shows three hardcoded template choices when selected text is available, renders a bounded generated-prompt preview with Kotlin `{{selection}}` replacement after template selection, exposes guarded native copy and More apps/share actions for the full generated prompt, detects installed AI targets with local package-manager checks, implements a ChatGPT handoff with documented Android intent/package-launch fallbacks, and keeps Claude/Gemini as installed-only UI placeholders.
+- `ProcessTextPopupActivity.kt` exists as a native dialog-style Activity and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, shows long selected text in a bounded scrollable preview, shows three hardcoded template choices when selected text is available, renders a bounded scrollable generated-prompt preview with Kotlin `{{selection}}` replacement after template selection, exposes guarded native copy and More apps/share actions for the full generated prompt, detects installed AI targets with local package-manager checks, implements a ChatGPT handoff with documented Android intent/package-launch fallbacks, and keeps Claude/Gemini as installed-only UI placeholders.
 - `MainActivity.kt`, `ProcessTextHandoffModule.kt`, and `ProcessTextHandoffPackage.kt` still contain the original React Native handoff spike code for reference/fallback development, but process-text intents no longer route there from the manifest.
 
 The `MainActivity` process-text path remains useful as historical spike code, but the manifest now points selected-text entry at the native popup shell.
@@ -176,8 +176,9 @@ Empty or missing selected text:
 Long selected text:
 
 - Long selected text must not break layout.
-- The current popup shows only a bounded native preview of selected text.
-- Generated prompt preview, if shown in a future task, should be scrollable or otherwise bounded.
+- The current popup shows selected text in a bounded native scrollable preview and preserves line breaks.
+- The preview text is not used as the source for template rendering, copy, share, or AI handoff.
+- The current generated-prompt preview is also bounded and scrollable so handoff actions remain reachable.
 
 ## Template Rendering
 
@@ -206,7 +207,7 @@ MVP rendering contract:
 - Treat whitespace-only selected text as an explicit empty-selection state.
 - Do not send selected text to any backend or model API.
 
-During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary. The current popup shows three hardcoded choices: Summarize, Explain in simple terms, and Translate. Each has a small Kotlin template body containing `{{selection}}`; selecting one renders a bounded generated-prompt preview locally. The popup can copy the full generated prompt through Android clipboard APIs, open Android's More apps/share chooser after explicit user action, or attempt ChatGPT handoff through documented Android plain-text/package launch behavior with copy-open fallback. Installed AI target detection is local and best-effort. Claude and Gemini remain UI-only placeholders when detected.
+During the native popup spike, hardcoded Kotlin templates are acceptable if kept small and documented as temporary. The current popup shows three hardcoded choices: Summarize, Explain in simple terms, and Translate. Each has a small Kotlin template body containing `{{selection}}`; selecting one renders a bounded scrollable generated-prompt preview locally. The popup can copy the full generated prompt through Android clipboard APIs, open Android's More apps/share chooser after explicit user action, or attempt ChatGPT handoff through documented Android plain-text/package launch behavior with copy-open fallback. Installed AI target detection is local and best-effort. Claude and Gemini remain UI-only placeholders when detected.
 
 Longer-term, template data should come from shared local storage so the native popup and React Native management UI use the same enabled templates.
 
@@ -443,7 +444,7 @@ Expected after native popup implementation:
 - Tapping Prompt Actions opens the native dialog-style popup.
 - Selected text from `Intent.EXTRA_PROCESS_TEXT` is received correctly.
 - Empty/missing selected text does not crash.
-- Long selected text does not break the popup.
+- Long selected text remains readable in a bounded scrollable preview and does not break the popup.
 - Template selection generates the expected prompt.
 - Copy copies the full prompt.
 - Share sends the full prompt.
@@ -463,7 +464,7 @@ The original MainActivity selected-text spike was manually validated on Android 
 
 This validates the old selected-text bridge spike only. Task 012 popup shape and dismiss behavior were later manually reported as verified, but emulator/device and source-app details were not recorded in this document. Task 013 selected-text received, empty-state, and long-preview behavior was manually reported as verified on a Pixel 8 emulator.
 
-Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULTS.md`. A physical Pixel 10 pass reported that the full native popup flow works when `Prompt Actions` appears, app-icon launch opens the React Native full app, cold start and already-running selected-text flows pass, whitespace-only text shows the no-selected-text state, multiline text works through the popup flow, and Back/outside-tap dismissal pass. Long selected text is truncated in the popup preview but the full selected text was reported as sent through ChatGPT handoff; a scrollable selected-text preview remains a UI follow-up.
+Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULTS.md`. A physical Pixel 10 pass reported that the full native popup flow works when `Prompt Actions` appears, app-icon launch opens the React Native full app, cold start and already-running selected-text flows pass, whitespace-only text shows the no-selected-text state, multiline text works through the popup flow, and Back/outside-tap dismissal pass. Task 022 manual validation later reported the selected-text preview scrolls in a bounded box, remains scrollable after generated prompt content appears, and generated prompt preview scrolling works. Device/source-app details were not separately recorded for the Task 022 pass.
 
 ## Implementation Sequence Recommendation
 
@@ -481,7 +482,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 ## Known Gaps
 
 - A minimal dialog-style native popup Activity shell exists and is routed from `ACTION_PROCESS_TEXT`; manual verification was reported for popup shape and dismiss behavior, but device/source-app details are not recorded.
-- Native selected-text empty-state handling and bounded preview exist; Task 013 manual validation was reported on a Pixel 8 emulator, but whitespace-only direct intent behavior is not separately recorded.
+- Native selected-text empty-state handling and bounded scrollable preview exist; Task 013 manual validation was reported on a Pixel 8 emulator, and Task 022 manual validation was user-reported as passed, but Task 022 device/source-app details are not separately recorded.
 - The native popup has a hardcoded UI-only template list; templates are not yet loaded from React Native or shared storage.
 - Native Kotlin `{{selection}}` rendering exists for the hardcoded popup templates only; templates are not yet loaded from React Native or shared storage.
 - Native copy and More apps/share actions exist for generated prompts in the popup.

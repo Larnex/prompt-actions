@@ -54,11 +54,24 @@ run_flow() {
 ensure_app_installed
 prepare_device
 
+LONG_SELECTED_TEXT="$(cat <<'EOF'
+Task 022 long selected text start.
+This deterministic local-only selected text is intentionally long enough to exercise the bounded native popup preview without sending anything to another app. It includes multiple sentences and line breaks so the smoke test covers a realistic selected-text shape.
+
+Paragraph two repeats the same idea with different words: the popup should stay usable, template choices should remain reachable, and generated prompt actions should remain reachable after a template is selected. The full selected text should remain the source for template rendering, not only the visible preview text.
+
+Paragraph three adds more length to make the selected-text preview overflow its bounded box on typical emulator screens. The test cannot reliably assert the inner scroll offset, but it can verify that very long selected text does not block template selection or handoff action reachability.
+
+Paragraph four keeps the content local and deterministic. No third-party app handoff is triggered by this smoke test. The generated prompt preview should appear after template selection, and Copy prompt plus More apps should remain available for explicit user-mediated actions.
+Task 022 long selected text end.
+EOF
+)"
+
 launch_process_text "Prompt Actions smoke test selected text."
 run_flow "${SCRIPT_DIR}/process-text-happy.yaml"
 
 launch_process_text "   "
 run_flow "${SCRIPT_DIR}/process-text-empty.yaml"
 
-launch_process_text "This is a long selected text smoke test for Prompt Actions. It intentionally repeats enough content to exercise the bounded native popup preview while keeping generated prompts based on the full selected text. This is a long selected text smoke test for Prompt Actions. It intentionally repeats enough content to exercise the bounded native popup preview while keeping generated prompts based on the full selected text."
+launch_process_text "${LONG_SELECTED_TEXT}"
 run_flow "${SCRIPT_DIR}/process-text-long.yaml"
