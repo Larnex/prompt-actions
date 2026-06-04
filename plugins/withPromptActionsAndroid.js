@@ -53,6 +53,7 @@ const PROCESS_TEXT_STRINGS = {
 const KOTLIN_SOURCE_TEMPLATES = [
   'AiTargetDetector.kt',
   'DefaultPopupTemplates.kt',
+  'NativePopupDesign.kt',
   'ProcessTextPopupActivity.kt',
   'ProcessTextState.kt',
   'PromptTemplateRenderer.kt',

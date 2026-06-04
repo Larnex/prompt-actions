@@ -6,7 +6,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -31,13 +30,13 @@ class ProcessTextPopupActivity : Activity() {
     val hasSelectedText = !selectedText.isNullOrBlank()
 
     val density = resources.displayMetrics.density
-    val horizontalPadding = (24 * density).toInt()
-    val verticalPadding = (28 * density).toInt()
+    val horizontalPadding = NativePopupDesign.dp(NativePopupDesign.Spacing.containerHorizontalPaddingDp, density)
+    val verticalPadding = NativePopupDesign.dp(NativePopupDesign.Spacing.containerVerticalPaddingDp, density)
 
     val containerBackground = GradientDrawable().apply {
       shape = GradientDrawable.RECTANGLE
-      setColor(Color.WHITE)
-      cornerRadius = 20 * density
+      setColor(NativePopupDesign.Colors.containerBackground)
+      cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.containerCornerRadiusDp, density)
     }
 
     val container = LinearLayout(this).apply {
@@ -45,7 +44,7 @@ class ProcessTextPopupActivity : Activity() {
       gravity = Gravity.CENTER_HORIZONTAL
       setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
       background = containerBackground
-      elevation = 12 * density
+      elevation = NativePopupDesign.dpFloat(NativePopupDesign.Shape.containerElevationDp, density)
       layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -54,7 +53,7 @@ class ProcessTextPopupActivity : Activity() {
 
     val title = TextView(this).apply {
       text = getString(R.string.app_name)
-      textSize = 24f
+      textSize = NativePopupDesign.Typography.titleTextSizeSp
       gravity = Gravity.CENTER
     }
 
@@ -64,9 +63,9 @@ class ProcessTextPopupActivity : Activity() {
       } else {
         getString(R.string.process_text_empty_message)
       }
-      textSize = 16f
+      textSize = NativePopupDesign.Typography.bodyTextSizeSp
       gravity = Gravity.CENTER
-      setPadding(0, (12 * density).toInt(), 0, 0)
+      setPadding(0, NativePopupDesign.dp(NativePopupDesign.Spacing.messageTopPaddingDp, density), 0, 0)
     }
 
     container.addView(
@@ -87,25 +86,26 @@ class ProcessTextPopupActivity : Activity() {
     if (hasSelectedText) {
       val preview = TextView(this).apply {
         text = selectedText
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.previewTextSizeSp
         typeface = Typeface.MONOSPACE
         gravity = Gravity.START
       }
 
       val previewMaxHeight = minOf(
-        (resources.displayMetrics.heightPixels * SELECTED_TEXT_PREVIEW_MAX_SCREEN_FRACTION).toInt(),
-        (SELECTED_TEXT_PREVIEW_MAX_HEIGHT_DP * density).toInt()
+        (resources.displayMetrics.heightPixels * NativePopupDesign.Preview.selectedTextMaxScreenFraction).toInt(),
+        NativePopupDesign.dp(NativePopupDesign.Preview.selectedTextMaxHeightDp, density)
       )
 
       val previewScrollContainer = BoundedHeightScrollView(this, previewMaxHeight).apply {
-        setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        val previewPadding = NativePopupDesign.dp(NativePopupDesign.Spacing.previewInnerPaddingDp, density)
+        setPadding(previewPadding, previewPadding, previewPadding, previewPadding)
         isFillViewport = false
         isNestedScrollingEnabled = true
         keepParentFromInterceptingScrollableTouches()
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
-          setColor(Color.rgb(246, 248, 250))
-          cornerRadius = 12 * density
+          setColor(NativePopupDesign.Colors.previewBackground)
+          cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.previewCornerRadiusDp, density)
         }
         addView(
           preview,
@@ -122,13 +122,13 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (16 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.selectedTextPreviewTopMarginDp, density)
         }
       )
 
       val templateHeading = TextView(this).apply {
         text = getString(R.string.process_text_template_heading)
-        textSize = 16f
+        textSize = NativePopupDesign.Typography.bodyTextSizeSp
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.START
       }
@@ -139,39 +139,40 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (20 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateHeadingTopMarginDp, density)
         }
       )
 
       val generatedPromptHeading = TextView(this).apply {
         text = getString(R.string.process_text_generated_prompt_heading)
-        textSize = 16f
+        textSize = NativePopupDesign.Typography.bodyTextSizeSp
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.START
         visibility = View.GONE
       }
 
       val generatedPromptPreview = TextView(this).apply {
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.previewTextSizeSp
         typeface = Typeface.MONOSPACE
         gravity = Gravity.START
       }
 
       val generatedPromptMaxHeight = minOf(
-        (resources.displayMetrics.heightPixels * GENERATED_PROMPT_PREVIEW_MAX_SCREEN_FRACTION).toInt(),
-        (GENERATED_PROMPT_PREVIEW_MAX_HEIGHT_DP * density).toInt()
+        (resources.displayMetrics.heightPixels * NativePopupDesign.Preview.generatedPromptMaxScreenFraction).toInt(),
+        NativePopupDesign.dp(NativePopupDesign.Preview.generatedPromptMaxHeightDp, density)
       )
 
       val generatedPromptPreviewScrollContainer = BoundedHeightScrollView(this, generatedPromptMaxHeight).apply {
-        setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        val previewPadding = NativePopupDesign.dp(NativePopupDesign.Spacing.previewInnerPaddingDp, density)
+        setPadding(previewPadding, previewPadding, previewPadding, previewPadding)
         isFillViewport = false
         isNestedScrollingEnabled = true
         keepParentFromInterceptingScrollableTouches()
         visibility = View.GONE
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
-          setColor(Color.rgb(246, 248, 250))
-          cornerRadius = 12 * density
+          setColor(NativePopupDesign.Colors.previewBackground)
+          cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.previewCornerRadiusDp, density)
         }
         addView(
           generatedPromptPreview,
@@ -186,7 +187,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val handoffHeading = TextView(this).apply {
         text = getString(R.string.process_text_handoff_heading)
-        textSize = 16f
+        textSize = NativePopupDesign.Typography.bodyTextSizeSp
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.START
         visibility = View.GONE
@@ -196,14 +197,14 @@ class ProcessTextPopupActivity : Activity() {
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         gravity = Gravity.START
         visibility = View.GONE
       }
 
       val chatGptButton = Button(this).apply {
         text = getString(R.string.process_text_handoff_chatgpt_action)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
@@ -213,7 +214,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val claudeButton = Button(this).apply {
         text = getString(R.string.process_text_handoff_claude_action)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
@@ -223,7 +224,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val geminiButton = Button(this).apply {
         text = getString(R.string.process_text_handoff_gemini_action)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
@@ -233,7 +234,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val copyPromptButton = Button(this).apply {
         text = getString(R.string.process_text_copy_prompt_action)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
@@ -243,7 +244,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val sharePromptButton = Button(this).apply {
         text = getString(R.string.process_text_share_prompt_action)
-        textSize = 14f
+        textSize = NativePopupDesign.Typography.actionTextSizeSp
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
@@ -256,7 +257,7 @@ class ProcessTextPopupActivity : Activity() {
       popupTemplates.forEach { template ->
         val templateButton = Button(this).apply {
           text = template.title
-          textSize = 14f
+          textSize = NativePopupDesign.Typography.actionTextSizeSp
           isAllCaps = false
           setOnClickListener {
             val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
@@ -280,7 +281,7 @@ class ProcessTextPopupActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
           ).apply {
-            topMargin = (8 * density).toInt()
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateButtonTopMarginDp, density)
           }
         )
       }
@@ -291,7 +292,7 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (16 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.generatedPromptHeadingTopMarginDp, density)
         }
       )
 
@@ -301,7 +302,7 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (8 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.generatedPromptPreviewTopMarginDp, density)
         }
       )
 
@@ -311,7 +312,7 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (16 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffHeadingTopMarginDp, density)
         }
       )
 
@@ -321,7 +322,7 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-          topMargin = (8 * density).toInt()
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffMessageTopMarginDp, density)
         }
       )
 
@@ -332,7 +333,7 @@ class ProcessTextPopupActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
           ).apply {
-            topMargin = (8 * density).toInt()
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffButtonTopMarginDp, density)
           }
         )
       }
@@ -451,25 +452,17 @@ class ProcessTextPopupActivity : Activity() {
     Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
   }
 
-  companion object {
-    private const val SELECTED_TEXT_PREVIEW_MAX_HEIGHT_DP = 160
-    private const val SELECTED_TEXT_PREVIEW_MAX_SCREEN_FRACTION = 0.24f
-    private const val GENERATED_PROMPT_PREVIEW_MAX_HEIGHT_DP = 180
-    private const val GENERATED_PROMPT_PREVIEW_MAX_SCREEN_FRACTION = 0.28f
-
-  }
-
   private fun configureDialogWindow(density: Float) {
     val screenWidth = resources.displayMetrics.widthPixels
-    val maxDialogWidth = (360 * density).toInt()
-    val dialogWidth = minOf((screenWidth * 0.9f).toInt(), maxDialogWidth)
+    val maxDialogWidth = NativePopupDesign.dp(NativePopupDesign.Dialog.maxWidthDp, density)
+    val dialogWidth = minOf((screenWidth * NativePopupDesign.Dialog.widthScreenFraction).toInt(), maxDialogWidth)
 
     window?.apply {
       setGravity(Gravity.CENTER)
       setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
       addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
       attributes = attributes.apply {
-        dimAmount = 0.32f
+        dimAmount = NativePopupDesign.Dialog.dimAmount
       }
     }
   }
