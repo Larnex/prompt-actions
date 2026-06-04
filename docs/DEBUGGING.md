@@ -46,7 +46,7 @@ Expo Go is not a valid validation target for the selected-text integration becau
 
 Native Android files now exist under `android/`. The original selected-text spike was implemented through `MainActivity`, but selected-text routing now points to the minimal dialog-style native `ProcessTextPopupActivity` shell. Do not claim Android manual validation unless the app was actually run on an emulator or physical device.
 
-The React Native shell uses `expo-clipboard` for its copy actions. The native process-text popup uses Android clipboard APIs directly and does not require an additional dependency. After installing or changing native Expo modules, rebuild the Android development build with `npm run android`; an already-installed development build may not include the new native module.
+The React Native shell uses `expo-clipboard` for its copy actions. The React Native-side shared template storage foundation uses `expo-sqlite`; after installing or changing native Expo modules, rebuild the Android development build with `npm run android` because an already-installed development build may not include the new native module. The native process-text popup uses Android clipboard APIs directly and does not require an additional clipboard dependency.
 
 Validate the current selected-text route on an Android emulator or physical device:
 
@@ -76,6 +76,14 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Shared template storage notes:
+
+- React Native opens SQLite database `prompt-actions.db` through `expo-sqlite`.
+- Template rows live in `prompt_templates`.
+- Boolean template flags are stored as integer `0`/`1` values for future native Android reads.
+- Default templates seed only when the template table is empty.
+- The native popup does not read this database yet; it still uses hardcoded Kotlin templates until a later task connects it.
 
 Useful native popup Maestro smoke check:
 

@@ -14,6 +14,8 @@ const baseTemplate: PromptTemplate = {
   body: 'Selected text:\n{{selection}}',
   isFavorite: false,
   isDefault: true,
+  isEnabledInPopup: true,
+  sortOrder: 10,
   createdAt: '2026-06-04T00:00:00.000Z',
   updatedAt: '2026-06-04T00:00:00.000Z',
 };

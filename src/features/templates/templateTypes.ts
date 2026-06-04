@@ -16,6 +16,8 @@ export type PromptTemplate = {
   body: string;
   isFavorite: boolean;
   isDefault: boolean;
+  isEnabledInPopup: boolean;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 };
