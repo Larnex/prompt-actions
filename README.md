@@ -4,7 +4,7 @@ Android-first React Native app for turning selected text into reusable prompt ac
 
 ## Current foundation
 
-This repository is initialized as an Expo TypeScript app for Android development builds. Android `ACTION_PROCESS_TEXT` now routes to a native dialog-style `ProcessTextPopupActivity` that handles empty selected text, shows a bounded selected-text preview, displays a small hardcoded template list, renders a bounded generated-prompt preview with Kotlin `{{selection}}` replacement, and shows an AI-focused handoff picker with ChatGPT copy/open handoff plus UI-only Claude/Gemini placeholders, Copy prompt, and More apps/share fallback actions after explicit user action. `MainActivity` remains the React Native full-app launcher and still contains earlier spike UI for local default templates, grouped picker UI, search, in-memory favorites, editable inline prompt preview, and copy/share handoff actions.
+This repository is initialized as an Expo TypeScript app for Android development builds. Android `ACTION_PROCESS_TEXT` now routes to a native dialog-style `ProcessTextPopupActivity` that handles empty selected text, shows a bounded selected-text preview, displays a small hardcoded template list, renders a bounded generated-prompt preview with Kotlin `{{selection}}` replacement, and shows an AI-focused handoff picker with installed-target detection, ChatGPT copy/open handoff, UI-only Claude/Gemini placeholders when detected, Copy prompt, and More apps/share fallback actions after explicit user action. `MainActivity` remains the React Native full-app launcher and still contains earlier spike UI for local default templates, grouped picker UI, search, in-memory favorites, editable inline prompt preview, and copy/share handoff actions.
 
 ## Local-first privacy stance
 
@@ -52,5 +52,5 @@ Native selected-text implementation details are documented in `docs/TECHNICAL_DE
 
 - Android selected-text contextual menu integration currently routes to a validated native dialog-style popup with empty-state handling, bounded selected-text preview, three hardcoded template choices, native generated-prompt preview, native copy action, and native More apps/share action.
 - Local default template data, pure `{{selection}}` interpolation, grouped template picker, search, and in-memory favorites UI are implemented.
-- Generated prompts can be previewed and edited inline in the React Native shell, then copied or shared by explicit user action. The native popup can copy generated prompts, open Android's share chooser, and hand off to ChatGPT with safe copy/open fallback; Claude/Gemini handoff, local storage, persistent favorites, and history are not implemented yet.
+- Generated prompts can be previewed and edited inline in the React Native shell, then copied or shared by explicit user action. The native popup can copy generated prompts, open Android's share chooser, detect installed AI targets, and hand off to ChatGPT with safe copy/open fallback; Claude/Gemini handoff, local storage, persistent favorites, and history are not implemented yet.
 - Further Android native validation requires an emulator or physical Android device; Expo Go is not sufficient.

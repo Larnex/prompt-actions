@@ -178,6 +178,15 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
+      val detectedAiTargets = detectAvailableAiTargets()
+
+      val noAiTargetsMessage = TextView(this).apply {
+        text = getString(R.string.process_text_no_ai_targets_detected_message)
+        textSize = 14f
+        gravity = Gravity.START
+        visibility = View.GONE
+      }
+
       val chatGptButton = Button(this).apply {
         text = getString(R.string.process_text_handoff_chatgpt_action)
         textSize = 14f
@@ -240,9 +249,10 @@ class ProcessTextPopupActivity : Activity() {
             generatedPromptHeading.visibility = View.VISIBLE
             generatedPromptPreview.visibility = View.VISIBLE
             handoffHeading.visibility = View.VISIBLE
-            chatGptButton.visibility = View.VISIBLE
-            claudeButton.visibility = View.VISIBLE
-            geminiButton.visibility = View.VISIBLE
+            noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
+            chatGptButton.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
+            claudeButton.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
+            geminiButton.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
             copyPromptButton.visibility = View.VISIBLE
             sharePromptButton.visibility = View.VISIBLE
           }
@@ -289,6 +299,16 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
 
+      container.addView(
+        noAiTargetsMessage,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (8 * density).toInt()
+        }
+      )
+
       listOf(chatGptButton, claudeButton, geminiButton, copyPromptButton, sharePromptButton).forEach { handoffButton ->
         container.addView(
           handoffButton,
@@ -325,6 +345,17 @@ class ProcessTextPopupActivity : Activity() {
     val title: String,
     val body: String
   )
+
+  private data class AiTarget(
+    val id: AiTargetId,
+    val packageName: String
+  )
+
+  private enum class AiTargetId {
+    CHATGPT,
+    CLAUDE,
+    GEMINI
+  }
 
   private fun Intent?.getProcessTextState(): ProcessTextState {
     return ProcessTextState(
@@ -366,6 +397,30 @@ class ProcessTextPopupActivity : Activity() {
     } catch (_: ActivityNotFoundException) {
       Toast.makeText(this, R.string.process_text_share_prompt_unavailable_feedback, Toast.LENGTH_SHORT).show()
     }
+  }
+
+  private fun detectAvailableAiTargets(): Set<AiTargetId> {
+    return aiTargets
+      .filter { aiTarget -> isAiTargetAvailable(aiTarget) }
+      .map { aiTarget -> aiTarget.id }
+      .toSet()
+  }
+
+  private fun isAiTargetAvailable(aiTarget: AiTarget): Boolean {
+    return canLaunchPackage(aiTarget.packageName) || canShareToPackage(aiTarget.packageName)
+  }
+
+  private fun canLaunchPackage(packageName: String): Boolean {
+    return packageManager.getLaunchIntentForPackage(packageName) != null
+  }
+
+  private fun canShareToPackage(packageName: String): Boolean {
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      setPackage(packageName)
+    }
+
+    return shareIntent.resolveActivity(packageManager) != null
   }
 
   private fun handOffToChatGpt(generatedPrompt: String?) {
@@ -447,7 +502,15 @@ class ProcessTextPopupActivity : Activity() {
 
   companion object {
     private const val CHATGPT_PACKAGE_NAME = "com.openai.chatgpt"
+    private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
+    private const val GEMINI_PACKAGE_NAME = "com.google.android.apps.bard"
     private const val SELECTION_PLACEHOLDER = "{{selection}}"
+
+    private val aiTargets = listOf(
+      AiTarget(AiTargetId.CHATGPT, CHATGPT_PACKAGE_NAME),
+      AiTarget(AiTargetId.CLAUDE, CLAUDE_PACKAGE_NAME),
+      AiTarget(AiTargetId.GEMINI, GEMINI_PACKAGE_NAME)
+    )
   }
 
   private fun configureDialogWindow(density: Float) {

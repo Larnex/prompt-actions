@@ -46,11 +46,13 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
-- After generating a prompt, confirm the AI-focused handoff picker shows Send to ChatGPT, Send to Claude, Send to Gemini, Copy prompt, and More apps.
-- Tap Send to ChatGPT and confirm ChatGPT handoff uses user-mediated Android app handoff only; the app must not auto-submit anything.
+- After generating a prompt, confirm the AI-focused handoff picker always shows Copy prompt and More apps.
+- Confirm Send to ChatGPT, Send to Claude, and Send to Gemini appear only when the corresponding AI app is detected as installed/resolvable.
+- If no target-specific AI apps are detected, confirm the popup says `No installed AI apps detected. Use Copy prompt or More apps.` while Copy prompt and More apps remain available.
+- Tap Send to ChatGPT, when shown, and confirm ChatGPT handoff uses user-mediated Android app handoff only; the app must not auto-submit anything.
 - If ChatGPT is installed, confirm the generated prompt is available in ChatGPT or copied before ChatGPT opens so the user can paste manually.
-- If ChatGPT is not installed, confirm local feedback says ChatGPT is not installed and Copy prompt / More apps remain available.
-- Tap Send to Claude and Send to Gemini and confirm they still show local `AI target handoff coming soon` feedback without opening another app, copying automatically, or auto-submitting anything.
+- If ChatGPT is not installed, confirm Send to ChatGPT is hidden/unavailable and Copy prompt / More apps remain available.
+- If Send to Claude or Send to Gemini appears, confirm it still shows local `AI target handoff coming soon` feedback without opening another app, copying automatically, or auto-submitting anything.
 - After generating a prompt, tap Copy prompt and confirm the copied text can be pasted into a local text field/app.
 - After generating a prompt, tap More apps and confirm Android opens a user-mediated share chooser with the full generated prompt as plain text.
 - Confirm app icon launch still opens the React Native app.
@@ -65,6 +67,12 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 020:
+
+- Result: installed AI target detection behavior was reported as manually verified.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed during implementation and validation.
+- Gaps: device/emulator model, Android version, source app, exact installed/uninstalled target matrix, exact templates used, multiline preservation, app icon launch, Back dismissal, and outside-tap dismissal were not separately recorded for Task 020.
 
 Manual validation reported after Task 019:
 
