@@ -50,6 +50,15 @@ const PROCESS_TEXT_STRINGS = {
   process_text_clipboard_label: 'Generated prompt',
 };
 
+const KOTLIN_SOURCE_TEMPLATES = [
+  'AiTargetDetector.kt',
+  'DefaultPopupTemplates.kt',
+  'ProcessTextPopupActivity.kt',
+  'ProcessTextState.kt',
+  'PromptTemplateRenderer.kt',
+  'SharedTemplateStorage.kt',
+];
+
 const PROCESS_TEXT_POPUP_STYLE = {
   name: 'Theme.App.ProcessTextPopup',
   parent: 'android:style/Theme.Material.Light.Dialog.Alert',
@@ -133,7 +142,7 @@ const withPromptActionsAndroidSources = config => {
 
       fs.mkdirSync(targetDirectory, { recursive: true });
 
-      for (const fileName of ['ProcessTextPopupActivity.kt', 'SharedTemplateStorage.kt']) {
+      for (const fileName of KOTLIN_SOURCE_TEMPLATES) {
         fs.copyFileSync(path.join(templateDirectory, fileName), path.join(targetDirectory, fileName));
       }
 
@@ -224,6 +233,7 @@ module.exports.withPromptActionsAndroid = withPromptActionsAndroid;
 module.exports._private = {
   AI_TARGET_PACKAGES,
   ANDROID_PACKAGE,
+  KOTLIN_SOURCE_TEMPLATES,
   PROCESS_TEXT_POPUP_STYLE,
   PROCESS_TEXT_STRINGS,
 };

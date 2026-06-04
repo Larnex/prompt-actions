@@ -22,24 +22,6 @@ import android.widget.TextView
 import android.widget.Toast
 
 class ProcessTextPopupActivity : Activity() {
-  private val hardcodedPopupTemplates = listOf(
-    PopupTemplate(
-      id = "summarize",
-      title = "Summarize",
-      body = "Summarize the selected text in 3 concise bullet points.\n\nSelected text:\n{{selection}}"
-    ),
-    PopupTemplate(
-      id = "simple_terms",
-      title = "Explain in simple terms",
-      body = "Explain the selected text in simple terms. Use short sentences and include one example.\n\nSelected text:\n{{selection}}"
-    ),
-    PopupTemplate(
-      id = "translate",
-      title = "Translate",
-      body = "Translate the selected text. Preserve the original meaning and note any important nuance.\n\nSelected text:\n{{selection}}"
-    )
-  )
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
@@ -210,7 +192,7 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val detectedAiTargets = detectAvailableAiTargets()
+      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
@@ -269,7 +251,7 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
-      val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { hardcodedPopupTemplates }
+      val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
 
       popupTemplates.forEach { template ->
         val templateButton = Button(this).apply {
@@ -277,7 +259,7 @@ class ProcessTextPopupActivity : Activity() {
           textSize = 14f
           isAllCaps = false
           setOnClickListener {
-            val generatedPrompt = renderTemplate(template.body, selectedText)
+            val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
             currentGeneratedPrompt = generatedPrompt
             generatedPromptPreview.text = generatedPrompt
             generatedPromptHeading.visibility = View.VISIBLE
@@ -369,33 +351,6 @@ class ProcessTextPopupActivity : Activity() {
     finish()
   }
 
-  private data class ProcessTextState(
-    val selectedText: String?,
-    val isReadOnly: Boolean
-  )
-
-  private data class AiTarget(
-    val id: AiTargetId,
-    val packageName: String
-  )
-
-  private enum class AiTargetId {
-    CHATGPT,
-    CLAUDE,
-    GEMINI
-  }
-
-  private fun Intent?.getProcessTextState(): ProcessTextState {
-    return ProcessTextState(
-      selectedText = this?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString(),
-      isReadOnly = this?.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false) ?: false
-    )
-  }
-
-  private fun renderTemplate(body: String, selectedText: String): String {
-    return body.replace(SELECTION_PLACEHOLDER, selectedText)
-  }
-
   private fun copyGeneratedPrompt(generatedPrompt: String?) {
     if (generatedPrompt.isNullOrBlank()) {
       Toast.makeText(this, R.string.process_text_copy_prompt_empty_feedback, Toast.LENGTH_SHORT).show()
@@ -427,30 +382,6 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
-  private fun detectAvailableAiTargets(): Set<AiTargetId> {
-    return aiTargets
-      .filter { aiTarget -> isAiTargetAvailable(aiTarget) }
-      .map { aiTarget -> aiTarget.id }
-      .toSet()
-  }
-
-  private fun isAiTargetAvailable(aiTarget: AiTarget): Boolean {
-    return canLaunchPackage(aiTarget.packageName) || canShareToPackage(aiTarget.packageName)
-  }
-
-  private fun canLaunchPackage(packageName: String): Boolean {
-    return packageManager.getLaunchIntentForPackage(packageName) != null
-  }
-
-  private fun canShareToPackage(packageName: String): Boolean {
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-      type = "text/plain"
-      setPackage(packageName)
-    }
-
-    return shareIntent.resolveActivity(packageManager) != null
-  }
-
   private fun handOffToChatGpt(generatedPrompt: String?) {
     if (generatedPrompt.isNullOrBlank()) {
       Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
@@ -475,7 +406,7 @@ class ProcessTextPopupActivity : Activity() {
     val chatGptShareIntent = Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
       putExtra(Intent.EXTRA_TEXT, generatedPrompt)
-      setPackage(CHATGPT_PACKAGE_NAME)
+      setPackage(AiTargetPackages.CHATGPT)
     }
 
     if (chatGptShareIntent.resolveActivity(packageManager) == null) {
@@ -499,7 +430,7 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   private fun openChatGpt(): Boolean {
-    val launchIntent = packageManager.getLaunchIntentForPackage(CHATGPT_PACKAGE_NAME) ?: return false
+    val launchIntent = packageManager.getLaunchIntentForPackage(AiTargetPackages.CHATGPT) ?: return false
 
     return try {
       startActivity(launchIntent)
@@ -521,20 +452,11 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   companion object {
-    private const val CHATGPT_PACKAGE_NAME = "com.openai.chatgpt"
-    private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
-    private const val GEMINI_PACKAGE_NAME = "com.google.android.apps.bard"
-    private const val SELECTION_PLACEHOLDER = "{{selection}}"
     private const val SELECTED_TEXT_PREVIEW_MAX_HEIGHT_DP = 160
     private const val SELECTED_TEXT_PREVIEW_MAX_SCREEN_FRACTION = 0.24f
     private const val GENERATED_PROMPT_PREVIEW_MAX_HEIGHT_DP = 180
     private const val GENERATED_PROMPT_PREVIEW_MAX_SCREEN_FRACTION = 0.28f
 
-    private val aiTargets = listOf(
-      AiTarget(AiTargetId.CHATGPT, CHATGPT_PACKAGE_NAME),
-      AiTarget(AiTargetId.CLAUDE, CLAUDE_PACKAGE_NAME),
-      AiTarget(AiTargetId.GEMINI, GEMINI_PACKAGE_NAME)
-    )
   }
 
   private fun configureDialogWindow(density: Float) {
