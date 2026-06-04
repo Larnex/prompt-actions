@@ -15,12 +15,19 @@ import {
 
 import { hasSelectedText } from "./src/features/processText/processTextHandoff";
 import { useProcessTextHandoff } from "./src/features/processText/useProcessTextHandoff";
+import { HistorySection } from "./src/features/history";
 import {
+  clearPromptHistory,
+  deletePromptHistoryItem,
   deleteStoredTemplate,
   getAllStoredTemplates,
   getPopupEnabledTemplates,
+  getPromptHistoryItems,
+  initializeHistoryStorage,
   initializeTemplateStorage,
+  insertPromptHistoryItem,
   upsertStoredTemplate,
+  type PromptHistoryItem,
 } from "./src/features/storage";
 import {
   createPromptTemplateFromDraft,
@@ -42,6 +49,7 @@ const PROMPT_INPUT_VERTICAL_PADDING = 28;
 
 type GeneratedPromptState = {
   selectedText: string;
+  templateId: string;
   templateTitle: string;
   editablePrompt: string;
   result: PromptInterpolationResult;
@@ -66,6 +74,11 @@ type StorageSmokeStatus =
 type TemplateEditorState =
   | { mode: "create" }
   | { mode: "edit"; template: PromptTemplate };
+
+type PromptHistoryState =
+  | { status: "loading"; items: PromptHistoryItem[] }
+  | { status: "success"; items: PromptHistoryItem[] }
+  | { status: "failure"; items: PromptHistoryItem[]; message: string };
 
 export default function App() {
   const handoff = useProcessTextHandoff();
@@ -95,6 +108,13 @@ export default function App() {
   const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<
     string | null
   >(null);
+  const [promptHistoryState, setPromptHistoryState] = useState<PromptHistoryState>({
+    status: "loading",
+    items: [],
+  });
+  const [historyStatus, setHistoryStatus] = useState<string | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [isClearHistoryPending, setIsClearHistoryPending] = useState(false);
   const visibleGeneratedPrompt =
     generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
@@ -118,10 +138,136 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadInitialHistory() {
+      const nextState = await loadPromptHistoryState();
+
+      if (isMounted) {
+        setPromptHistoryState(nextState);
+      }
+    }
+
+    void loadInitialHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
     const nextState = await loadStoredTemplatesState();
     setStoredTemplatesState(nextState);
     return nextState;
+  }
+
+  async function refreshPromptHistory(): Promise<PromptHistoryState> {
+    const nextState = await loadPromptHistoryState();
+    setPromptHistoryState(nextState);
+    return nextState;
+  }
+
+  async function handleSavePromptToHistory() {
+    if (!visibleGeneratedPrompt || !canHandoffPrompt || historyBusy) {
+      setHistoryStatus("Generate prompt text before saving to history.");
+      return;
+    }
+
+    const createdAt = new Date().toISOString();
+    const historyItem: PromptHistoryItem = {
+      id: createPromptHistoryId(createdAt),
+      templateId: visibleGeneratedPrompt.templateId,
+      templateTitle: visibleGeneratedPrompt.templateTitle,
+      selectedText,
+      generatedPrompt: currentEditedPrompt,
+      handoffTarget: null,
+      createdAt,
+    };
+
+    setHistoryBusy(true);
+    setHistoryStatus(null);
+    setIsClearHistoryPending(false);
+
+    try {
+      await insertPromptHistoryItem(historyItem);
+      const nextState = await refreshPromptHistory();
+
+      if (nextState.status === "success") {
+        setHistoryStatus("Saved prompt to local history.");
+      }
+    } catch (error) {
+      await refreshPromptHistory();
+      setHistoryStatus(`Could not save history. ${getErrorMessage(error)}`);
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function handleCopyHistoryItem(item: PromptHistoryItem) {
+    if (historyBusy) {
+      return;
+    }
+
+    setHistoryBusy(true);
+    setHistoryStatus(null);
+
+    try {
+      await Clipboard.setStringAsync(item.generatedPrompt);
+      setHistoryStatus(`Copied ${item.templateTitle} prompt from history.`);
+    } catch {
+      setHistoryStatus("Could not copy the history prompt.");
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function handleDeleteHistoryItem(item: PromptHistoryItem) {
+    if (historyBusy) {
+      return;
+    }
+
+    setHistoryBusy(true);
+    setHistoryStatus(null);
+    setIsClearHistoryPending(false);
+
+    try {
+      await deletePromptHistoryItem(item.id);
+      const nextState = await refreshPromptHistory();
+
+      if (nextState.status === "success") {
+        setHistoryStatus(`Deleted ${item.templateTitle} prompt from history.`);
+      }
+    } catch (error) {
+      await refreshPromptHistory();
+      setHistoryStatus(`Could not delete history item. ${getErrorMessage(error)}`);
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function handleClearHistory() {
+    if (historyBusy || !isClearHistoryPending) {
+      return;
+    }
+
+    setHistoryBusy(true);
+    setHistoryStatus(null);
+
+    try {
+      await clearPromptHistory();
+      const nextState = await refreshPromptHistory();
+
+      if (nextState.status === "success") {
+        setIsClearHistoryPending(false);
+        setHistoryStatus("Cleared all local prompt history.");
+      }
+    } catch (error) {
+      await refreshPromptHistory();
+      setHistoryStatus(`Could not clear history. ${getErrorMessage(error)}`);
+    } finally {
+      setHistoryBusy(false);
+    }
   }
 
   async function handleToggleFavorite(template: PromptTemplate) {
@@ -298,6 +444,7 @@ export default function App() {
     setHandoffStatus(null);
     setGeneratedPrompt({
       selectedText,
+      templateId: template.id,
       templateTitle: template.title,
       editablePrompt: result.prompt,
       result,
@@ -687,12 +834,74 @@ export default function App() {
                   Share prompt
                 </Text>
               </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canHandoffPrompt || historyBusy}
+                onPress={() => {
+                  void handleSavePromptToHistory();
+                }}
+                style={({ pressed }) => [
+                  styles.handoffButton,
+                  !canHandoffPrompt || historyBusy
+                    ? styles.handoffButtonDisabled
+                    : null,
+                  pressed ? styles.handoffButtonPressed : null,
+                ]}
+                testID="prompt-preview-save-history-button"
+              >
+                <Text
+                  style={
+                    canHandoffPrompt && !historyBusy
+                      ? styles.handoffButtonText
+                      : styles.handoffButtonTextDisabled
+                  }
+                >
+                  Save to history
+                </Text>
+              </Pressable>
             </View>
             {handoffStatus ? (
               <Text style={styles.handoffStatus}>{handoffStatus}</Text>
             ) : null}
           </View>
         ) : null}
+
+        <View style={styles.card}>
+          <HistorySection
+            clearConfirmationPending={isClearHistoryPending}
+            historyStatus={historyStatus}
+            isBusy={historyBusy || promptHistoryState.status === "loading"}
+            items={promptHistoryState.items}
+            loadError={
+              promptHistoryState.status === "failure"
+                ? promptHistoryState.message
+                : null
+            }
+            onCancelClearHistory={() => {
+              setIsClearHistoryPending(false);
+              setHistoryStatus(null);
+            }}
+            onClearHistory={() => {
+              void handleClearHistory();
+            }}
+            onCopyHistoryItem={(item) => {
+              void handleCopyHistoryItem(item);
+            }}
+            onDeleteHistoryItem={(item) => {
+              void handleDeleteHistoryItem(item);
+            }}
+            onRefreshHistory={() => {
+              setHistoryStatus(null);
+              setIsClearHistoryPending(false);
+              setPromptHistoryState({ status: "loading", items: promptHistoryState.items });
+              void refreshPromptHistory();
+            }}
+            onRequestClearHistory={() => {
+              setIsClearHistoryPending(true);
+              setHistoryStatus("Tap Confirm clear all to delete every saved history item.");
+            }}
+          />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -743,6 +952,25 @@ async function loadStoredTemplatesState(): Promise<StoredTemplatesState> {
       message: getErrorMessage(error),
     };
   }
+}
+
+async function loadPromptHistoryState(): Promise<PromptHistoryState> {
+  try {
+    await initializeHistoryStorage();
+    const items = await getPromptHistoryItems();
+
+    return { status: "success", items };
+  } catch (error) {
+    return {
+      status: "failure",
+      items: [],
+      message: getErrorMessage(error),
+    };
+  }
+}
+
+function createPromptHistoryId(createdAt: string): string {
+  return `history-${createdAt}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function getStorageSmokeErrorMessage(error: unknown): string {

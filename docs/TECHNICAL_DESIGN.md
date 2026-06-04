@@ -89,7 +89,10 @@ Responsibilities:
   - favorite
   - reorder
   - enable/disable in popup
-- History UI.
+- History UI:
+  - view locally saved prompts
+  - explicitly save the current React Native prompt preview
+  - copy/delete/clear local history entries
 - Settings UI.
 - AI handoff target management.
 - Onboarding and documentation screens if added later.
@@ -246,13 +249,14 @@ Current React Native database contract:
 - React Native template storage uses a singleton `expo-sqlite` database promise and serializes top-level template storage operations to avoid overlapping initialization/read/write calls on Android.
 - The React Native debug shell includes a storage runtime smoke action that initializes storage, reads all templates, reads popup-enabled templates, and confirms repeated initialization does not duplicate defaults. Task 025 runtime smoke was user-reported as passed.
 - React Native history storage helpers can initialize `prompt_history`, insert complete caller-provided history entries, list entries newest first, delete one history entry, and clear all history rows without modifying templates.
+- The React Native full app shell includes a local history section that loads entries from SQLite, shows empty/history states, copies previous generated prompts, deletes one entry, clears all entries with confirmation, and can save the current React Native prompt preview only after an explicit user tap.
 - The native popup reads enabled templates directly from SQLite without loading React Native and falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable.
 
-Before connecting persistent history to product flows:
+Before connecting additional persistent history product flows:
 
 - Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
 - Add settings and AI target schemas only in scoped future tasks.
-- Do not silently persist selected text or generated prompts until a scoped history UI/settings task wires explicit product behavior.
+- Do not silently persist selected text or generated prompts from template selection, copy/share, app launch, or native popup use.
 
 ## Data Contracts
 
@@ -486,7 +490,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
 - React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, create/edit template UI, and duplicate/delete actions backed by shared SQLite. Reorder UI does not exist yet.
-- React Native local history storage helpers and the `prompt_history` table exist, but no history screen or automatic history writes exist yet.
+- React Native local history storage helpers, the `prompt_history` table, and a full-app history section exist. The history section reads local entries, supports explicit save/copy/delete/clear actions, and intentionally does not auto-save from app launch, template selection, copy/share, or native popup use.
 - Persisted settings and AI handoff targets do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.
