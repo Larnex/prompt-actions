@@ -1,0 +1,35 @@
+appId: com.promptactions.app
+---
+- tapOn:
+    id: "template-management-create-button"
+- assertVisible:
+    id: "template-editor-root"
+- tapOn:
+    id: "template-editor-title-input"
+- inputText: "E2E Template Edited"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "template-editor-category-writing"
+    direction: UP
+- tapOn:
+    id: "template-editor-category-writing"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-body-input"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-body-input"
+- inputText: "Explain selected text clearly: {{selection}}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "template-editor-save-button"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-save-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "E2E Template Edited"
+    direction: DOWN
+- assertVisible: "E2E Template Edited"

@@ -1,0 +1,29 @@
+appId: com.promptactions.app
+---
+- runFlow:
+    when:
+      visible:
+        text: "http.*8081.*"
+    commands:
+      - tapOn:
+          text: "http.*8081.*"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Got it"
+    commands:
+      - tapOn: "Got it"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Toggle performance monitor"
+    commands:
+      - tapOn:
+          point: 50%,10%
+      - waitForAnimationToEnd

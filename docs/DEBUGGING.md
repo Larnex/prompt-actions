@@ -24,13 +24,13 @@ Run unit tests:
 
 npm run test
 
-Run Maestro native popup smoke tests after installing a development build:
+Run a Maestro flow after installing a development build:
 
-npm run e2e:maestro
+npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
-Run Maestro native popup smoke tests on a specific adb device:
+Run a Maestro flow on a specific device:
 
-npm run e2e:maestro -- emulator-5554
+npm run e2e -- --device emulator-5554 e2e/maestro/template-editor-create-edit.yaml
 
 Check the Android development-build command without building:
 
@@ -93,9 +93,10 @@ Shared template storage notes:
 
 Useful native popup Maestro smoke check:
 
-npm run e2e:maestro
+1. Launch `ProcessTextPopupActivity` with a local `ACTION_PROCESS_TEXT` adb intent.
+2. Run the matching assertion flow with `npm run e2e -- e2e/maestro/process-text-happy.yaml`.
 
-The Maestro smoke check directly launches `ProcessTextPopupActivity` with `ACTION_PROCESS_TEXT` test data. It validates popup UI behavior, not source-app text-selection menu exposure. The long selected-text smoke test validates the strongest practical layout signal: a very long process-text payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable. It does not assert the exact inner native `ScrollView` offset. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
+The Maestro smoke check validates popup UI behavior, not source-app text-selection menu exposure. The long selected-text smoke test validates the strongest practical layout signal: a very long process-text payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable. It does not assert the exact inner native `ScrollView` offset. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
 
 Manual validation summary:
 

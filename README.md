@@ -42,9 +42,9 @@ Run unit tests:
 
 npm run test
 
-Run native popup Maestro smoke tests after installing a development build:
+Run a Maestro flow after installing a development build:
 
-npm run e2e:maestro
+npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
 ## Android development-build notes
 

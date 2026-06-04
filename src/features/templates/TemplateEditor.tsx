@@ -38,7 +38,7 @@ export function TemplateEditor({
   const shouldShowBodyError = hasAttemptedSave && validation.bodyError !== null;
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="template-editor-root">
       <View style={styles.header}>
         <Text style={styles.heading}>{mode === 'create' ? 'Create template' : 'Edit template'}</Text>
         <Text style={styles.helperText}>
@@ -51,6 +51,7 @@ export function TemplateEditor({
         <TextInput
           accessibilityLabel="Template title"
           autoCapitalize="sentences"
+          testID="template-editor-title-input"
           onChangeText={(title) => {
             setDraft((currentDraft) => ({ ...currentDraft, title }));
           }}
@@ -68,6 +69,7 @@ export function TemplateEditor({
             <Pressable
               accessibilityRole="button"
               key={category}
+              testID={`template-editor-category-${category.toLowerCase()}`}
               onPress={() => {
                 setDraft((currentDraft) => ({ ...currentDraft, category }));
               }}
@@ -90,6 +92,7 @@ export function TemplateEditor({
         <TextInput
           accessibilityLabel="Template body"
           multiline
+          testID="template-editor-body-input"
           onChangeText={(body) => {
             setDraft((currentDraft) => ({ ...currentDraft, body }));
           }}
@@ -101,7 +104,9 @@ export function TemplateEditor({
         />
         {shouldShowBodyError ? <Text style={styles.errorText}>{validation.bodyError}</Text> : null}
         {validation.missingSelectionWarning ? (
-          <Text style={styles.warningText}>{validation.missingSelectionWarning}</Text>
+          <Text style={styles.warningText} testID="template-editor-selection-warning">
+            {validation.missingSelectionWarning}
+          </Text>
         ) : null}
       </View>
 
@@ -111,6 +116,7 @@ export function TemplateEditor({
           onPress={() => {
             setDraft((currentDraft) => ({ ...currentDraft, isFavorite: !currentDraft.isFavorite }));
           }}
+          testID="template-editor-favorite-toggle"
           style={({ pressed }) => [
             styles.toggleButton,
             draft.isFavorite ? styles.favoriteButtonActive : null,
@@ -129,6 +135,7 @@ export function TemplateEditor({
               isEnabledInPopup: !currentDraft.isEnabledInPopup,
             }));
           }}
+          testID="template-editor-popup-toggle"
           style={({ pressed }) => [
             styles.toggleButton,
             draft.isEnabledInPopup ? styles.popupButtonActive : null,
@@ -148,6 +155,7 @@ export function TemplateEditor({
           accessibilityRole="button"
           disabled={isSaving}
           onPress={onCancel}
+          testID="template-editor-cancel-button"
           style={({ pressed }) => [
             styles.secondaryButton,
             isSaving ? styles.buttonDisabled : null,
@@ -166,6 +174,7 @@ export function TemplateEditor({
               onSave(draft);
             }
           }}
+          testID="template-editor-save-button"
           style={({ pressed }) => [
             styles.primaryButton,
             isSaving ? styles.buttonDisabled : null,

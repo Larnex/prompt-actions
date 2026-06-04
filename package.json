@@ -6,8 +6,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "android": "expo run:android",
-    "e2e:maestro": "bash e2e/maestro/run-process-text-smoke.sh",
-    "e2e:maestro:template-editor": "bash e2e/maestro/run-template-editor-smoke.sh",
+    "e2e": "maestro test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"

@@ -1,0 +1,45 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- runFlow: _shared/create-edited-popup-template.yaml
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Template Edited"
+- hideKeyboard
+- assertVisible: "E2E Template Edited"
+- scrollUntilVisible:
+    element:
+      id: "template-management-duplicate-button"
+    direction: DOWN
+- tapOn:
+    id: "template-management-duplicate-button"
+- waitForAnimationToEnd
+- assertVisible: "E2E Template Edited Copy"
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Template Edited Copy"
+- hideKeyboard
+- assertVisible: "E2E Template Edited Copy"
+- tapOn:
+    id: "template-management-delete-button"
+- assertVisible:
+    id: "template-management-delete-confirmation"
+- tapOn:
+    id: "template-management-cancel-delete-button"
+- assertVisible: "E2E Template Edited Copy"
+- tapOn:
+    id: "template-management-delete-button"
+- tapOn:
+    id: "template-management-confirm-delete-button"
+- waitForAnimationToEnd
+- assertVisible: "No managed templates found"

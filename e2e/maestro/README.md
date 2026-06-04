@@ -1,6 +1,21 @@
 # Maestro E2E Smoke Tests
 
-These smoke tests validate the native Android popup by launching `ProcessTextPopupActivity` with a direct `ACTION_PROCESS_TEXT` intent and asserting the popup UI with Maestro. A separate template-editor smoke covers the React Native management UI and then verifies a created popup-enabled template is visible to the native popup.
+These smoke tests are plain Maestro flows under `e2e/maestro/`. React Native scenario flows are split by behavior and use shared subflows from `e2e/maestro/_shared/` for repeatable setup/actions. Native popup flows only assert the UI after `ProcessTextPopupActivity` has been opened with an Android `ACTION_PROCESS_TEXT` intent.
+
+## Structure
+
+Top-level scenario flows:
+
+- `template-editor-create-edit.yaml` resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it.
+- `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
+- `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
+- `process-text-happy.yaml`, `process-text-empty.yaml`, and `process-text-long.yaml` assert native popup states after local adb process-text launch.
+
+Shared subflows:
+
+- `_shared/open-template-management.yaml` clears app state, opens the Expo dev client with Maestro `openLink`, dismisses any Expo development UI, and waits for the template-management root.
+- `_shared/dismiss-expo-dev-client-ui.yaml` defensively handles Expo dev-client launcher/menu/onboarding screens if they appear despite the automation deep link.
+- `_shared/create-edited-popup-template.yaml` creates the deterministic popup-enabled template used by duplicate/delete setup.
 
 ## What they cover
 
@@ -11,11 +26,14 @@ These smoke tests validate the native Android popup by launching `ProcessTextPop
 - Blank/whitespace process text shows the no-selected-text state.
 - Very long process text keeps the popup usable enough to select a template and reach handoff actions after prompt generation.
 - Template editor create/edit validation in the React Native full app.
+- Template duplicate/delete flows in the React Native full app.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 
 ## What they do not cover
 
 These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item in `docs/MANUAL_TEST_RESULTS.md`.
+
+Maestro `openLink` opens Android links with `ACTION_VIEW`; it cannot express this app's custom `ACTION_PROCESS_TEXT` intent extras. For native popup flows, launch the popup with `adb shell am start ...` first, then run the relevant Maestro assertion flow.
 
 The long selected-text smoke test does not assert the exact inner `ScrollView` offset because Maestro cannot reliably target the native preview box without test IDs. It instead validates the strongest practical layout signal: a very long `ACTION_PROCESS_TEXT` payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable without triggering third-party handoff.
 
@@ -25,28 +43,70 @@ Install the Android development build on an emulator or physical device first:
 
 npm run android
 
-Unlock the target device and keep it awake, then run the native popup smoke tests:
+Run any scenario by passing the flow path after the single npm E2E script:
 
-npm run e2e:maestro
+npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
-Run the template editor smoke test with Metro/dev-server available for the React Native full app. The runner opens the Expo development build through the dev-client deep link instead of using the development-build server picker, then verifies native-popup sync in the same run. It defaults to `http://127.0.0.1:8081` and runs `adb reverse tcp:8081 tcp:8081` for emulator/device access:
+npm run e2e -- e2e/maestro/template-editor-duplicate-delete.yaml
 
-npm run e2e:maestro:template-editor
+To pass Maestro CLI options, include them after `--` according to the Maestro CLI docs. For example:
 
-To target a specific adb device:
+npm run e2e -- --debug-output .maestro-debug e2e/maestro/template-editor-create-edit.yaml
 
-npm run e2e:maestro -- emulator-5554
+## React Native template-editor flow setup
 
-npm run e2e:maestro:template-editor -- emulator-5554
+Start Metro first, then make the Android target able to reach it on `127.0.0.1:8081`:
 
-or set `ANDROID_SERIAL`:
+npm run start
 
-ANDROID_SERIAL=emulator-5554 npm run e2e:maestro
+adb reverse tcp:8081 tcp:8081
 
-ANDROID_SERIAL=emulator-5554 npm run e2e:maestro:template-editor
+Then run a React Native scenario flow:
 
-If your target cannot use `adb reverse`, pass the Expo dev-server base URL shown by the development build menu:
+npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
-EXPO_DEV_SERVER_URL=http://192.168.1.15:8081 npm run e2e:maestro:template-editor -- emulator-5554
+The startup subflow uses this deterministic local dev-client URL:
 
-If Maestro only sees System UI or lock-screen elements, unlock the device manually and run the command again. The runners attempt to wake/dismiss keyguard, but secure physical-device locks may still require manual unlock.
+exp+prompt-actions://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081%3FdisableOnboarding%3D1
+
+Expo dev-client onboarding is disabled only by the E2E deep link and defensive Maestro dismissal subflow. The normal Android development build keeps Expo dev-client defaults.
+
+If a physical device cannot use `adb reverse`, update `_shared/open-template-management.yaml` for that run, or use an emulator.
+
+## Native process-text popup flow setup
+
+Launch the popup with the Android process-text intent, then run the matching Maestro assertion flow. For fallback native popup scenarios (`process-text-happy`, `process-text-empty`, and `process-text-long`), clear app state first so shared SQLite data from React Native scenarios does not replace the fallback template list.
+
+Happy path:
+
+adb shell pm clear com.promptactions.app
+
+adb shell am force-stop com.promptactions.app
+
+adb shell am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions smoke test selected text.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity
+
+npm run e2e -- e2e/maestro/process-text-happy.yaml
+
+Empty selected text:
+
+adb shell pm clear com.promptactions.app
+
+adb shell am force-stop com.promptactions.app
+
+adb shell am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT '   ' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity
+
+npm run e2e -- e2e/maestro/process-text-empty.yaml
+
+Template-editor popup sync:
+
+npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
+
+adb shell am force-stop com.promptactions.app
+
+adb shell am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions template editor E2E selected text.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity
+
+npm run e2e -- e2e/maestro/template-editor-popup-sync.yaml
+
+For multiple connected devices, set `ANDROID_SERIAL` for adb and pass the selected Maestro device as documented by Maestro, or run against one connected device at a time.
+
+If Maestro only sees System UI or lock-screen elements, unlock the device manually and run the command again.

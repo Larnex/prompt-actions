@@ -15,7 +15,7 @@ Current tooling:
 - Validation scripts: `npm run typecheck`, `npm run lint`, and `npm run test`.
 - Android run script: `npm run android`, mapped to `expo run:android`.
 - Unit test runner: Vitest for pure TypeScript logic tests.
-- E2E smoke runner: Maestro flows under `e2e/maestro/` for direct native popup `ACTION_PROCESS_TEXT` intent launch and UI assertions.
+- E2E smoke tests: Maestro flows under `e2e/maestro/` run through the single `npm run e2e -- <flow>` script; React Native template-management scenarios are split by behavior with shared subflows under `e2e/maestro/_shared/`, use `testID` selectors, Maestro `clearState`, YAML-owned dev-client `openLink` startup, and a defensive Expo dev-client UI dismissal subflow, while native popup assertion flows require a preceding local `adb shell am start` with `ACTION_PROCESS_TEXT` extras.
 
 Expo Go is not a valid runtime for the core Android integration because selected-text handling and the native contextual popup require Android manifest/activity behavior.
 
@@ -397,7 +397,7 @@ For TypeScript or React Native changes:
 For native Android changes:
 
 - Run the smallest relevant Android build check, for example Gradle assemble, when feasible.
-- Run `npm run e2e:maestro` when validating the native popup through direct `ACTION_PROCESS_TEXT` smoke coverage on an installed development build.
+- Run `npm run e2e -- <flow>` for Maestro coverage on an installed development build; native popup flows require launching the local `ACTION_PROCESS_TEXT` adb intent before the assertion flow.
 - Do not use Expo Go as validation.
 - Do not claim emulator/device validation unless actually performed.
 

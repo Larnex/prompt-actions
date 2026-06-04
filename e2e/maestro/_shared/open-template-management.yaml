@@ -1,0 +1,12 @@
+appId: com.promptactions.app
+---
+- clearState
+- openLink: "exp+prompt-actions://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081%3FdisableOnboarding%3D1"
+- waitForAnimationToEnd
+- runFlow: dismiss-expo-dev-client-ui.yaml
+- extendedWaitUntil:
+    visible:
+      id: "template-management-root"
+    timeout: 60000
+- assertVisible:
+    id: "template-management-root"

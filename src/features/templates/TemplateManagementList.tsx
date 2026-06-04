@@ -54,7 +54,7 @@ export function TemplateManagementList({
   const favoriteCount = templates.filter((template) => template.isFavorite).length;
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="template-management-root">
       <View style={styles.header}>
         <Text style={styles.heading}>Template management</Text>
         <Text style={styles.helperText}>
@@ -67,6 +67,7 @@ export function TemplateManagementList({
           accessibilityRole="button"
           disabled={updatingTemplateId !== null}
           onPress={onCreateTemplate}
+          testID="template-management-create-button"
           style={({ pressed }) => [
             styles.createButton,
             updatingTemplateId !== null ? styles.actionButtonDisabled : null,
@@ -80,6 +81,7 @@ export function TemplateManagementList({
       <TextInput
         accessibilityLabel="Search managed templates"
         autoCapitalize="none"
+        testID="template-management-search-input"
         autoCorrect={false}
         onChangeText={setSearchQuery}
         placeholder="Search managed templates"
@@ -110,7 +112,7 @@ export function TemplateManagementList({
               const isPendingDelete = pendingDeleteTemplateId === template.id;
 
               return (
-                <View key={template.id} style={styles.templateCard}>
+                <View key={template.id} style={styles.templateCard} testID="template-management-card">
                   <View style={styles.templateHeader}>
                     <View style={styles.templateTitleColumn}>
                       <Text style={styles.templateTitle}>{template.title}</Text>
@@ -150,6 +152,7 @@ export function TemplateManagementList({
                       accessibilityLabel={`Edit ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
+                      testID="template-management-edit-button"
                       onPress={() => {
                         onEditTemplate(template);
                       }}
@@ -165,6 +168,7 @@ export function TemplateManagementList({
                       accessibilityLabel={`Duplicate ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
+                      testID="template-management-duplicate-button"
                       onPress={() => {
                         onDuplicateTemplate(template);
                       }}
@@ -180,6 +184,7 @@ export function TemplateManagementList({
                       accessibilityLabel={`${template.isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
+                      testID="template-management-favorite-button"
                       onPress={() => {
                         onToggleFavorite(template);
                       }}
@@ -200,6 +205,7 @@ export function TemplateManagementList({
                       } ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
+                      testID="template-management-popup-toggle-button"
                       onPress={() => {
                         onTogglePopupEnabled(template);
                       }}
@@ -218,6 +224,7 @@ export function TemplateManagementList({
                       accessibilityLabel={`Delete ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
+                      testID="template-management-delete-button"
                       onPress={() => {
                         onRequestDeleteTemplate(template);
                       }}
@@ -233,7 +240,7 @@ export function TemplateManagementList({
                   </View>
 
                   {isPendingDelete ? (
-                    <View style={styles.deleteConfirmationBox}>
+                    <View style={styles.deleteConfirmationBox} testID="template-management-delete-confirmation">
                       <Text style={styles.deleteConfirmationTitle}>Delete this template?</Text>
                       <Text style={styles.deleteConfirmationText}>
                         This removes only the local template row. Selected text, prompts, and history are not deleted.
@@ -244,6 +251,7 @@ export function TemplateManagementList({
                           accessibilityRole="button"
                           disabled={isUpdating}
                           onPress={onCancelDeleteTemplate}
+                          testID="template-management-cancel-delete-button"
                           style={({ pressed }) => [
                             styles.actionButton,
                             isUpdating ? styles.actionButtonDisabled : null,
@@ -256,6 +264,7 @@ export function TemplateManagementList({
                           accessibilityLabel={`Confirm delete ${template.title}`}
                           accessibilityRole="button"
                           disabled={isUpdating}
+                          testID="template-management-confirm-delete-button"
                           onPress={() => {
                             onConfirmDeleteTemplate(template);
                           }}

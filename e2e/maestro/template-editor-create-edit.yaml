@@ -1,0 +1,83 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- tapOn:
+    id: "template-management-create-button"
+- assertVisible:
+    id: "template-editor-root"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-save-button"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-save-button"
+- assertVisible: "Template body is required."
+- scrollUntilVisible:
+    element: "Template title is required."
+    direction: UP
+- assertVisible: "Template title is required."
+- tapOn:
+    id: "template-editor-title-input"
+- inputText: "E2E Template"
+- tapOn:
+    id: "template-editor-category-study"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-body-input"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-body-input"
+- inputText: "Body without selection"
+- hideKeyboard
+- assertVisible:
+    id: "template-editor-selection-warning"
+- tapOn:
+    id: "template-editor-favorite-toggle"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-save-button"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-save-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Template"
+- hideKeyboard
+- assertVisible: "E2E Template"
+- tapOn:
+    id: "template-management-edit-button"
+- assertVisible:
+    id: "template-editor-root"
+- tapOn:
+    id: "template-editor-title-input"
+- eraseText
+- inputText: "E2E Template Edited"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "template-editor-category-writing"
+    direction: UP
+- tapOn:
+    id: "template-editor-category-writing"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-body-input"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-body-input"
+- eraseText
+- inputText: "Explain selected text clearly: {{selection}}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "template-editor-save-button"
+    direction: DOWN
+- tapOn:
+    id: "template-editor-save-button"
+- assertVisible: "E2E Template Edited"
