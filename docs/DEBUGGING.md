@@ -47,7 +47,10 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping each template shows a bounded generated-prompt preview that includes the selected text.
 - After generating a prompt, confirm the AI-focused handoff picker shows Send to ChatGPT, Send to Claude, Send to Gemini, Copy prompt, and More apps.
-- Tap each AI target placeholder and confirm it shows local `AI target handoff coming soon` feedback without opening another app, copying automatically, or auto-submitting anything.
+- Tap Send to ChatGPT and confirm ChatGPT handoff uses user-mediated Android app handoff only; the app must not auto-submit anything.
+- If ChatGPT is installed, confirm the generated prompt is available in ChatGPT or copied before ChatGPT opens so the user can paste manually.
+- If ChatGPT is not installed, confirm local feedback says ChatGPT is not installed and Copy prompt / More apps remain available.
+- Tap Send to Claude and Send to Gemini and confirm they still show local `AI target handoff coming soon` feedback without opening another app, copying automatically, or auto-submitting anything.
 - After generating a prompt, tap Copy prompt and confirm the copied text can be pasted into a local text field/app.
 - After generating a prompt, tap More apps and confirm Android opens a user-mediated share chooser with the full generated prompt as plain text.
 - Confirm app icon launch still opens the React Native app.
@@ -62,6 +65,14 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 019:
+
+- Result: ChatGPT installed path was reported as verified; the generated/selected prompt content was available in ChatGPT for manual user submission.
+- Result: ChatGPT uninstalled path was reported as verified; local feedback appeared saying ChatGPT is not installed.
+- Privacy/user-control note: ChatGPT handoff remains user-mediated and must not auto-submit.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed during implementation and validation.
+- Gaps: device/emulator model, Android version, source app, exact template used, full prompt completeness, multiline preservation, app icon launch, Back dismissal, and outside-tap dismissal were not separately re-recorded for Task 019.
 
 Manual validation reported after Task 018:
 

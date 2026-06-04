@@ -184,7 +184,7 @@ class ProcessTextPopupActivity : Activity() {
         isAllCaps = false
         visibility = View.GONE
         setOnClickListener {
-          showAiTargetPlaceholder(currentGeneratedPrompt)
+          handOffToChatGpt(currentGeneratedPrompt)
         }
       }
 
@@ -368,6 +368,66 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
+  private fun handOffToChatGpt(generatedPrompt: String?) {
+    if (generatedPrompt.isNullOrBlank()) {
+      Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
+      return
+    }
+
+    copyPromptForHandoff(generatedPrompt)
+
+    if (shareToChatGpt(generatedPrompt)) {
+      Toast.makeText(this, R.string.process_text_chatgpt_copied_direct_feedback, Toast.LENGTH_LONG).show()
+      return
+    }
+
+    if (openChatGpt()) {
+      Toast.makeText(this, R.string.process_text_chatgpt_copied_opened_feedback, Toast.LENGTH_LONG).show()
+    } else {
+      Toast.makeText(this, R.string.process_text_chatgpt_unavailable_feedback, Toast.LENGTH_LONG).show()
+    }
+  }
+
+  private fun shareToChatGpt(generatedPrompt: String): Boolean {
+    val chatGptShareIntent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_TEXT, generatedPrompt)
+      setPackage(CHATGPT_PACKAGE_NAME)
+    }
+
+    if (chatGptShareIntent.resolveActivity(packageManager) == null) {
+      return false
+    }
+
+    return try {
+      startActivity(chatGptShareIntent)
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    } catch (_: SecurityException) {
+      false
+    }
+  }
+
+  private fun copyPromptForHandoff(generatedPrompt: String) {
+    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
+    clipboardManager.setPrimaryClip(clipData)
+  }
+
+  private fun openChatGpt(): Boolean {
+    val launchIntent = packageManager.getLaunchIntentForPackage(CHATGPT_PACKAGE_NAME) ?: return false
+
+    return try {
+      startActivity(launchIntent)
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    } catch (_: SecurityException) {
+      false
+    }
+  }
+
   private fun showAiTargetPlaceholder(generatedPrompt: String?) {
     if (generatedPrompt.isNullOrBlank()) {
       Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
@@ -386,6 +446,7 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   companion object {
+    private const val CHATGPT_PACKAGE_NAME = "com.openai.chatgpt"
     private const val SELECTION_PLACEHOLDER = "{{selection}}"
   }
 

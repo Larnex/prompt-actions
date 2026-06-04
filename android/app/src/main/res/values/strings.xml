@@ -18,5 +18,8 @@
   <string name="process_text_share_prompt_unavailable_feedback">No apps available to share</string>
   <string name="process_text_ai_target_empty_feedback">Generate a prompt first</string>
   <string name="process_text_ai_target_coming_soon_feedback">AI target handoff coming soon</string>
+  <string name="process_text_chatgpt_copied_direct_feedback">Prompt copied. Continue in ChatGPT.</string>
+  <string name="process_text_chatgpt_copied_opened_feedback">Prompt copied. Paste it in ChatGPT.</string>
+  <string name="process_text_chatgpt_unavailable_feedback">Prompt copied. ChatGPT is not installed. Use More apps to share.</string>
   <string name="process_text_clipboard_label">Generated prompt</string>
 </resources>
