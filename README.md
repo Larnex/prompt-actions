@@ -4,7 +4,7 @@ Android-first React Native app for turning selected text into reusable prompt ac
 
 ## Current foundation
 
-This repository is initialized as an Expo TypeScript app for Android development builds. Android `ACTION_PROCESS_TEXT` now routes to a minimal native dialog-style `ProcessTextPopupActivity` placeholder. `MainActivity` remains the React Native full-app launcher and still contains earlier spike UI for local default templates, grouped picker UI, search, in-memory favorites, editable inline prompt preview, and copy/share handoff actions.
+This repository is initialized as an Expo TypeScript app for Android development builds. Android `ACTION_PROCESS_TEXT` now routes to a minimal native dialog-style `ProcessTextPopupActivity` that handles empty selected text and shows a bounded selected-text preview. `MainActivity` remains the React Native full-app launcher and still contains earlier spike UI for local default templates, grouped picker UI, search, in-memory favorites, editable inline prompt preview, and copy/share handoff actions.
 
 ## Local-first privacy stance
 
@@ -50,7 +50,7 @@ Native selected-text implementation details are documented in `docs/TECHNICAL_DE
 
 ## Known limitations
 
-- Android selected-text contextual menu integration currently routes to a minimal validated native dialog-style popup placeholder.
+- Android selected-text contextual menu integration currently routes to a minimal validated native dialog-style popup with empty-state handling and bounded selected-text preview.
 - Local default template data, pure `{{selection}}` interpolation, grouped template picker, search, and in-memory favorites UI are implemented.
 - Generated prompts can be previewed and edited inline in memory, then copied or shared by explicit user action; ChatGPT handoff, local storage, persistent favorites, and history are not implemented yet.
 - Further Android native validation requires an emulator or physical Android device; Expo Go is not sufficient.

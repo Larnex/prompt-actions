@@ -44,18 +44,28 @@ Validate the current selected-text route on an Android emulator or physical devi
 
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
-- Tap Prompt Actions and confirm the native dialog-style popup placeholder opens.
+- Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
 - Confirm app icon launch still opens the React Native app.
 - Press Back and confirm the popup dismisses safely.
 - If supported, tap outside the popup and confirm it dismisses safely.
 - Repeat with the app closed for cold start.
 - Repeat with the app already running if feasible.
-- Confirm no selected text is displayed in the popup yet.
+- Confirm normal selected text shows only a concise bounded preview.
+- Confirm long selected text remains bounded and the popup stays dismissible.
 - Confirm no network submission, telemetry, or direct ChatGPT automation occurs.
 
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 013:
+
+- Emulator/device: Pixel 8 emulator.
+- Source app shown in screenshots: Chrome on `en.wikipedia.org`.
+- Result: normal selected text showed `Selected text received` with a concise bounded preview.
+- Result: empty/missing selected text showed `No selected text was received.` without crashing.
+- Result: long selected text stayed bounded/truncated in the popup preview.
+- Whitespace-only direct intent behavior was not separately recorded.
 
 Manual validation reported after Task 012:
 

@@ -1,9 +1,12 @@
 package com.promptactions.app
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -14,6 +17,10 @@ class ProcessTextPopupActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
+
+    val processTextState = intent.getProcessTextState()
+    val selectedText = processTextState.selectedText
+    val hasSelectedText = !selectedText.isNullOrBlank()
 
     val density = resources.displayMetrics.density
     val horizontalPadding = (24 * density).toInt()
@@ -44,7 +51,11 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     val message = TextView(this).apply {
-      text = "Native popup shell"
+      text = if (hasSelectedText) {
+        getString(R.string.process_text_received_message)
+      } else {
+        getString(R.string.process_text_empty_message)
+      }
       textSize = 16f
       gravity = Gravity.CENTER
       setPadding(0, (12 * density).toInt(), 0, 0)
@@ -65,6 +76,33 @@ class ProcessTextPopupActivity : Activity() {
       )
     )
 
+    if (hasSelectedText) {
+      val preview = TextView(this).apply {
+        text = selectedText.toBoundedPreview()
+        textSize = 14f
+        typeface = Typeface.MONOSPACE
+        gravity = Gravity.START
+        maxLines = 6
+        ellipsize = TextUtils.TruncateAt.END
+        setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+        background = GradientDrawable().apply {
+          shape = GradientDrawable.RECTANGLE
+          setColor(Color.rgb(246, 248, 250))
+          cornerRadius = 12 * density
+        }
+      }
+
+      container.addView(
+        preview,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (16 * density).toInt()
+        }
+      )
+    }
+
     setContentView(container)
     configureDialogWindow(density)
   }
@@ -72,6 +110,27 @@ class ProcessTextPopupActivity : Activity() {
   @Deprecated("Deprecated in Android API; retained because app disables OnBackInvokedCallback.")
   override fun onBackPressed() {
     finish()
+  }
+
+  private data class ProcessTextState(
+    val selectedText: String?,
+    val isReadOnly: Boolean
+  )
+
+  private fun Intent?.getProcessTextState(): ProcessTextState {
+    return ProcessTextState(
+      selectedText = this?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString(),
+      isReadOnly = this?.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false) ?: false
+    )
+  }
+
+  private fun String.toBoundedPreview(): String {
+    val maxPreviewLength = 280
+    return if (length <= maxPreviewLength) {
+      this
+    } else {
+      take(maxPreviewLength).trimEnd() + "…"
+    }
   }
 
   private fun configureDialogWindow(density: Float) {

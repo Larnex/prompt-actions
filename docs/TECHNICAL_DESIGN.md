@@ -112,7 +112,7 @@ Current behavior:
 
 - `AndroidManifest.xml` registers the `ACTION_PROCESS_TEXT` / `text/plain` intent filter on `.ProcessTextPopupActivity`.
 - `.MainActivity` remains the launcher and Expo dev-client/deep-link React Native host.
-- `ProcessTextPopupActivity.kt` exists as a minimal native dialog-style Activity shell with placeholder UI and is now the process-text target.
+- `ProcessTextPopupActivity.kt` exists as a minimal native dialog-style Activity shell and is now the process-text target. It safely reads process-text selection, shows a concise empty state for missing/blank text, and bounds selected-text preview for long input.
 - `MainActivity.kt`, `ProcessTextHandoffModule.kt`, and `ProcessTextHandoffPackage.kt` still contain the original React Native handoff spike code for reference/fallback development, but process-text intents no longer route there from the manifest.
 
 The `MainActivity` process-text path remains useful as historical spike code, but the manifest now points selected-text entry at the native popup shell.
@@ -169,14 +169,14 @@ Normal launcher behavior:
 Empty or missing selected text:
 
 - Missing, empty, or whitespace-only `Intent.EXTRA_PROCESS_TEXT` must not crash the popup.
-- The popup should show a safe empty state or disabled template actions.
-- Copy/share/handoff actions should be disabled or guarded for empty generated prompt content.
+- The current popup shows a concise empty state for missing or blank selected text.
+- Copy/share/handoff actions should be disabled or guarded for empty generated prompt content once those actions exist.
 
 Long selected text:
 
 - Long selected text must not break layout.
-- The popup should avoid displaying huge selected text in full by default unless necessary.
-- Generated prompt preview, if shown, should be scrollable or otherwise bounded.
+- The current popup shows only a bounded native preview of selected text.
+- Generated prompt preview, if shown in a future task, should be scrollable or otherwise bounded.
 
 ## Template Rendering
 
@@ -467,7 +467,7 @@ The original MainActivity selected-text spike was manually validated on Android 
 - Cold start worked with Metro running.
 - Already-running updates worked.
 
-This validates the old selected-text bridge spike only. Task 012 popup shape and dismiss behavior were later manually reported as verified, but emulator/device and source-app details were not recorded in this document.
+This validates the old selected-text bridge spike only. Task 012 popup shape and dismiss behavior were later manually reported as verified, but emulator/device and source-app details were not recorded in this document. Task 013 selected-text received, empty-state, and long-preview behavior was manually reported as verified on a Pixel 8 emulator.
 
 ## Implementation Sequence Recommendation
 
@@ -485,7 +485,7 @@ This validates the old selected-text bridge spike only. Task 012 popup shape and
 ## Known Gaps
 
 - A minimal dialog-style native popup Activity shell exists and is routed from `ACTION_PROCESS_TEXT`; manual verification was reported for popup shape and dismiss behavior, but device/source-app details are not recorded.
-- No native selected-text display or empty/long text UI exists yet.
+- Native selected-text empty-state handling and bounded preview exist; Task 013 manual validation was reported on a Pixel 8 emulator, but whitespace-only direct intent behavior is not separately recorded.
 - No native template rendering exists yet.
 - No native copy/share/handoff implementation exists yet.
 - No AI-focused handoff picker exists yet.
