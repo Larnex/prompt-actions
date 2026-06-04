@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed
+Accepted and implemented.
+
+Selected-text `ACTION_PROCESS_TEXT` routing now targets the dedicated native Kotlin popup Activity.
 
 ## Context
 

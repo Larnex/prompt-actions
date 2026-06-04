@@ -1,437 +1,450 @@
-# Implementation Plan: Android Native Contextual Prompt Popup
+# Implementation Plan: Post-MVP Native Popup Polish
 
 ## 1. Objective
 
-Build an Android-first app that turns selected text from other Android apps into reusable AI-ready prompts through a fast native Kotlin contextual popup.
+Move Prompt Actions from completed MVP functionality into a focused polish/refactor stage.
 
-Target product flow:
+Primary product target:
 
 ```text
 Selected text
-→ Android ACTION_PROCESS_TEXT menu action
-→ native Kotlin dialog-style popup
-→ template picker
-→ generated prompt
-→ AI-focused handoff picker / copy / share fallback
+→ Android context menu: Prompt Actions
+→ native Kotlin popup
+→ compact template picker
+→ generated prompt / AI target picker
+→ Copy Prompt / Share / AI handoff
 ```
 
-React Native remains the full app surface for template management, history, settings, onboarding, and portfolio polish.
+The next stage should make the native popup feel like a polished contextual Android utility while keeping the app local-first, Android-first, and safe.
 
-## 2. Current Status
+Reference UX:
 
-The repository is no longer empty. The completed foundation includes:
+- `docs/NATIVE_POPUP_UX_SPEC.md`
+- `docs/assets/native-popup-template-picker-design.png`
 
-- Expo development-build Android app.
-- TypeScript React Native app shell.
-- Native Android project under `android/`.
-- `ACTION_PROCESS_TEXT` spike through `MainActivity`.
-- Native-to-React-Native handoff module.
-- Local TypeScript default templates.
-- `{{selection}}` interpolation.
-- Vitest unit tests for template logic.
-- Grouped template picker.
-- Template search.
-- In-memory favorites.
-- Editable prompt preview.
-- React Native copy/share actions.
-- Native popup ADR: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`.
+The React Native full app remains the management surface for templates, settings, history, and release/demo documentation.
 
-The old selected-text flow opened the React Native shell. The product pivot requires the selected-text flow to open a native Kotlin dialog-style popup instead.
+## 2. Assumptions
 
-## 3. Completed Milestones To Preserve
+These assumptions are based on repository files, `docs/PRD.md`, `docs/TECHNICAL_DESIGN.md`, existing task cards, and current project structure.
 
-### Completed Milestone 0: Project Foundation
+- The project is an Expo development-build React Native app with native Android files checked in.
+- Expo Go is not a valid runtime for the selected-text/native-popup flow.
+- Native Android selected-text entry is routed through `ACTION_PROCESS_TEXT`.
+- The dedicated native popup Activity is `android/app/src/main/java/com/promptactions/app/ProcessTextPopupActivity.kt`.
+- Shared local storage uses SQLite through `expo-sqlite` on React Native and direct Android SQLite reads from Kotlin.
+- Existing tasks currently run through `tasks/042-m10-add-native-android-config-plugin-reproducibility.md`; new task cards should start at `tasks/043-*`.
+- Current docs indicate the MVP flow exists, but every new polish task must still validate its own touched behavior.
+- ADR statuses for completed/superseded decisions must stay accurate before implementation tasks proceed.
+- The new visual popup design is the target for polish, not a requirement to exactly match every pixel in the first implementation task.
 
-Status: completed.
+## 3. Non-goals
 
-Preserve:
+Do not include these unless a future task explicitly changes scope:
 
-- npm package manager and `package-lock.json`.
-- Expo development-build setup.
-- Android-only `app.json` platform scope.
-- TypeScript strict setup.
-- ESLint setup.
-- Vitest setup.
-- Scripts:
-  - `npm run start`
-  - `npm run android`
-  - `npm run typecheck`
-  - `npm run lint`
-  - `npm run test`
+- iOS support.
+- Backend services.
+- User accounts.
+- Cloud sync.
+- OpenAI/API execution.
+- Analytics, telemetry, or crash reporting additions.
+- Accessibility automation.
+- Auto-submit into ChatGPT, Claude, Gemini, or any AI app.
+- Undocumented AI-app deep links as a core requirement.
+- Dynamic Android OS-level menu entries for every template.
+- Replacing the native popup with a React Native selected-text screen.
+- Large visual redesign of the full React Native app before the native popup polish path is stable.
 
-### Completed Milestone 1: Android Process Text Spike
+## 4. Technical risks
 
-Status: completed as a spike.
+### Native popup complexity
 
-Preserve:
+`ProcessTextPopupActivity.kt` can become too large if UI construction, selected-text parsing, template loading, template rendering, AI-target detection, and handoff actions all live in one Activity.
 
-- Knowledge that Android `ACTION_PROCESS_TEXT` works for this app.
-- Manifest/process-text implementation details as reference.
-- Native parsing of `Intent.EXTRA_PROCESS_TEXT` and `Intent.EXTRA_PROCESS_TEXT_READONLY`.
-- Manual validation record for the original spike.
+Mitigation:
 
-Refactor later:
+- Start polish with a refactor/audit task before visual changes.
+- Extract small Kotlin helpers only when they reduce risk and keep native changes isolated.
 
-- Move selected-text entry away from full React Native `MainActivity` and toward a dedicated Kotlin popup Activity.
+### Android process-text variability
 
-### Completed Milestone 2: Static Templates and Template Engine
+Not every Android app exposes `ACTION_PROCESS_TEXT` actions, and behavior varies by source app and Android version.
 
-Status: completed in TypeScript.
+Mitigation:
 
-Preserve:
+- Keep manual testing source-app-specific.
+- Document apps where Prompt Actions does and does not appear.
+- Do not treat missing process-text exposure in one app as app failure if Android/source app does not expose it.
 
-- Template model.
-- Default templates.
-- PRD categories.
-- `{{selection}}` interpolation behavior.
-- Unit tests.
+### AI handoff reliability
 
-Refactor later:
+AI apps may not accept prefilled text consistently through documented Android intents.
 
-- Add equivalent Kotlin rendering for the native popup.
-- Decide shared template storage so Kotlin and React Native use the same enabled templates.
+Mitigation:
 
-### Completed Milestone 3: React Native Template Picker and Prompt Preview
+- Treat direct AI handoff as an optimization.
+- Always keep Copy Prompt and Share available.
+- Never auto-submit.
 
-Status: completed as old full-app flow.
+### Shared storage mismatch
 
-Preserve:
+Docs mention older storage options, while current technical design and ADR use SQLite.
 
-- Grouping logic.
-- Search logic.
-- In-memory favorites as UI prototype.
-- Editable preview behavior.
-- Copy/share behavior as useful reference.
+Conflict resolution:
 
-Refactor later:
+- Use SQLite as the current implementation direction because `docs/TECHNICAL_DESIGN.md`, `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md`, and repository dependencies already reflect it.
 
-- React Native should become management/full-app UI, not the primary selected-text popup.
+### Native reproducibility under Expo prebuild
 
-## 4. Superseded Work
+Native Android files can be overwritten by regeneration unless reproducibility is documented and maintained.
 
-### Superseded: Old Copy/Share/Manual ChatGPT Handoff Task
+Mitigation:
 
-Old task:
+- Preserve config-plugin/reproducibility work from tasks 041/042.
+- Validate native changes against Gradle and, when relevant, prebuild/reproducibility docs.
 
-- `tasks/009-add-copy-and-share-prompt-handoff-actions.md`
+### Visual polish can accidentally change product behavior
 
-Status:
+Design implementation may break existing privacy, storage, or handoff guarantees.
 
-- The React Native copy/share implementation is still useful and should be preserved as completed app-shell work.
-- The old milestone direction is superseded as the selected-text MVP handoff model.
+Mitigation:
 
-Reason:
+- Keep visual tasks scoped.
+- Run native build checks after Kotlin changes.
+- Re-run selected-text manual checks for each behavior-changing popup task.
 
-- `docs/CHANGE_REQUEST_001_NATIVE_CONTEXTUAL_POPUP.md` changes the target UX from React Native full-app handoff to native contextual popup handoff.
-- Copy/share must now be implemented inside the Kotlin popup for the selected-text flow.
-- Manual ChatGPT/open-app behavior must become part of a native AI-focused handoff picker with fallback layers.
+## 5. Milestones
 
-Do not remove the React Native implementation just to satisfy the pivot. Refactor only when a task explicitly calls for it.
-
-## 5. Updated Architecture Direction
-
-### Native Kotlin Contextual Popup
-
-Primary selected-text flow.
-
-Responsibilities:
-
-- Receive `ACTION_PROCESS_TEXT`.
-- Parse selected text.
-- Open a dialog-style Activity.
-- Show enabled templates.
-- Generate prompt with `{{selection}}`.
-- Copy prompt.
-- Share prompt.
-- Show AI-focused target picker.
-- Attempt safe AI handoff with fallbacks.
-
-### React Native Full App
-
-Management and configuration layer.
-
-Responsibilities:
-
-- Template CRUD.
-- Favorite templates.
-- Enable/disable templates in popup.
-- Reorder templates.
-- History UI.
-- Settings.
-- AI handoff target settings.
-
-### Shared Local Storage
-
-Future bridge between both layers.
-
-Responsibilities:
-
-- Store templates.
-- Store popup-enabled state.
-- Store template order/favorites.
-- Store AI target settings.
-- Store history if enabled.
-
-Storage choice must be documented before implementation.
-
-## 6. New Milestones From Current Step Onward
-
-### Milestone 4: Native Contextual Popup Spike
+### Milestone 11: Setup, audit, and native-popup refactor safety
 
 Goal:
 
-Replace the selected-text full-app launch experience with a lightweight Kotlin dialog-style popup through small, independently validated native tasks.
+Prepare the codebase for native popup polish without changing user-visible behavior first.
 
 Acceptance criteria:
 
-- A Kotlin dialog-style Activity exists for process-text popup behavior.
-- The process-text menu still shows one `Prompt Actions` entry.
-- Tapping `Prompt Actions` opens the native popup, not the React Native debug shell.
-- Popup receives selected text from `Intent.EXTRA_PROCESS_TEXT`.
-- Popup handles empty/missing selected text safely.
-- Popup handles long selected text without breaking layout.
-- Popup shows at least three hardcoded templates.
-- Tapping a template generates a prompt using `{{selection}}`.
-- Normal launcher startup still opens the React Native app.
-- No backend, telemetry, OpenAI API, cloud sync, or auto-submit behavior is added.
+- Stale ADR statuses and completed/superseded task references are corrected before implementation work.
+- A baseline validation pass records the current post-MVP state before refactor.
+- A refactor audit exists for native popup responsibilities.
+- Current popup states and handoff paths are documented.
+- Any stale process-text code is classified as keep/remove/defer before deletion.
+- Small refactors preserve current behavior.
+- Native build still succeeds after refactor-only changes.
 
 Recommended task cards:
 
-1. `tasks/010-add-process-text-popup-activity-shell.md`
-   - Add a minimal Kotlin popup Activity shell only.
-   - Do not route `ACTION_PROCESS_TEXT` away from `MainActivity` yet.
-   - Do not add templates, prompt generation, copy/share, AI handoff, or shared storage.
-2. `tasks/011-route-process-text-to-popup-activity.md`
-   - Move the `ACTION_PROCESS_TEXT` intent filter from `MainActivity` to the popup Activity.
-   - Validate selected text opens the popup while app icon launch still opens React Native `MainActivity`.
-   - Confirm launcher open does not show stale selected text.
-3. `tasks/012-add-popup-dialog-theme-and-dismiss-behavior.md`
-   - Add dialog-style theme/window behavior, back behavior, and safe dismiss behavior.
-4. `tasks/013-handle-empty-and-long-selected-text-states.md`
-   - Handle missing, whitespace-only, and long selected text in the popup.
-5. `tasks/014-add-native-popup-hardcoded-template-list.md`
-   - Add UI-only hardcoded template choices without full handoff logic.
-6. `tasks/015-add-kotlin-selection-template-rendering.md`
-   - Add Kotlin `{{selection}}` rendering and focused validation.
+- `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`
+- `tasks/044-run-post-mvp-baseline-validation.md`
+- `tasks/045-audit-native-popup-polish-and-refactor-scope.md`
+- `tasks/046-refactor-native-popup-state-and-helpers.md`
+- `tasks/047-clean-up-stale-process-text-spike-code.md`
 
-### Milestone 5: Native Copy and Share Fallbacks
+### Milestone 12: Native popup template-picker visual polish
 
 Goal:
 
-Make generated prompts usable from the native popup without relying on the React Native shell.
+Move the first popup state toward the saved design.
 
 Acceptance criteria:
 
-- Native popup has a copy action.
-- Copy uses the generated prompt.
-- Native popup has a More apps/share action.
-- Share sends the generated prompt through Android share intent.
-- Empty generated prompt is guarded.
-- Failure cases show local feedback and do not crash.
-- React Native copy/share remains available in the full app but is no longer the selected-text MVP handoff path.
+- Popup header matches the intended product hierarchy: icon, `Prompt Actions`, subtitle.
+- Selected text preview is visually distinct, bounded, and scrollable for long text.
+- Template list is compact with title, short description, icon/visual affordance, and trailing chevron.
+- `Manage templates` is available as a bottom action.
+- `Manage templates` opens the React Native full app without showing stale selected text unless a task explicitly scopes that behavior.
+- Empty selected-text state remains safe.
+- Normal launcher still opens the React Native app.
 
 Recommended task cards:
 
-7. `tasks/016-add-native-popup-copy-action.md`
-8. `tasks/017-add-native-popup-share-more-apps-action.md`
+- `tasks/048-add-native-popup-design-system-constants.md`
+- `tasks/049-polish-native-popup-header-and-selected-text-card.md`
+- `tasks/050-add-compact-native-template-list-rows.md`
+- `tasks/051-add-manage-templates-button-from-popup.md`
 
-### Milestone 6: Native AI Target Picker and Layered Handoff
+### Milestone 13: Generated prompt and handoff state polish
 
 Goal:
 
-Add AI-focused handoff options while keeping robust copy/share fallbacks.
+Make the second popup state clear after template selection.
 
 Acceptance criteria:
 
-- Popup shows an AI-focused picker with options such as:
-  - Send to ChatGPT
-  - Send to Claude
-  - Send to Gemini
-  - Copy prompt
-  - More apps
-- AI target picker UI can be implemented before target-specific handoff logic.
-- Direct target handoff uses documented Android intents where possible.
-- If target-specific handoff is unavailable, prompt is copied and target app is opened when possible.
-- If target app is unavailable, user can use More apps/share fallback.
-- If share fallback fails, prompt can still be copied.
-- The app never auto-submits the prompt.
-- The app does not rely on undocumented deep links as a core requirement.
+- Selecting a template transitions to a generated-prompt/handoff state.
+- Generated prompt preview is bounded, scrollable, and uses the full generated prompt.
+- Installed/enabled AI targets are displayed as explicit user actions.
+- `Copy Prompt` and `Share` are pinned or visually stable as bottom actions.
+- Copy/share/handoff are guarded for empty prompts.
+- The user can navigate back to template selection or dismiss safely.
 
 Recommended task cards:
 
-9. `tasks/018-add-ai-target-picker-ui-only.md`
-10. `tasks/019-add-chatgpt-copy-open-fallback-handoff.md`
-    - Include package visibility, missing-package handling, and safe fallback behavior.
-11. `tasks/020-document-native-popup-manual-test-results.md`
+- `tasks/052-polish-native-generated-prompt-preview-state.md`
+- `tasks/053-polish-native-ai-target-picker-state.md`
+- `tasks/054-polish-native-copy-share-bottom-actions.md`
+- `tasks/055-add-popup-state-back-navigation-behavior.md`
 
-### Milestone 7: Shared Template Access
+### Milestone 14: Native popup settings/storage integration polish
 
 Goal:
 
-Connect the native popup and React Native full app to the same local template source, after the native popup and basic handoff flow are proven.
+Align native popup behavior with existing React Native settings without adding new infrastructure.
 
 Acceptance criteria:
 
-- Storage choice is documented in an ADR or technical-design update.
-- Storage can be read by Kotlin popup.
-- Storage can be read/written by React Native full app.
-- Default templates can be seeded locally.
-- Popup reads enabled templates from shared storage.
-- React Native can enable/disable templates for popup.
-- Template order/favorites are persisted if implemented.
-- No selected text is uploaded or synced.
+- Native popup reads enabled AI target settings from existing local SQLite settings if available.
+- Popup safely falls back to default target detection when settings are unavailable or corrupt.
+- Template order and popup-enabled template state are respected.
+- No automatic history write is added from native popup unless a separate explicit task decides it.
+- Storage read failures never crash the popup.
 
 Recommended task cards:
 
-12. `tasks/021-decide-shared-local-storage.md`
-    - Make this an ADR-level storage decision before adding storage dependencies or implementation.
-13. `tasks/022-implement-shared-template-storage-foundation.md`
-14. `tasks/023-connect-native-popup-to-shared-templates.md`
-15. `tasks/024-connect-react-native-template-management-to-shared-storage.md`
+- `tasks/056-read-ai-target-settings-in-native-popup.md`
+- `tasks/057-validate-template-order-in-native-popup.md`
+- `tasks/058-harden-native-popup-storage-fallbacks.md`
 
-### Milestone 8: Full Template Management
+### Milestone 15: React Native full-app cleanup for management role
 
 Goal:
 
-Turn the React Native app into the management surface for user templates.
+Make the React Native app clearly feel like the management surface rather than the primary selected-text flow.
 
 Acceptance criteria:
 
-- User can create templates.
-- User can edit templates.
-- User can duplicate templates.
-- User can delete templates.
-- User can favorite templates.
-- User can enable/disable templates for popup.
-- User is warned when a template body does not include `{{selection}}`.
-- Templates persist locally.
-- Native popup reflects enabled template changes.
+- Full app labels and sections explain template management, history, and settings clearly.
+- Old selected-text debug/spike UI is removed or clearly separated from product UI.
+- Template management remains functional: create, edit, duplicate, delete, favorite, enable in popup.
+- Existing TypeScript tests continue to pass.
+- Maestro flows are updated only when selectors or product UI changed.
 
 Recommended task cards:
 
-16. `tasks/025-add-template-management-list.md`
-17. `tasks/026-add-template-editor.md`
-18. `tasks/027-add-template-duplicate-delete-enable-favorite-actions.md`
-19. `tasks/028-validate-native-popup-template-sync.md`
+- `tasks/059-audit-react-native-management-ui-cleanup.md`
+- `tasks/060-clean-up-react-native-selected-text-debug-ui.md`
+- `tasks/061-polish-template-management-empty-and-error-states.md`
+- `tasks/062-update-maestro-flows-after-management-ui-cleanup.md`
 
-### Milestone 9: Local History and Settings
+### Milestone 16: Native popup manual validation and demo readiness
 
 Goal:
 
-Add daily-use features while preserving local-first privacy.
+Prove the polished flow works on a real Android runtime and is presentable as a portfolio project.
 
 Acceptance criteria:
 
-- Generated prompts can be saved locally when history is enabled.
-- User can view history in React Native full app.
-- User can copy previous prompts.
-- User can delete one history entry.
-- User can clear all history.
-- User can configure enabled AI handoff targets.
-- User can reset default templates.
+- Manual test results are updated with device/emulator, Android version, source apps, and pass/fail notes.
+- Native popup screenshots or demo notes reflect the polished design.
+- README/release docs explain the native popup architecture, privacy stance, and AI handoff limitations.
+- Known limitations are explicit.
+- No unvalidated manual claims are added.
 
 Recommended task cards:
 
-20. `tasks/029-add-local-history-storage.md`
-21. `tasks/030-add-history-screen.md`
-22. `tasks/031-add-settings-for-history-and-ai-targets.md`
-23. `tasks/032-add-reset-default-templates-action.md`
+- `tasks/063-update-native-popup-manual-test-results.md`
+- `tasks/064-add-polished-popup-demo-notes-and-screenshots.md`
+- `tasks/065-update-readme-for-post-mvp-polished-flow.md`
+- `tasks/066-final-release-readiness-pass.md`
 
-### Milestone 10: Portfolio Documentation and Release Readiness
+## 6. Recommended task order
 
-Goal:
+1. `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`
+   - First task because stale docs and superseded decisions must be corrected before implementation work.
+   - Docs-only; no product code changes.
+2. `tasks/044-run-post-mvp-baseline-validation.md`
+   - Capture the current build/test state before refactor.
+   - Include config-plugin/prebuild-config validation because native reproducibility is part of the repo state.
+3. `tasks/045-audit-native-popup-polish-and-refactor-scope.md`
+   - Audit before editing Kotlin UI.
+   - Output should identify safe extraction points in `ProcessTextPopupActivity.kt`, stale spike code disposition, plugin template drift risk, and exact validation needed.
+4. `tasks/046-refactor-native-popup-state-and-helpers.md`
+   - Refactor before UI polish so later visual changes are smaller.
+5. `tasks/047-clean-up-stale-process-text-spike-code.md`
+   - Only run after the audit identifies exactly what is safe to remove or quarantine.
+6. `tasks/048-add-native-popup-design-system-constants.md`
+   - Introduce local native constants for spacing, colors, typography-like sizes, and row dimensions.
+7. `tasks/049-polish-native-popup-header-and-selected-text-card.md`
+8. `tasks/050-add-compact-native-template-list-rows.md`
+9. `tasks/051-add-manage-templates-button-from-popup.md`
+10. `tasks/052-polish-native-generated-prompt-preview-state.md`
+11. `tasks/053-polish-native-ai-target-picker-state.md`
+12. `tasks/054-polish-native-copy-share-bottom-actions.md`
+13. `tasks/055-add-popup-state-back-navigation-behavior.md`
+14. `tasks/056-read-ai-target-settings-in-native-popup.md`
+15. `tasks/057-validate-template-order-in-native-popup.md`
+16. `tasks/058-harden-native-popup-storage-fallbacks.md`
+17. `tasks/059-audit-react-native-management-ui-cleanup.md`
+18. `tasks/060-clean-up-react-native-selected-text-debug-ui.md`
+19. `tasks/061-polish-template-management-empty-and-error-states.md`
+20. `tasks/062-update-maestro-flows-after-management-ui-cleanup.md`
+21. `tasks/063-update-native-popup-manual-test-results.md`
+22. `tasks/064-add-polished-popup-demo-notes-and-screenshots.md`
+23. `tasks/065-update-readme-for-post-mvp-polished-flow.md`
+24. `tasks/066-final-release-readiness-pass.md`
 
-Make the project understandable and demonstrable.
+## 7. Validation strategy
 
-Acceptance criteria:
+Use the smallest relevant check for each task.
 
-- README explains the product flow.
-- README explains hybrid architecture.
-- README explains native Android integration.
-- README explains local-first privacy stance.
-- Manual test checklist includes results.
-- Known limitations are documented.
-- Demo notes or demo video plan exists.
+### Documentation-only tasks
 
-Recommended task cards:
+- No code checks required.
+- Verify links point to existing files.
+- Verify task cards have concrete acceptance criteria.
 
-24. `tasks/033-add-readme-architecture-and-setup.md`
-25. `tasks/034-add-manual-test-results.md`
-26. `tasks/035-add-demo-notes-and-known-limitations.md`
+### Baseline validation before refactor
 
-## 7. Validation Strategy
+Before the first Kotlin refactor, record a baseline using:
 
-For every implementation task:
+```text
+npx expo config --type prebuild
+cd android && ./gradlew :app:assembleDebug
+npm run typecheck
+npm run lint
+npm run test
+```
 
-- Run the smallest relevant checks.
-- Use `npm run typecheck` for TypeScript changes.
-- Use `npm run lint` for lintable code changes.
-- Use `npm run test` for pure TypeScript logic changes.
-- For native Android changes, prefer `cd android && ./gradlew :app:assembleDebug` when feasible.
-- Use `npm run android` when the task requires installing/running the app on an emulator or device.
-- Do not claim manual Android validation unless actually performed on emulator/device.
+If any command cannot run, record why and do not claim it passed.
 
-Native popup validation must use an Android emulator or physical device. Expo Go is not sufficient.
+### Kotlin/native Android changes
 
-Manual selected-text test apps should include, where available:
+Run when feasible:
 
-- Chrome
-- Gmail
-- Telegram
-- Google Keep
-- Google Docs
-- PDF reader
-- Reddit app or browser
+```text
+cd android && ./gradlew :app:assembleDebug
+```
 
-Native popup manual validation should explicitly cover:
+Also validate:
 
-- selected-text menu entry still appears
-- process-text routes to popup Activity
-- normal launcher still opens React Native app
-- cold start
-- already-running behavior where relevant
-- empty selected text
-- long selected text
-- generated prompt correctness
-- copy/share fallback behavior
-- no auto-submit and no automatic network submission
+- `AndroidManifest.xml` still routes `ACTION_PROCESS_TEXT` to the popup Activity.
+- App icon launch still opens `MainActivity` / React Native full app.
+- Native source changes are mirrored in `plugins/android/*` templates when reproducibility requires it.
+- `npx expo config --type prebuild` still loads the local config plugin after plugin-affecting changes.
+- No broad new Android permissions are added.
+- No selected text is transmitted automatically.
 
-## 8. Privacy Rules
+### TypeScript/React Native changes
 
-Selected text must remain local unless the user explicitly copies, shares, or hands it off to another app.
+Run relevant scripts from `package.json`:
 
-Never add without explicit task scope:
+```text
+npm run typecheck
+npm run lint
+npm run test
+```
 
-- backend
-- telemetry
-- analytics
-- cloud sync
-- OpenAI API calls
-- model execution
-- accessibility automation
-- auto-submit into ChatGPT or another AI app
+For Maestro changes:
 
-## 9. Stop Conditions
+```text
+npm run e2e -- <flow-file>
+```
 
-Stop and reassess if:
+Native popup Maestro flows require a preceding local `adb shell am start` process-text intent setup as documented in the e2e README/flows.
 
-- The native popup cannot receive `ACTION_PROCESS_TEXT` reliably.
-- Android selected-text entry only works by launching the full React Native app.
-- ChatGPT handoff requires undocumented deep links as the only working path.
-- Shared storage cannot be safely accessed by both Kotlin and React Native.
-- Native changes become unreproducible after Expo prebuild/regeneration.
-- A task requires backend, telemetry, cloud sync, iOS, OpenAI API execution, or direct automation.
+### Storage-related changes
+
+Validate:
+
+- Fresh install / empty database fallback.
+- Existing database with default templates.
+- Existing database with user-created templates.
+- Corrupt/missing expected rows where feasible.
+- Popup-enabled template filtering.
+- No silent history write unless explicitly scoped.
+
+## 8. Manual testing strategy
+
+Manual Android validation is required for behavior-changing native popup tasks. Do not claim it passed unless it was actually run on emulator/device.
+
+Record results in `docs/MANUAL_TEST_RESULTS.md` with:
+
+- Date.
+- Device/emulator name.
+- Android version/API level.
+- Build type.
+- Source app tested.
+- Selected text used.
+- Expected result.
+- Actual result.
+- Pass/fail.
+- Notes/screenshots if useful.
+
+### Core manual scenarios
+
+- App icon launch opens React Native full app.
+- Supported source app exposes `Prompt Actions` in selected-text context menu.
+- Tapping `Prompt Actions` opens native popup, not React Native shell.
+- Empty/whitespace-only selected text is safe.
+- Long selected text scrolls and does not hide actions.
+- Template selection generates correct prompt.
+- Generated prompt preview scrolls when long.
+- Back behavior works from handoff state and template-picker state.
+- Outside-tap/back dismissal remains safe if supported by theme.
+- `Manage templates` opens the full React Native app.
+- Copy Prompt copies the full generated prompt.
+- Share opens Android chooser with the full generated prompt.
+- AI target handoff uses safe fallback and never auto-submits.
+
+### Suggested source apps
+
+Use available apps from this list and record which ones expose process-text actions:
+
+- Chrome.
+- Firefox.
+- Samsung Internet / Brave / Edge if available.
+- Plain text editor / notes app.
+- Gmail.
+- Google Keep.
+- Google Docs.
+- PDF reader.
+- Reddit app or browser.
+
+It is acceptable for some apps not to expose `ACTION_PROCESS_TEXT`; document that as source-app behavior.
+
+## 9. Stop conditions
+
+Stop and reassess before continuing if:
+
+- `ACTION_PROCESS_TEXT` no longer routes to the native popup.
+- Normal app launch no longer opens the React Native full app.
+- Native popup requires React Native bridge startup for the selected-text flow.
+- Copy/share/handoff can act on stale or wrong selected text.
+- Selected text is sent to any backend, telemetry, model API, or third party without explicit user action.
+- AI handoff requires undocumented deep links as the only working path.
+- Gradle native build fails and the cause is not isolated.
+- Shared SQLite cannot be read safely by both Kotlin and React Native after changes.
+- Expo prebuild/native regeneration would erase required native changes and no reproducibility path exists.
 - Manual Android validation is required but no emulator/device is available.
 
-## 10. Documentation Follow-Up
+## 10. Portfolio/documentation requirements
 
-Documentation status:
+For this polish stage to be portfolio-ready:
 
-- Native popup ADR has already been created: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`.
-- The old `docs/adr/2026-06-03-use-mainactivity-for-android-process-text-entry.md` is superseded for the target selected-text UX, but remains useful historical context for the completed spike.
+- README should explain:
+  - selected-text Android entry
+  - native Kotlin popup
+  - React Native management app
+  - local-first privacy stance
+  - copy/share/AI handoff fallback strategy
+  - known Android source-app limitations
+- `docs/NATIVE_POPUP_UX_SPEC.md` should remain the visual/behavior source for popup polish.
+- `docs/MANUAL_TEST_RESULTS.md` should include updated polished-popup validation.
+- `docs/TECHNICAL_DESIGN.md` should stay aligned with actual native architecture and storage behavior.
+- ADRs should be added only for durable architecture decisions, not routine visual changes.
+- Demo notes should show the end-to-end flow:
 
-Recommended documentation updates during future tasks:
+```text
+select text → Prompt Actions → choose template → choose handoff/copy/share
+```
 
-- Keep `docs/TECHNICAL_DESIGN.md` updated when choosing shared storage.
-- Keep task cards small and scoped to one implementation session.
-- Record manual Android test results whenever native popup behavior changes.
+- Known limitations should explicitly include:
+  - source-app process-text variability
+  - AI app prefill limitations
+  - Android-only scope
+  - no auto-submit / no AI API execution
+
+## Current active planning status
+
+This plan supersedes the older MVP milestone sequence inside this file for future work. Historical task cards `003` through `042` remain useful context and should not be deleted just because the project has moved into polish.
+
+The safest next move is `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`, followed by a baseline validation task, before editing Kotlin UI code.

@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed
+Superseded by `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`.
+
+This ADR remains historical context for the completed Android process-text spike.
 
 ## Context
 

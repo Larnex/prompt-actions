@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed
+Accepted and implemented.
+
+React Native uses `expo-sqlite`, and the native popup reads the shared app-local SQLite database directly.
 
 ## Context
 

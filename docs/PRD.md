@@ -531,10 +531,9 @@ The template engine should be deterministic, local-only, and testable without An
 
 Local-first storage.
 
-Preferred options:
+Current implementation direction: SQLite.
 
-- MMKV for simple template/settings storage.
-- SQLite if prompt history, search, or relational data becomes more complex.
+SQLite is used because templates, ordering, popup-enabled state, AI target settings, and local history need a structured local store that both the native Kotlin popup and React Native full app can access.
 
 Storage must support both:
 
