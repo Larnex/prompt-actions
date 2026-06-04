@@ -1,0 +1,67 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- scrollUntilVisible:
+    element:
+      id: "local-source-text-input"
+    direction: DOWN
+- tapOn:
+    id: "local-source-text-input"
+- inputText: "History E2E local source text"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Generate prompt with Summarize"
+    direction: DOWN
+- tapOn: "Generate prompt with Summarize"
+- scrollUntilVisible:
+    element: "Prompt preview"
+    direction: DOWN
+- assertVisible: "Template: Summarize"
+- scrollUntilVisible:
+    element:
+      id: "prompt-preview-save-history-button"
+    direction: DOWN
+- tapOn:
+    id: "prompt-preview-save-history-button"
+- scrollUntilVisible:
+    element: "Saved prompt to local history."
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "history-entry-card"
+    direction: DOWN
+- assertVisible: "1 saved prompt."
+- tapOn:
+    id: "history-copy-button"
+- assertVisible: "Copied Summarize prompt from history."
+- tapOn:
+    id: "history-delete-button"
+- assertVisible: "Deleted Summarize prompt from history."
+- assertVisible:
+    id: "history-empty-state"
+- scrollUntilVisible:
+    element:
+      id: "prompt-preview-save-history-button"
+    direction: UP
+- tapOn:
+    id: "prompt-preview-save-history-button"
+- scrollUntilVisible:
+    element:
+      id: "history-entry-card"
+    direction: DOWN
+- tapOn:
+    id: "history-request-clear-button"
+- assertVisible: "Tap Confirm clear all to delete every saved history item."
+- assertVisible:
+    id: "history-cancel-clear-button"
+- tapOn:
+    id: "history-cancel-clear-button"
+- assertVisible:
+    id: "history-entry-card"
+- tapOn:
+    id: "history-request-clear-button"
+- tapOn:
+    id: "history-confirm-clear-button"
+- assertVisible: "Cleared all local prompt history."
+- assertVisible:
+    id: "history-empty-state"

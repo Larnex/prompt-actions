@@ -73,7 +73,7 @@ export function TemplatePicker({
       {!canGeneratePrompt ? (
         <View style={styles.noticeBox}>
           <Text style={styles.noticeText}>
-            Select text from Android first, then tap a template to generate a prompt.
+            Select text from Android or enter local source text in the full app, then tap a template to generate a prompt.
           </Text>
         </View>
       ) : null}
@@ -96,6 +96,7 @@ export function TemplatePicker({
               return (
                 <View key={template.id} style={styles.templateRow}>
                   <Pressable
+                    accessibilityLabel={`Generate prompt with ${template.title}`}
                     accessibilityRole="button"
                     onPress={() => {
                       onSelectTemplate(template);

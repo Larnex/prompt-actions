@@ -9,6 +9,7 @@ Top-level scenario flows:
 - `template-editor-create-edit.yaml` resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it.
 - `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the settings reset action, then verifies the default returns and the custom template remains.
+- `history-save-copy-delete-clear.yaml` uses the visible React Native local source-text input to generate a prompt, then validates explicit save, copy, delete, cancel-clear, and confirm-clear history behavior.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
 - `process-text-happy.yaml`, `process-text-empty.yaml`, and `process-text-long.yaml` assert native popup states after local adb process-text launch.
 
@@ -29,12 +30,12 @@ Shared subflows:
 - Template editor create/edit validation in the React Native full app.
 - Template duplicate/delete flows in the React Native full app.
 - Reset-default-template behavior from the React Native settings section, including explicit confirmation, cancel, local success status, restored bundled defaults, preserved custom templates, and continued settings toggle usability.
+- React Native history behavior through visible product UI: local source text prompt generation, explicit save, copy feedback, delete one, cancel clear, and confirm clear.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 
 ## What they do not cover
 
-- React Native history save/copy/delete/clear flows are not currently automated. The clean React Native launcher flow does not receive selected text after the native popup pivot, so it cannot generate a real prompt preview to save without adding a hidden test-only history seed/backdoor. Keep this as manual validation until a product-level seeded history fixture or navigable prompt-generation flow exists.
-- React Native reset-default-template history preservation is not fully automated end-to-end because the clean React Native launcher flow cannot generate and save a real prompt without selected-text input or a hidden test fixture. The reset flow validates custom-template preservation and settings usability; history preservation remains covered by storage/unit tests and manual development-build validation.
+- React Native reset-default-template history preservation is not fully automated in the reset flow itself. History save/copy/delete/clear behavior is covered by `history-save-copy-delete-clear.yaml`; reset-specific history preservation remains covered by storage/unit tests and manual development-build validation.
 
 These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item in `docs/MANUAL_TEST_RESULTS.md`.
 
@@ -55,6 +56,8 @@ npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 npm run e2e -- e2e/maestro/template-editor-duplicate-delete.yaml
 
 npm run e2e -- e2e/maestro/template-reset-defaults.yaml
+
+npm run e2e -- e2e/maestro/history-save-copy-delete-clear.yaml
 
 To pass Maestro CLI options, include them after `--` according to the Maestro CLI docs. For example:
 

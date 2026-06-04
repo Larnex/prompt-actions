@@ -96,7 +96,10 @@ type SettingsState =
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
-  const selectedText = handoff?.selectedText ?? "";
+  const handoffSelectedText = handoff?.selectedText ?? "";
+  const [localSourceText, setLocalSourceText] = useState("");
+  const selectedText = hasHandoffText ? handoffSelectedText : localSourceText;
+  const hasPromptSourceText = selectedText.trim().length > 0;
   const [generatedPrompt, setGeneratedPrompt] =
     useState<GeneratedPromptState | null>(null);
   const [promptInputHeight, setPromptInputHeight] = useState(
@@ -733,7 +736,8 @@ export default function App() {
               </Text>
               <Text style={styles.emptyText}>
                 Open this app from an Android selected-text action to populate
-                this local in-memory display.
+                this local in-memory display, or enter local source text below
+                to compose a prompt in the full app.
               </Text>
             </View>
           )}
@@ -839,9 +843,34 @@ export default function App() {
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Local source text</Text>
+          <Text style={styles.emptyText}>
+            Use this full-app input to compose and save prompts locally when the app was not opened from Android selected text. Android process-text handoff text is used instead whenever it is present.
+          </Text>
+          <TextInput
+            accessibilityLabel="Local source text for prompt generation"
+            editable={!hasHandoffText}
+            multiline
+            onChangeText={setLocalSourceText}
+            placeholder={
+              hasHandoffText
+                ? "Using Android selected-text handoff above"
+                : "Paste or type text to use with templates"
+            }
+            style={[
+              styles.localSourceInput,
+              hasHandoffText ? styles.localSourceInputDisabled : null,
+            ]}
+            testID="local-source-text-input"
+            textAlignVertical="top"
+            value={hasHandoffText ? handoffSelectedText : localSourceText}
+          />
+        </View>
+
+        <View style={styles.card}>
           {storedTemplatesState.status === "success" ? (
             <TemplatePicker
-              canGeneratePrompt={hasHandoffText}
+              canGeneratePrompt={hasPromptSourceText}
               onSelectTemplate={handleSelectTemplate}
               onToggleFavorite={(template) => {
                 void handleToggleFavorite(template);
@@ -1377,5 +1406,20 @@ const styles = StyleSheet.create({
     color: "#475569",
     fontSize: 15,
     lineHeight: 22,
+  },
+  localSourceInput: {
+    minHeight: 120,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 12,
+    padding: 12,
+    color: "#0f172a",
+    backgroundColor: "#ffffff",
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  localSourceInputDisabled: {
+    color: "#64748b",
+    backgroundColor: "#f1f5f9",
   },
 });
