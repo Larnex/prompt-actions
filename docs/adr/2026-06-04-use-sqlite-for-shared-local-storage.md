@@ -35,7 +35,7 @@ Project constraints:
 
 Use SQLite as the shared local storage for templates, settings, AI handoff targets, and prompt history.
 
-React Native should use `expo-sqlite`. The native Kotlin popup should read the same app-local SQLite database directly through Android SQLite APIs, behind a small storage adapter. Start with a minimal schema for templates and settings, and keep hardcoded native templates only as fallback/default seed data until persistence is implemented.
+React Native uses `expo-sqlite`. The native Kotlin popup reads the same app-local SQLite database directly through Android SQLite APIs, behind native storage code. The current schema covers templates, settings, AI handoff targets, and prompt history; hardcoded native templates remain only as a fallback when shared storage is missing, unreadable, or has no enabled templates.
 
 ## Consequences
 

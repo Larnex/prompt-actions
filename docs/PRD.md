@@ -124,8 +124,8 @@ Features:
 - Copy generated prompt.
 - Share generated prompt.
 - Open AI apps only as user-mediated handoff.
-- Local-first storage for future template persistence/history.
-- Local prompt history once persistence is implemented.
+- Local-first SQLite storage for template persistence, settings, and history.
+- Local prompt history.
 - React Native full app for template management, history, and settings after the contextual popup spike is proven.
 
 ### Out of Scope
@@ -689,7 +689,7 @@ Test across Chrome, Gmail, Telegram, Google Docs, PDF readers, and note apps.
 
 Mitigation:
 
-Use hardcoded native templates only for the spike. For persistence, choose storage that both native Kotlin and React Native can access, or define a clear sync/export path.
+Use shared SQLite storage that both native Kotlin and React Native can access, with hardcoded native templates only as a safe fallback when shared storage is missing, unreadable, or empty.
 
 ### Risk 6: App becomes just a prompt CRUD app
 

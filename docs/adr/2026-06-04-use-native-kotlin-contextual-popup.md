@@ -53,7 +53,7 @@ Positive:
 Negative:
 
 - Requires native Kotlin UI and template rendering.
-- Creates temporary duplication with existing TypeScript template logic until shared storage is implemented.
+- Requires keeping Kotlin popup rendering behavior aligned with existing TypeScript template logic and shared SQLite template data.
 - Requires manifest/activity refactor and manual Android validation.
 - Native Android changes must be kept reproducible if Expo prebuild is regenerated.
 

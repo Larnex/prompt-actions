@@ -472,16 +472,9 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 
 ## Implementation Sequence Recommendation
 
-1. Add a task card for the native popup pivot.
-2. Implement a dedicated Kotlin dialog-style process-text Activity with hardcoded templates.
-3. Move the process-text intent filter from `MainActivity` to the popup Activity once validated.
-4. Add Kotlin `{{selection}}` rendering.
-5. Add native copy and share actions.
-6. Add native AI-focused handoff picker with safe fallbacks.
-7. Document manual Android validation results.
-8. Choose shared local storage in an ADR before persistent templates/history.
-9. Refactor React Native UI toward full-app template management and settings.
-10. Connect native popup to shared enabled templates.
+The initial MVP sequence through native popup, shared SQLite storage, React Native management/history/settings, documentation, and native reproducibility has been completed through task `042`.
+
+Future work should follow `docs/IMPLEMENTATION_PLAN.md`, starting with task `043` docs/status sync, task `044` baseline validation, and native popup audit/refactor tasks before Kotlin UI polish.
 
 ## Known Gaps
 
@@ -495,5 +488,5 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, create/edit template UI, and duplicate/delete actions backed by shared SQLite. Reorder UI does not exist yet.
 - React Native local history storage helpers, the `prompt_history` table, a full-app local source-text prompt generation path, and a full-app history section exist. The history section reads local entries, supports explicit save/copy/delete/clear actions, and intentionally does not auto-save from app launch, text input, template selection, copy/share, or native popup use.
 - React Native persisted settings now include a history-enabled toggle, local enabled/disabled settings for ChatGPT, Claude, and Gemini handoff targets, and an explicit reset action for bundled default templates. The native popup does not read AI target settings yet, but it can reflect reset default templates through the existing SQLite template read path.
-- Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
-- Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.
+- `docs/adr/2026-06-03-use-mainactivity-for-android-process-text-entry.md` is superseded by the native popup ADR and remains only as historical spike context.
+- Native Android reproducibility is covered by the local config plugin registered in `app.json`; future native popup changes must keep checked-in Android files and `plugins/android/` templates aligned.

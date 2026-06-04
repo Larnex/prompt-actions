@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed
+Accepted and implemented.
+
+The repository is now an Expo development-build app for Android, with checked-in native Android files and npm validation scripts. Expo Go remains unsuitable for the selected-text/native-popup workflow.
 
 ## Context
 
@@ -20,7 +22,7 @@ Expo Go is not sufficient because the app needs native Android manifest/activity
 
 Use an Expo development build for the Android-first MVP.
 
-The project should initialize as a TypeScript Expo app prepared for Android development builds, with native Android changes isolated and documented when the process-text spike is implemented.
+The project should initialize as a TypeScript Expo app prepared for Android development builds, with native Android changes isolated and documented when selected-text/native-popup behavior is implemented.
 
 ## Consequences
 

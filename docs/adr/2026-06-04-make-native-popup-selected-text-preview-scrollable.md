@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed
+Accepted and implemented.
+
+The native popup now uses bounded scrollable previews for both selected text and generated prompts.
 
 ## Context
 
