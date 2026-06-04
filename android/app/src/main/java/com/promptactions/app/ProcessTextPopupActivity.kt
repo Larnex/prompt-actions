@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -313,33 +314,28 @@ class ProcessTextPopupActivity : Activity() {
       val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
 
       popupTemplates.forEach { template ->
-        val templateButton = Button(this).apply {
-          text = template.title
-          textSize = NativePopupDesign.Typography.actionTextSizeSp
-          isAllCaps = false
-          setOnClickListener {
-            val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-            currentGeneratedPrompt = generatedPrompt
-            generatedPromptPreview.text = generatedPrompt
-            generatedPromptHeading.visibility = View.VISIBLE
-            generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
-            handoffHeading.visibility = View.VISIBLE
-            noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
-            chatGptButton.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
-            claudeButton.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
-            geminiButton.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
-            copyPromptButton.visibility = View.VISIBLE
-            sharePromptButton.visibility = View.VISIBLE
-          }
+        val templateRow = createTemplateRow(template, density) {
+          val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
+          currentGeneratedPrompt = generatedPrompt
+          generatedPromptPreview.text = generatedPrompt
+          generatedPromptHeading.visibility = View.VISIBLE
+          generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
+          handoffHeading.visibility = View.VISIBLE
+          noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
+          chatGptButton.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
+          claudeButton.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
+          geminiButton.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
+          copyPromptButton.visibility = View.VISIBLE
+          sharePromptButton.visibility = View.VISIBLE
         }
 
         container.addView(
-          templateButton,
+          templateRow,
           LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
           ).apply {
-            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateButtonTopMarginDp, density)
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTopMarginDp, density)
           }
         )
       }
@@ -508,6 +504,125 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun createTemplateRow(template: PopupTemplate, density: Float, onClick: () -> Unit): LinearLayout {
+    val rowPaddingHorizontal = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingHorizontalDp, density)
+    val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
+
+    val iconTile = TextView(this).apply {
+      text = template.title.firstOrNull()?.uppercaseChar()?.toString() ?: "•"
+      textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setTextColor(NativePopupDesign.Colors.templateRowIconText)
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(NativePopupDesign.Colors.templateRowIconBackground)
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.templateRowIconCornerRadiusDp, density)
+      }
+    }
+
+    val title = TextView(this).apply {
+      text = template.title
+      textSize = NativePopupDesign.Typography.templateRowTitleTextSizeSp
+      typeface = Typeface.DEFAULT_BOLD
+      setTextColor(NativePopupDesign.Colors.templateRowTitleText)
+      gravity = Gravity.START
+      maxLines = 1
+      ellipsize = TextUtils.TruncateAt.END
+    }
+
+    val description = TextView(this).apply {
+      text = template.body.toTemplateRowDescription(template.title)
+      textSize = NativePopupDesign.Typography.templateRowDescriptionTextSizeSp
+      setTextColor(NativePopupDesign.Colors.templateRowDescriptionText)
+      gravity = Gravity.START
+      maxLines = 1
+      ellipsize = TextUtils.TruncateAt.END
+    }
+
+    val textColumn = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_VERTICAL
+      addView(
+        title,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+      )
+      addView(
+        description,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTextGapDp, density)
+        }
+      )
+    }
+
+    val chevron = TextView(this).apply {
+      text = "›"
+      textSize = NativePopupDesign.Typography.templateRowChevronTextSizeSp
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setTextColor(NativePopupDesign.Colors.templateRowChevronText)
+    }
+
+    return LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      isClickable = true
+      isFocusable = true
+      setPadding(rowPaddingHorizontal, rowPaddingVertical, rowPaddingHorizontal, rowPaddingVertical)
+      setOnClickListener { onClick() }
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(NativePopupDesign.Colors.templateRowBackground)
+        setStroke(
+          NativePopupDesign.dp(NativePopupDesign.Shape.templateRowStrokeWidthDp, density),
+          NativePopupDesign.Colors.templateRowStroke
+        )
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.templateRowCornerRadiusDp, density)
+      }
+      addView(
+        iconTile,
+        LinearLayout.LayoutParams(
+          NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowIconSizeDp, density),
+          NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowIconSizeDp, density)
+        )
+      )
+      addView(
+        textColumn,
+        LinearLayout.LayoutParams(
+          0,
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+          1f
+        ).apply {
+          leftMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowContentGapDp, density)
+        }
+      )
+      addView(
+        chevron,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.WRAP_CONTENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          leftMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowChevronLeftMarginDp, density)
+        }
+      )
+    }
+  }
+
+  private fun String.toTemplateRowDescription(fallback: String): String {
+    return lineSequence()
+      .map { line -> line.replace("{{selection}}", "").trim() }
+      .firstOrNull { line ->
+        line.isNotBlank() && !line.equals("selected text:", ignoreCase = true)
+      }
+      ?: fallback
   }
 
   private fun configureDialogWindow(density: Float) {

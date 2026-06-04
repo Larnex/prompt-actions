@@ -11,6 +11,13 @@ internal object NativePopupDesign {
     val iconTileBackground: Int = Color.rgb(232, 239, 255)
     val iconTileText: Int = Color.rgb(50, 91, 191)
     val subtitleText: Int = Color.rgb(89, 99, 116)
+    val templateRowBackground: Int = Color.rgb(250, 251, 253)
+    val templateRowStroke: Int = Color.rgb(230, 235, 243)
+    val templateRowTitleText: Int = Color.rgb(30, 41, 59)
+    val templateRowDescriptionText: Int = Color.rgb(100, 116, 139)
+    val templateRowChevronText: Int = Color.rgb(148, 163, 184)
+    val templateRowIconBackground: Int = Color.rgb(239, 246, 255)
+    val templateRowIconText: Int = Color.rgb(37, 99, 235)
   }
 
   object Spacing {
@@ -23,7 +30,13 @@ internal object NativePopupDesign {
     const val previewInnerPaddingDp = 12
     const val selectedTextPreviewTopMarginDp = 16
     const val templateHeadingTopMarginDp = 20
-    const val templateButtonTopMarginDp = 8
+    const val templateRowTopMarginDp = 8
+    const val templateRowInnerPaddingHorizontalDp = 12
+    const val templateRowInnerPaddingVerticalDp = 10
+    const val templateRowContentGapDp = 10
+    const val templateRowTextGapDp = 2
+    const val templateRowIconSizeDp = 32
+    const val templateRowChevronLeftMarginDp = 8
     const val generatedPromptHeadingTopMarginDp = 16
     const val generatedPromptPreviewTopMarginDp = 8
     const val handoffHeadingTopMarginDp = 16
@@ -35,7 +48,10 @@ internal object NativePopupDesign {
     const val containerCornerRadiusDp = 20
     const val previewCornerRadiusDp = 12
     const val selectedTextCardStrokeWidthDp = 1
+    const val templateRowStrokeWidthDp = 1
     const val iconTileCornerRadiusDp = 14
+    const val templateRowCornerRadiusDp = 12
+    const val templateRowIconCornerRadiusDp = 10
     const val containerElevationDp = 12
   }
 
@@ -45,6 +61,10 @@ internal object NativePopupDesign {
     const val subtitleTextSizeSp = 14f
     const val previewTextSizeSp = 14f
     const val actionTextSizeSp = 14f
+    const val templateRowTitleTextSizeSp = 15f
+    const val templateRowDescriptionTextSizeSp = 12f
+    const val templateRowIconTextSizeSp = 14f
+    const val templateRowChevronTextSizeSp = 20f
     const val iconTextSizeSp = 20f
   }
 
