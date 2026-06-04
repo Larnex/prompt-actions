@@ -45,6 +45,7 @@ Validate the current selected-text route on an Android emulator or physical devi
 - Select text in a supported Android app.
 - Confirm Prompt Actions appears in the selected-text menu.
 - Tap Prompt Actions and confirm the native dialog-style popup opens with either a selected-text received state or an empty selected-text state.
+- For non-empty selected text, confirm the popup shows the hardcoded template choices and tapping a template shows local selection feedback only.
 - Confirm app icon launch still opens the React Native app.
 - Press Back and confirm the popup dismisses safely.
 - If supported, tap outside the popup and confirm it dismisses safely.
@@ -57,6 +58,14 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Manual validation reported after Task 014:
+
+- Emulator/device: Android emulator shown in provided screenshot.
+- Source app shown in screenshot: Chrome on `en.wikipedia.org`.
+- Result: native dialog-style popup opened from selected text, showed a bounded selected-text preview, showed three hardcoded template choices, and tapping `Summarize` showed `Selected: Summarize` feedback.
+- Scope: no prompt generation, copy/share, or AI handoff was shown in the popup.
+- Gaps: empty/whitespace-only and very long selected-text behavior were not separately re-recorded for Task 014.
 
 Manual validation reported after Task 013:
 

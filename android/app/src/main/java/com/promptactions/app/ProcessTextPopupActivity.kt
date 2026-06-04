@@ -8,12 +8,20 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
 class ProcessTextPopupActivity : Activity() {
+  private val hardcodedPopupTemplates = listOf(
+    PopupTemplate(id = "summarize", title = "Summarize"),
+    PopupTemplate(id = "simple_terms", title = "Explain in simple terms"),
+    PopupTemplate(id = "translate", title = "Translate")
+  )
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
@@ -101,6 +109,64 @@ class ProcessTextPopupActivity : Activity() {
           topMargin = (16 * density).toInt()
         }
       )
+
+      val templateHeading = TextView(this).apply {
+        text = getString(R.string.process_text_template_heading)
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.START
+      }
+
+      container.addView(
+        templateHeading,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (20 * density).toInt()
+        }
+      )
+
+      val selectedTemplateFeedback = TextView(this).apply {
+        textSize = 14f
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+      }
+
+      hardcodedPopupTemplates.forEach { template ->
+        val templateButton = Button(this).apply {
+          text = template.title
+          textSize = 14f
+          isAllCaps = false
+          setOnClickListener {
+            selectedTemplateFeedback.text = getString(
+              R.string.process_text_template_selected_message,
+              template.title
+            )
+            selectedTemplateFeedback.visibility = View.VISIBLE
+          }
+        }
+
+        container.addView(
+          templateButton,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = (8 * density).toInt()
+          }
+        )
+      }
+
+      container.addView(
+        selectedTemplateFeedback,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = (12 * density).toInt()
+        }
+      )
     }
 
     setContentView(container)
@@ -115,6 +181,11 @@ class ProcessTextPopupActivity : Activity() {
   private data class ProcessTextState(
     val selectedText: String?,
     val isReadOnly: Boolean
+  )
+
+  private data class PopupTemplate(
+    val id: String,
+    val title: String
   )
 
   private fun Intent?.getProcessTextState(): ProcessTextState {

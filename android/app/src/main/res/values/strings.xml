@@ -3,4 +3,6 @@
   <string name="process_text_action_name">Prompt Actions</string>
   <string name="process_text_received_message">Selected text received</string>
   <string name="process_text_empty_message">No selected text was received.</string>
+  <string name="process_text_template_heading">Choose a template</string>
+  <string name="process_text_template_selected_message">Selected: %1$s</string>
 </resources>
