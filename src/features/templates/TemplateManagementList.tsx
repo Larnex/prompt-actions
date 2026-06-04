@@ -8,6 +8,8 @@ import type { PromptTemplate } from './templateTypes';
 
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
+  onCreateTemplate: () => void;
+  onEditTemplate: (template: PromptTemplate) => void;
   onToggleFavorite: (template: PromptTemplate) => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
   updatingTemplateId?: string | null;
@@ -15,6 +17,8 @@ type TemplateManagementListProps = {
 
 export function TemplateManagementList({
   templates,
+  onCreateTemplate,
+  onEditTemplate,
   onToggleFavorite,
   onTogglePopupEnabled,
   updatingTemplateId = null,
@@ -44,11 +48,23 @@ export function TemplateManagementList({
       <View style={styles.header}>
         <Text style={styles.heading}>Template management</Text>
         <Text style={styles.helperText}>
-          Manage local template visibility and favorites. Create, edit, duplicate, delete, and reorder actions are future tasks.
+          Manage local templates, popup visibility, and favorites. Duplicate, delete, and reorder actions are future tasks.
         </Text>
         <Text style={styles.summaryText}>
           {templates.length} templates · {popupEnabledCount} shown in popup · {favoriteCount} favorites
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          disabled={updatingTemplateId !== null}
+          onPress={onCreateTemplate}
+          style={({ pressed }) => [
+            styles.createButton,
+            updatingTemplateId !== null ? styles.actionButtonDisabled : null,
+            pressed ? styles.actionButtonPressed : null,
+          ]}
+        >
+          <Text style={styles.createButtonText}>Create template</Text>
+        </Pressable>
       </View>
 
       <TextInput
@@ -120,6 +136,21 @@ export function TemplateManagementList({
 
                   <View style={styles.actionsRow}>
                     <Pressable
+                      accessibilityLabel={`Edit ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onEditTemplate(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        isUpdating ? styles.actionButtonDisabled : null,
+                        pressed ? styles.actionButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={styles.actionButtonText}>Edit</Text>
+                    </Pressable>
+                    <Pressable
                       accessibilityLabel={`${template.isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
                       accessibilityRole="button"
                       disabled={isUpdating}
@@ -190,6 +221,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     lineHeight: 18,
+  },
+  createButton: {
+    alignSelf: 'flex-start',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#2563eb',
+  },
+  createButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
   },
   searchInput: {
     borderWidth: 1,

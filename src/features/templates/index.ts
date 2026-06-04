@@ -1,4 +1,5 @@
 export { DEFAULT_PROMPT_TEMPLATES } from './defaultTemplates';
+export { TemplateEditor } from './TemplateEditor';
 export { TemplateManagementList } from './TemplateManagementList';
 export { TemplatePicker } from './TemplatePicker';
 export { getTemplateBodyPreview } from './templateBodyPreview';
@@ -11,6 +12,11 @@ export {
   templateIncludesSelectionVariable,
   type PromptInterpolationResult,
 } from './templateInterpolation';
+export {
+  createPromptTemplateFromDraft,
+  updatePromptTemplateFromDraft,
+  type TemplateEditorDraft,
+} from './templateEditorState';
 export {
   updateTemplateFavoriteState,
   updateTemplatePopupEnabledState,

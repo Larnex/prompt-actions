@@ -22,13 +22,17 @@ import {
   upsertStoredTemplate,
 } from "./src/features/storage";
 import {
+  createPromptTemplateFromDraft,
   generatePromptFromTemplate,
+  TemplateEditor,
   TemplateManagementList,
   TemplatePicker,
+  updatePromptTemplateFromDraft,
   updateTemplateFavoriteState,
   updateTemplatePopupEnabledState,
   type PromptInterpolationResult,
   type PromptTemplate,
+  type TemplateEditorDraft,
 } from "./src/features/templates";
 
 const MIN_PROMPT_INPUT_HEIGHT = 220;
@@ -57,6 +61,10 @@ type StorageSmokeStatus =
     }
   | { status: "failure"; message: string };
 
+type TemplateEditorState =
+  | { mode: "create" }
+  | { mode: "edit"; template: PromptTemplate };
+
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
@@ -77,6 +85,11 @@ export default function App() {
   >(null);
   const [storageSmokeStatus, setStorageSmokeStatus] =
     useState<StorageSmokeStatus>({ status: "idle" });
+  const [templateEditorState, setTemplateEditorState] =
+    useState<TemplateEditorState | null>(null);
+  const [templateEditorError, setTemplateEditorError] = useState<string | null>(
+    null,
+  );
   const visibleGeneratedPrompt =
     generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
@@ -137,6 +150,47 @@ export default function App() {
         updatedTemplate.isEnabledInPopup ? "will appear in the native popup." : "is hidden from the native popup."
       }`,
     );
+  }
+
+  async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
+    if (updatingTemplateId || storedTemplatesState.status !== "success" || !templateEditorState) {
+      return;
+    }
+
+    const timestamp = new Date().toISOString();
+    const updatedTemplate =
+      templateEditorState.mode === "create"
+        ? createPromptTemplateFromDraft(
+            draft,
+            storedTemplatesState.templates,
+            timestamp,
+          )
+        : updatePromptTemplateFromDraft(
+            templateEditorState.template,
+            draft,
+            timestamp,
+          );
+
+    setUpdatingTemplateId(updatedTemplate.id);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await upsertStoredTemplate(updatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === "success") {
+        setTemplateEditorState(null);
+        setTemplateStorageStatus(
+          `${updatedTemplate.title} template saved locally.`,
+        );
+      }
+    } catch (error) {
+      setTemplateEditorError(`Could not save template. ${getErrorMessage(error)}`);
+      await refreshStoredTemplates();
+    } finally {
+      setUpdatingTemplateId(null);
+    }
   }
 
   async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
@@ -337,7 +391,41 @@ export default function App() {
           ) : null}
           {storedTemplatesState.status === "success" ? (
             <>
+              {templateEditorState ? (
+                <View style={styles.editorPanel}>
+                  <TemplateEditor
+                    isSaving={updatingTemplateId !== null}
+                    key={
+                      templateEditorState.mode === "edit"
+                        ? `edit-${templateEditorState.template.id}`
+                        : "create"
+                    }
+                    mode={templateEditorState.mode}
+                    onCancel={() => {
+                      setTemplateEditorState(null);
+                      setTemplateEditorError(null);
+                    }}
+                    onSave={(draft) => {
+                      void handleSaveTemplateEditorDraft(draft);
+                    }}
+                    saveError={templateEditorError}
+                    template={
+                      templateEditorState.mode === "edit"
+                        ? templateEditorState.template
+                        : undefined
+                    }
+                  />
+                </View>
+              ) : null}
               <TemplateManagementList
+                onCreateTemplate={() => {
+                  setTemplateEditorError(null);
+                  setTemplateEditorState({ mode: "create" });
+                }}
+                onEditTemplate={(template) => {
+                  setTemplateEditorError(null);
+                  setTemplateEditorState({ mode: "edit", template });
+                }}
                 onToggleFavorite={(template) => {
                   void handleToggleFavorite(template);
                 }}
@@ -632,6 +720,14 @@ const styles = StyleSheet.create({
     color: "#0f172a",
     fontSize: 18,
     fontWeight: "700",
+  },
+  editorPanel: {
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: "#eff6ff",
   },
   previewBox: {
     maxHeight: 280,
