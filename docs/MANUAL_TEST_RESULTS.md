@@ -1,0 +1,169 @@
+# Manual Test Results
+
+## Native popup validation record — 2026-06-04
+
+Purpose: consolidate the current manual Android validation status for the native `ACTION_PROCESS_TEXT` popup after Tasks 010–020.
+
+This record is documentation-only. No product code was changed.
+
+### Validation environment
+
+| Item | Result |
+| --- | --- |
+| Current connected device observed by `adb devices` | `emulator-5554` |
+| AVD name | `Pixel_8_API_35` |
+| Device model observed by `adb shell getprop ro.product.model` | `sdk_gphone16k_arm64` |
+| Android version observed by `adb shell getprop ro.build.version.release` | `15` |
+| API level observed by `adb shell getprop ro.build.version.sdk` | `35` |
+| Installed AI packages observed in this task | ChatGPT: installed (`com.openai.chatgpt`); Claude: not listed; Gemini: not listed |
+| Build check run in this task | `cd android && ./gradlew :app:assembleDebug` passed |
+| Maestro smoke check | `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35` after launching `ProcessTextPopupActivity` with direct `ACTION_PROCESS_TEXT` test intents. |
+| Fresh install/run | `npm run android -- --device Pixel_8_API_35` was run by the user. Expo built successfully, installed `android/app/build/outputs/apk/debug/app-debug.apk`, started Metro, and opened `exp+prompt-actions://expo-development-client/?url=http%3A%2F%2F192.168.1.15%3A8081` on `Pixel_8_API_35`. |
+| Build/install result from user run | `BUILD SUCCESSFUL in 13s`; 304 actionable tasks: 10 executed, 294 up-to-date. |
+| Metro status from user run | Metro Bundler started; Android bundle completed in 992 ms for `node_modules/expo/AppEntry.js` with 689 modules. |
+| Expo Go | Not used. The run used the Expo development build. Expo Go is not valid for native process-text popup validation. |
+
+### Current implementation under validation
+
+- `ACTION_PROCESS_TEXT` / `text/plain` routes to native `ProcessTextPopupActivity`.
+- App icon launch should continue to open React Native `MainActivity`.
+- Native popup reads `Intent.EXTRA_PROCESS_TEXT` locally.
+- Native popup handles missing/blank selected text with an empty state.
+- Native popup bounds selected-text and generated-prompt previews.
+- Native popup currently has three hardcoded Kotlin templates:
+  - `Summarize`
+  - `Explain in simple terms`
+  - `Translate`
+- Kotlin rendering replaces `{{selection}}` in the selected template body.
+- `Copy prompt` uses Android clipboard APIs with the full generated prompt.
+- `More apps` uses Android's user-mediated share flow with the full generated prompt.
+- AI target detection is local and best-effort.
+- ChatGPT handoff uses documented Android intent/package-launch fallback behavior and remains user-mediated.
+- Claude and Gemini remain installed-only UI placeholders when detected.
+
+### Physical device source-app menu check — 2026-06-04
+
+User-reported results from a physical Pixel 10. Android version/API level and build identifier were not recorded for this pass.
+
+| Source app | Result | Notes |
+| --- | --- | --- |
+| Chrome | Passed | `Prompt Actions` appeared and the full flow worked as expected after tapping it. |
+| Firefox | Passed | `Prompt Actions` appeared and the full flow worked as expected after tapping it. |
+| Samsung Internet | Passed | `Prompt Actions` appeared and worked. |
+| Brave | Passed | `Prompt Actions` appeared and worked. |
+| Edge | Passed | `Prompt Actions` appeared and worked. |
+| Plain text editor | Passed | `Prompt Actions` appeared and worked. Exact app name was not recorded. |
+| Wikipedia | Not supported by source app / not shown | `Prompt Actions` did not appear in the selected-text context menu. |
+| Gmail | Not supported by source app / not shown | `Prompt Actions` did not appear in the selected-text context menu. |
+| Google Keep | Not supported by source app / not shown | `Prompt Actions` did not appear in the selected-text context menu. |
+| Messages | Not testable with standard selected-text flow | Could not select a part of message text to trigger the normal Android selected-text context menu; Messages showed its own built-in action UI instead. |
+| Google Docs | Not testable with standard selected-text flow | Selecting text in a document did not render the normal Android selected-text context menu. |
+| PDF readers | Not testable with standard selected-text flow | PDF readers usually showed their own PDF context menu rather than the standard Android process-text menu. Exact reader apps were not recorded. |
+| Reddit | Not supported by source app in normal reading flow | Text selection was not naturally supported in the app. User could click Reply to select text, but normal post text selection was limited to full post text and did not expose the desired flow. |
+
+Interpretation: `ACTION_PROCESS_TEXT` source-app exposure is app-dependent. When `Prompt Actions` appears, the current native popup flow was reported as working as expected. Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor are currently good smoke-test source apps. Wikipedia, Gmail, Google Keep, Messages, Google Docs, PDF readers, and Reddit should not be treated as guaranteed entry points for the MVP.
+
+### Physical device flow check — 2026-06-04
+
+User-reported results from a physical Pixel 10. Android version/API level and build identifier were not recorded for this pass.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| App icon opens React Native app | Passed | App icon opens the React Native full app, not the native popup. Note: the React Native screen is full-screen and does not account for status bar height. |
+| Cold start selected-text flow | Passed | Fully closed app → selected text in a supported source app → tapped `Prompt Actions`; native popup flow worked. |
+| Already-running selected-text flow | Passed | App already running/backgrounded → selected different text in a supported source app → tapped `Prompt Actions`; native popup flow worked. |
+| Multiline selected text | Passed | Multiline selected text worked through the popup flow. |
+| Very long selected text | Passed with UI follow-up | Popup preview truncates long selected text, but ChatGPT handoff used the full selected text rather than the truncated preview. Follow-up: consider making the selected-text box scrollable in the popup. |
+| Back dismiss | Passed | Back dismissed the native popup. |
+| Outside-tap dismiss | Passed | Tapping outside dismissed the native popup. |
+
+### Consolidated current status
+
+| Check | Status | Evidence / notes |
+| --- | --- | --- |
+| Android debug build | Passed | `cd android && ./gradlew :app:assembleDebug` passed in this task and previously after Tasks 016–020. |
+| Maestro direct process-text smoke tests | Passed | `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35`. These tests validate direct `ACTION_PROCESS_TEXT` popup behavior, not source-app context-menu exposure. |
+| Native validation target available | Passed | `adb devices` showed `emulator-5554` connected; model/API recorded above. |
+| Fresh install/run | Passed | User ran `npm run android -- --device Pixel_8_API_35`; Expo built successfully, installed the debug APK, started Metro, and opened the development build on the Pixel 8 API 35 emulator. |
+| App icon launches React Native full app | Passed | Physical Pixel 10 test reported app icon opens the React Native full app, not the native popup. Note: the React Native screen is full-screen and does not account for status bar height. |
+| `Prompt Actions` appears in selected-text menu | Previously passed | Original MainActivity spike passed on Android emulator `13.5_Freeform_API_33`. Native popup tasks 014/016/017 screenshots showed entry from Chrome selected text, but full current Task 020 matrix was not recorded. |
+| Tapping `Prompt Actions` opens native popup | Passed on supported source apps | User reported the full flow works as expected when `Prompt Actions` appears. Tasks 014, 016, 017, and 018 also reported native dialog-style popup opened from selected text. |
+| Source apps tested | Partially passed | Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor passed on a physical Pixel 10. Wikipedia, Gmail, and Google Keep did not show `Prompt Actions`. Messages, Google Docs, and PDF readers did not expose the standard selected-text context menu in the tested flow. Reddit did not support natural partial text selection in the normal reading flow. Chrome on `en.wikipedia.org` is also recorded for Tasks 013, 014, 016, and 017. Telegram remains unrecorded. |
+| Cold start from selected text | Passed | Physical Pixel 10 test reported fully closed app → selected text in a supported source app → `Prompt Actions` opened the native popup flow successfully. |
+| Already-running selected-text behavior | Passed | Physical Pixel 10 test reported already-running/backgrounded app → selected different text in a supported source app → `Prompt Actions` opened the native popup flow successfully. |
+| Normal selected text preview | Previously passed | Task 013 reported `Selected text received` with concise bounded preview on a Pixel 8 emulator; later screenshots also showed selected text received. |
+| Missing/empty selected text | Previously passed | Task 013 reported empty/missing text showed `No selected text was received.` without crashing. |
+| Whitespace-only selected text | Passed | User reported whitespace-only selected text shows the no-selected-text state in the Prompt Actions popup, which matches expected blank/whitespace handling. |
+| Long selected text preview | Passed with UI follow-up | Task 013 reported long selected text stayed bounded/truncated in the popup preview. Physical Pixel 10 test reported the popup preview truncates long selected text, but ChatGPT handoff sends the full selected text. Follow-up: consider a scrollable selected-text box in the popup. |
+| Back dismiss | Passed | Physical Pixel 10 test reported Back dismissal passed. Task 012 also reported Back dismissal manually verified. |
+| Outside-tap dismiss | Passed | Physical Pixel 10 test reported outside-tap dismissal passed. Task 012 also reported outside-tap dismissal manually verified. |
+| `Summarize` template | Previously passed for selection feedback; current generation not fully recorded | Task 014 reported tapping `Summarize` showed selection feedback. Generated prompt correctness after Kotlin rendering was reported generally in Task 015, but exact template/source text matrix was not recorded. |
+| `Explain in simple terms` template | Previously passed | Task 018 screenshot/report showed generated prompt preview after selecting `Explain in simple terms`. |
+| `Translate` template | Previously passed | Tasks 016 and 017 screenshots/reports showed generated prompt preview after selecting `Translate`. |
+| `{{selection}}` replacement correctness | Previously passed | Task 015 reported native Kotlin `{{selection}}` rendering verified. Exact selected text, multiline behavior, and very long selected-text behavior were not separately recorded. |
+| Multiline preservation | Passed | Physical Pixel 10 test reported multiline selected text worked through the popup flow. Exact copy/share/ChatGPT line-break matrix was not separately recorded. |
+| Copy prompt | Previously passed, incomplete completeness check | Task 016 reported Android clipboard preview appeared after tapping `Copy prompt`. Pasted full clipboard content was not separately recorded. |
+| More apps/share | Previously passed | Task 017 reported Android share sheet opened with the full generated prompt as plain text and ChatGPT appeared as a share target. |
+| ChatGPT installed behavior | Previously passed | Task 019 reported ChatGPT installed path verified and generated/selected prompt content was available in ChatGPT for manual submission. Current connected emulator has ChatGPT installed. |
+| ChatGPT unavailable behavior | Previously passed | Task 019 reported ChatGPT uninstalled path verified with local not-installed feedback. Task 020 changed unavailable target UX to hide/unavailable while preserving Copy/More apps; full matrix not separately recorded. |
+| Installed AI target visibility | Previously passed, incomplete matrix | Task 020 reported installed AI target detection behavior manually verified. Current connected emulator lists ChatGPT installed only; Claude/Gemini are not listed. Exact UI matrix was not recorded. |
+| Claude target behavior | Not run / partially defined | Claude is not listed on the current emulator. If detected, current design keeps it as guarded `Coming soon` placeholder. No manual result recorded. |
+| Gemini target behavior | Not run / partially defined | Gemini is not listed on the current emulator. If detected, current design keeps it as guarded `Coming soon` placeholder. No manual result recorded. |
+| No target-specific AI apps state | Not run | Not recorded with a device that has no ChatGPT/Claude/Gemini installed. |
+| No auto-submit | Previously passed by observation | Task 017 screenshots and Task 019 notes indicate handoff remained user-mediated; no auto-submit observed. |
+| No accessibility automation | Previously passed by scope/observation | No tasks added accessibility automation; manual notes report user-mediated flows. |
+| No backend/API/telemetry/network submission by app | Previously passed by scope/observation | Existing implementation is local-first; no backend/API/telemetry was added. Selected text is handed off only after explicit Copy, More apps/share, or AI target action. |
+
+### Privacy/user-control result
+
+- Selected text remains local in the app until the user explicitly chooses `Copy prompt`, `More apps`, or an AI handoff target.
+- Existing manual notes report user-mediated share/ChatGPT flows and no auto-submit.
+- No backend, telemetry, OpenAI API call, model execution, or automatic network submission was added during Tasks 010–020 or this documentation task.
+- This task did not inspect network traffic; it records implementation scope and observed/manual validation notes only.
+
+### Known gaps to test next
+
+- Fresh install/run of the current build was performed with `npm run android -- --device Pixel_8_API_35`, but selected-text popup UI checks are still not recorded for that run.
+- Current native popup path still needs a complete manual pass on the `Pixel_8_API_35` emulator, with screenshots or explicit notes for:
+  - exact Android version/API and build identifier for the physical Pixel 10 pass
+  - exact plain text editor app name
+  - pasted clipboard content after `Copy prompt`
+  - exact copy/share/ChatGPT line-break preservation matrix for multiline selected text
+  - exact installed-target visibility matrix for ChatGPT, Claude, and Gemini
+  - no-target-specific-AI-apps state
+- Existing prior results are useful but incomplete because several were reported from screenshots or task summaries without full device/API/source-app details.
+
+### Recommended next manual run template
+
+Use this checklist for the next complete validation pass and update this document with dated results.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Device/emulator model | Not run |  |
+| Android/API version | Not run |  |
+| Build/install command | Not run |  |
+| App icon opens React Native app | Not run |  |
+| Chrome shows `Prompt Actions` | Not run |  |
+| Chrome opens native popup | Not run |  |
+| Additional source app tested | Not run |  |
+| Cold start selected-text flow | Not run |  |
+| Already-running selected-text flow | Not run |  |
+| Normal selected text preview bounded | Not run |  |
+| Empty/missing selected text safe | Not run |  |
+| Whitespace-only selected text safe | Not run |  |
+| Long selected text bounded | Not run |  |
+| `Summarize` generation correct | Not run |  |
+| `Explain in simple terms` generation correct | Not run |  |
+| `Translate` generation correct | Not run |  |
+| Multiline preservation | Not run |  |
+| Copy prompt full paste verified | Not run |  |
+| More apps/share full prompt verified | Not run |  |
+| ChatGPT installed handoff verified | Not run |  |
+| ChatGPT unavailable fallback verified | Not run |  |
+| Claude target visibility/placeholder verified | Not run |  |
+| Gemini target visibility/placeholder verified | Not run |  |
+| No-target-specific-AI-apps state verified | Not run |  |
+| Back dismiss verified | Not run |  |
+| Outside-tap dismiss verified | Not run |  |
+| No auto-submit observed | Not run |  |
+| No automatic backend/API/telemetry submission observed | Not run |  |

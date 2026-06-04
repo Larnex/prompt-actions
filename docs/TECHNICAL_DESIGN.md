@@ -15,6 +15,7 @@ Current tooling:
 - Validation scripts: `npm run typecheck`, `npm run lint`, and `npm run test`.
 - Android run script: `npm run android`, mapped to `expo run:android`.
 - Unit test runner: Vitest for pure TypeScript logic tests.
+- E2E smoke runner: Maestro flows under `e2e/maestro/` for direct native popup `ACTION_PROCESS_TEXT` intent launch and UI assertions.
 
 Expo Go is not a valid runtime for the core Android integration because selected-text handling and the native contextual popup require Android manifest/activity behavior.
 
@@ -426,6 +427,7 @@ For TypeScript or React Native changes:
 For native Android changes:
 
 - Run the smallest relevant Android build check, for example Gradle assemble, when feasible.
+- Run `npm run e2e:maestro` when validating the native popup through direct `ACTION_PROCESS_TEXT` smoke coverage on an installed development build.
 - Do not use Expo Go as validation.
 - Do not claim emulator/device validation unless actually performed.
 
@@ -433,19 +435,11 @@ For native Android changes:
 
 Native validation must happen with an Android emulator or physical Android device.
 
-Test selected-text entry from supported apps where available:
-
-- Chrome
-- Gmail
-- Telegram
-- Google Keep
-- Google Docs
-- PDF reader
-- Reddit app or browser
+Test selected-text entry from supported apps where available. Manual validation shows source-app exposure is app-dependent: Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor exposed `Prompt Actions` on a physical Pixel 10; Wikipedia, Gmail, and Google Keep did not show it; Messages, Google Docs, PDF readers, and Reddit did not expose the desired standard selected-text context menu in the tested flow.
 
 Expected after native popup implementation:
 
-- Prompt Actions appears in supported selected-text menus.
+- Prompt Actions appears in supported selected-text menus. Not every Android app exposes `ACTION_PROCESS_TEXT` actions.
 - Tapping Prompt Actions opens the native dialog-style popup.
 - Selected text from `Intent.EXTRA_PROCESS_TEXT` is received correctly.
 - Empty/missing selected text does not crash.
@@ -468,6 +462,8 @@ The original MainActivity selected-text spike was manually validated on Android 
 - Already-running updates worked.
 
 This validates the old selected-text bridge spike only. Task 012 popup shape and dismiss behavior were later manually reported as verified, but emulator/device and source-app details were not recorded in this document. Task 013 selected-text received, empty-state, and long-preview behavior was manually reported as verified on a Pixel 8 emulator.
+
+Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULTS.md`. A physical Pixel 10 pass reported that the full native popup flow works when `Prompt Actions` appears, app-icon launch opens the React Native full app, cold start and already-running selected-text flows pass, whitespace-only text shows the no-selected-text state, multiline text works through the popup flow, and Back/outside-tap dismissal pass. Long selected text is truncated in the popup preview but the full selected text was reported as sent through ChatGPT handoff; a scrollable selected-text preview remains a UI follow-up.
 
 ## Implementation Sequence Recommendation
 

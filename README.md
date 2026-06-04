@@ -42,15 +42,20 @@ Run unit tests:
 
 npm run test
 
+Run native popup Maestro smoke tests after installing a development build:
+
+npm run e2e:maestro
+
 ## Android development-build notes
 
 Expo Go is not a valid validation target for selected-text behavior because `ACTION_PROCESS_TEXT` requires native Android manifest/activity behavior. Use an Expo development build through `npm run android` when validating native Android integration.
 
-Native selected-text implementation details are documented in `docs/TECHNICAL_DESIGN.md`. The initial development-build spike and the later dialog-style popup behavior have been manually validated; see `docs/DEBUGGING.md` for recorded details and gaps.
+Native selected-text implementation details are documented in `docs/TECHNICAL_DESIGN.md`. The initial development-build spike and the later dialog-style popup behavior have been manually validated; see `docs/DEBUGGING.md` and `docs/MANUAL_TEST_RESULTS.md` for recorded details and gaps. Maestro smoke tests can directly launch the native process-text popup with test intent data; source-app context-menu exposure remains manual because it varies by Android app.
 
 ## Known limitations
 
 - Android selected-text contextual menu integration currently routes to a validated native dialog-style popup with empty-state handling, bounded selected-text preview, three hardcoded template choices, native generated-prompt preview, native copy action, and native More apps/share action.
 - Local default template data, pure `{{selection}}` interpolation, grouped template picker, search, and in-memory favorites UI are implemented.
 - Generated prompts can be previewed and edited inline in the React Native shell, then copied or shared by explicit user action. The native popup can copy generated prompts, open Android's share chooser, detect installed AI targets, and hand off to ChatGPT with safe copy/open fallback; Claude/Gemini handoff, local storage, persistent favorites, and history are not implemented yet.
+- Android source-app support for `ACTION_PROCESS_TEXT` is app-dependent. Manual testing found Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor expose `Prompt Actions`, while some apps such as Wikipedia, Gmail, Google Keep, Messages, Google Docs, PDF readers, and Reddit did not expose the desired standard selected-text flow.
 - Further Android native validation requires an emulator or physical Android device; Expo Go is not sufficient.

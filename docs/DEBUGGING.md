@@ -24,6 +24,14 @@ Run unit tests:
 
 npm run test
 
+Run Maestro native popup smoke tests after installing a development build:
+
+npm run e2e:maestro
+
+Run Maestro native popup smoke tests on a specific adb device:
+
+npm run e2e:maestro -- emulator-5554
+
 Check the Android development-build command without building:
 
 npm run android -- --help
@@ -67,6 +75,29 @@ Validate the current selected-text route on an Android emulator or physical devi
 Useful native Android build check:
 
 cd android && ./gradlew :app:assembleDebug
+
+Useful native popup Maestro smoke check:
+
+npm run e2e:maestro
+
+The Maestro smoke check directly launches `ProcessTextPopupActivity` with `ACTION_PROCESS_TEXT` test data. It validates popup UI behavior, not source-app text-selection menu exposure. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
+
+Manual validation summary:
+
+- Consolidated native popup validation status is recorded in `docs/MANUAL_TEST_RESULTS.md`.
+- Keep this file for debugging commands and short task-by-task notes; update `docs/MANUAL_TEST_RESULTS.md` for complete dated manual validation passes.
+
+Manual validation reported after Task 021:
+
+- Result: documentation-only consolidation completed in `docs/MANUAL_TEST_RESULTS.md`.
+- Current connected device observed through adb: `emulator-5554`, AVD `Pixel_8_API_35`, model `sdk_gphone16k_arm64`, Android 15 / API 35.
+- Installed AI packages observed through adb: ChatGPT (`com.openai.chatgpt`) installed; Claude and Gemini package checks were not listed.
+- Automated check: `cd android && ./gradlew :app:assembleDebug` passed.
+- Maestro smoke check: `npm run e2e:maestro -- emulator-5554` passed on `Pixel_8_API_35` for direct `ACTION_PROCESS_TEXT` popup launch and UI assertions.
+- User run recorded: `npm run android -- --device Pixel_8_API_35` built successfully, installed `android/app/build/outputs/apk/debug/app-debug.apk`, started Metro, and opened the Expo development build URL on the emulator.
+- Manual selected-text source-app check on a physical Pixel 10 was reported: Chrome, Firefox, Samsung Internet, Brave, Edge, and a plain text editor showed `Prompt Actions`, and the full flow worked as expected when the action appeared; whitespace-only selected text showed the no-selected-text state as expected; Wikipedia, Gmail, and Google Keep did not show `Prompt Actions`; Messages, Google Docs, PDF readers, and Reddit did not expose the desired standard selected-text context menu in the tested flow.
+- Physical Pixel 10 flow checks reported as passed: app icon opens React Native full app, cold start selected-text flow, already-running selected-text flow, multiline selected text, very long selected text handoff completeness, Back dismiss, and outside-tap dismiss. Note: long selected text is truncated in the popup preview but the full selected text is sent to ChatGPT; consider a scrollable selected-text box.
+- Gaps: see `docs/MANUAL_TEST_RESULTS.md` for the consolidated pass/fail/not-run matrix.
 
 Manual validation reported after Task 020:
 

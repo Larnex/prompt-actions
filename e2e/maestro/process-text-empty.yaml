@@ -1,0 +1,5 @@
+appId: com.promptactions.app
+---
+- assertVisible: "Prompt Actions"
+- assertVisible: "No selected text was received."
+- back
