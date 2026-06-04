@@ -16,17 +16,24 @@ import {
 import { hasSelectedText } from "./src/features/processText/processTextHandoff";
 import { useProcessTextHandoff } from "./src/features/processText/useProcessTextHandoff";
 import { HistorySection } from "./src/features/history";
+import { SettingsSection } from "./src/features/settings";
 import {
   clearPromptHistory,
   deletePromptHistoryItem,
   deleteStoredTemplate,
   getAllStoredTemplates,
+  getAppSettings,
   getPopupEnabledTemplates,
   getPromptHistoryItems,
   initializeHistoryStorage,
+  initializeSettingsStorage,
   initializeTemplateStorage,
   insertPromptHistoryItem,
+  setAiHandoffTargetEnabled,
+  setHistoryEnabledSetting,
   upsertStoredTemplate,
+  type AiHandoffTargetSetting,
+  type AppSettings,
   type PromptHistoryItem,
 } from "./src/features/storage";
 import {
@@ -80,6 +87,11 @@ type PromptHistoryState =
   | { status: "success"; items: PromptHistoryItem[] }
   | { status: "failure"; items: PromptHistoryItem[]; message: string };
 
+type SettingsState =
+  | { status: "loading"; settings: AppSettings | null }
+  | { status: "success"; settings: AppSettings }
+  | { status: "failure"; settings: AppSettings | null; message: string };
+
 export default function App() {
   const handoff = useProcessTextHandoff();
   const hasHandoffText = hasSelectedText(handoff);
@@ -115,10 +127,19 @@ export default function App() {
   const [historyStatus, setHistoryStatus] = useState<string | null>(null);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [isClearHistoryPending, setIsClearHistoryPending] = useState(false);
+  const [settingsState, setSettingsState] = useState<SettingsState>({
+    status: "loading",
+    settings: null,
+  });
+  const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
+  const [settingsBusy, setSettingsBusy] = useState(false);
   const visibleGeneratedPrompt =
     generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
   const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
   const canHandoffPrompt = currentEditedPrompt.trim().length > 0;
+  const activeSettings = settingsState.settings;
+  const isHistorySavingEnabled = activeSettings?.historyEnabled ?? true;
+  const aiTargetSettings = activeSettings?.aiTargets ?? [];
 
   useEffect(() => {
     let isMounted = true;
@@ -156,6 +177,24 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadInitialSettings() {
+      const nextState = await loadSettingsState();
+
+      if (isMounted) {
+        setSettingsState(nextState);
+      }
+    }
+
+    void loadInitialSettings();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
     const nextState = await loadStoredTemplatesState();
     setStoredTemplatesState(nextState);
@@ -168,8 +207,23 @@ export default function App() {
     return nextState;
   }
 
+  async function refreshSettings(): Promise<SettingsState> {
+    const nextState = await loadSettingsState();
+    setSettingsState(nextState);
+    return nextState;
+  }
+
   async function handleSavePromptToHistory() {
-    if (!visibleGeneratedPrompt || !canHandoffPrompt || historyBusy) {
+    if (historyBusy) {
+      return;
+    }
+
+    if (!isHistorySavingEnabled) {
+      setHistoryStatus("History saving is turned off in settings. Existing history remains local and unchanged.");
+      return;
+    }
+
+    if (!visibleGeneratedPrompt || !canHandoffPrompt) {
       setHistoryStatus("Generate prompt text before saving to history.");
       return;
     }
@@ -267,6 +321,60 @@ export default function App() {
       setHistoryStatus(`Could not clear history. ${getErrorMessage(error)}`);
     } finally {
       setHistoryBusy(false);
+    }
+  }
+
+  async function handleToggleHistoryEnabled() {
+    if (settingsBusy || !activeSettings) {
+      return;
+    }
+
+    const nextHistoryEnabled = !activeSettings.historyEnabled;
+    setSettingsBusy(true);
+    setSettingsStatus(null);
+
+    try {
+      await setHistoryEnabledSetting(nextHistoryEnabled, new Date().toISOString());
+      const nextState = await refreshSettings();
+
+      if (nextState.status === "success") {
+        setSettingsStatus(
+          nextHistoryEnabled
+            ? "History saving is enabled. Save to history can add local entries."
+            : "History saving is disabled. Existing history remains local.",
+        );
+      }
+    } catch (error) {
+      await refreshSettings();
+      setSettingsStatus(`Could not update history setting. ${getErrorMessage(error)}`);
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
+
+  async function handleToggleAiTarget(target: AiHandoffTargetSetting) {
+    if (settingsBusy) {
+      return;
+    }
+
+    const nextIsEnabled = !target.isEnabled;
+    setSettingsBusy(true);
+    setSettingsStatus(null);
+
+    try {
+      await setAiHandoffTargetEnabled(target.id, nextIsEnabled, new Date().toISOString());
+      const nextState = await refreshSettings();
+
+      if (nextState.status === "success") {
+        setSettingsStatus(
+          `${target.label} AI target ${nextIsEnabled ? "enabled" : "disabled"} locally. Native popup behavior is unchanged for now.`,
+        );
+      }
+    } catch (error) {
+      await refreshSettings();
+      setSettingsStatus(`Could not update AI target setting. ${getErrorMessage(error)}`);
+    } finally {
+      setSettingsBusy(false);
     }
   }
 
@@ -842,7 +950,7 @@ export default function App() {
                 }}
                 style={({ pressed }) => [
                   styles.handoffButton,
-                  !canHandoffPrompt || historyBusy
+                  !canHandoffPrompt || historyBusy || !isHistorySavingEnabled
                     ? styles.handoffButtonDisabled
                     : null,
                   pressed ? styles.handoffButtonPressed : null,
@@ -851,12 +959,12 @@ export default function App() {
               >
                 <Text
                   style={
-                    canHandoffPrompt && !historyBusy
+                    canHandoffPrompt && !historyBusy && isHistorySavingEnabled
                       ? styles.handoffButtonText
                       : styles.handoffButtonTextDisabled
                   }
                 >
-                  Save to history
+                  {isHistorySavingEnabled ? "Save to history" : "History saving off"}
                 </Text>
               </Pressable>
             </View>
@@ -865,6 +973,29 @@ export default function App() {
             ) : null}
           </View>
         ) : null}
+
+        <View style={styles.card}>
+          <SettingsSection
+            aiTargets={aiTargetSettings}
+            historyEnabled={isHistorySavingEnabled}
+            isBusy={settingsBusy || settingsState.status === "loading"}
+            loadError={
+              settingsState.status === "failure" ? settingsState.message : null
+            }
+            onRefreshSettings={() => {
+              setSettingsStatus(null);
+              setSettingsState({ status: "loading", settings: activeSettings });
+              void refreshSettings();
+            }}
+            onToggleAiTarget={(target) => {
+              void handleToggleAiTarget(target);
+            }}
+            onToggleHistoryEnabled={() => {
+              void handleToggleHistoryEnabled();
+            }}
+            settingsStatus={settingsStatus}
+          />
+        </View>
 
         <View style={styles.card}>
           <HistorySection
@@ -964,6 +1095,21 @@ async function loadPromptHistoryState(): Promise<PromptHistoryState> {
     return {
       status: "failure",
       items: [],
+      message: getErrorMessage(error),
+    };
+  }
+}
+
+async function loadSettingsState(): Promise<SettingsState> {
+  try {
+    await initializeSettingsStorage();
+    const settings = await getAppSettings();
+
+    return { status: "success", settings };
+  } catch (error) {
+    return {
+      status: "failure",
+      settings: null,
       message: getErrorMessage(error),
     };
   }
