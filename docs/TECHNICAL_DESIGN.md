@@ -363,11 +363,12 @@ The current Expo development build may include development permissions such as i
 Current React Native app shell already contains still-valid pieces:
 
 - Process-text handoff display.
-- Default template data.
+- Default template seed data.
 - `{{selection}}` interpolation.
-- Grouped template picker.
-- Search.
-- In-memory favorites.
+- Grouped stored-template picker.
+- Template search.
+- Dedicated stored-template management list.
+- SQLite-backed favorite and popup-enabled toggles.
 - Editable prompt preview.
 - Copy and share actions.
 - Vitest coverage for pure template logic.
@@ -378,7 +379,7 @@ Stale or transitional behavior:
 
 - React Native still contains the earlier selected-text contextual workflow UI, but `ACTION_PROCESS_TEXT` now routes to the native popup.
 - React Native copy/share remains available in the full app shell; native popup copy/share is now available for generated popup prompts.
-- React Native template picker favorites and popup-enabled toggles are persisted in shared SQLite, but create/edit/duplicate/delete/reorder UI does not exist yet.
+- React Native has a stored-template management list for viewing templates and toggling favorite/popup-enabled state, but create/edit/duplicate/delete/reorder UI does not exist yet.
 - Shared SQLite template storage exists, the native popup reads popup-enabled templates from it, and the React Native debug shell can update favorite and popup-enabled template state.
 - The native popup keeps temporary hardcoded Kotlin templates as fallback when shared storage is missing, unreadable, or has no enabled readable rows.
 - The native AI-focused handoff picker detects installed ChatGPT, Claude, and Gemini apps before showing target-specific buttons. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
@@ -456,7 +457,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - Native copy and More apps/share actions exist for generated prompts in the popup.
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native debug shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
-- React Native product template-management remains limited to the existing debug-shell picker plus favorite and popup-enabled toggles; full create/edit/duplicate/delete/reorder UI does not exist yet.
+- React Native product template-management now includes a dedicated stored-template management list plus persisted favorite and popup-enabled toggles. Full create/edit/duplicate/delete/reorder UI does not exist yet.
 - Persisted settings, AI handoff targets, and history do not exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.

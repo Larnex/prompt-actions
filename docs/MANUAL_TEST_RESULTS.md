@@ -170,6 +170,34 @@ Purpose: record manual verification for connecting the React Native template pic
 - Native popup sync after changing `isEnabledInPopup` from React Native was not recorded with a detailed source-app or direct-intent matrix.
 - Full template CRUD remains out of scope; React Native management is currently limited to the existing picker plus favorite and popup-enabled toggles.
 
+### Task 029 React Native template management list validation — 2026-06-04
+
+Purpose: record validation for adding a dedicated React Native stored-template management list.
+
+#### Automated/inspection validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Package scripts inspected | Passed | `package.json` contains `typecheck`, `lint`, `test`, `android`, and `e2e:maestro`. |
+| Changed files inspected | Passed | Task 029 changed React Native/template/docs files only; no native Android implementation files were changed. |
+| `npm run typecheck` | Passed | Completed successfully. |
+| `npm run lint` | Passed | Completed successfully. |
+| `npm run test` | Passed | Vitest: 6 files passed, 18 tests passed. |
+
+#### Runtime/manual validation record
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| React Native management list runtime UI | Not run | No emulator/device validation was performed for Task 029. |
+| Favorite/popup toggle persistence from management list | Not run | Code reuses existing persisted Task 028 handlers; reload/reopen persistence was not manually rechecked. |
+| Native popup sync after toggling popup visibility | Not run | No selected-text/native popup pass was performed for Task 029. |
+
+#### Task 029 known gaps
+
+- Device/emulator runtime behavior for the new management list is not recorded.
+- Native popup sync after changing popup-enabled state from the management list is not recorded.
+- Full template create/edit/duplicate/delete/reorder flows remain out of scope and are not implemented.
+
 ### Consolidated current status
 
 | Check | Status | Evidence / notes |

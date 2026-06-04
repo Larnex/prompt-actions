@@ -23,6 +23,7 @@ import {
 } from "./src/features/storage";
 import {
   generatePromptFromTemplate,
+  TemplateManagementList,
   TemplatePicker,
   updateTemplateFavoriteState,
   updateTemplatePopupEnabledState,
@@ -336,9 +337,7 @@ export default function App() {
           ) : null}
           {storedTemplatesState.status === "success" ? (
             <>
-              <TemplatePicker
-                canGeneratePrompt={hasHandoffText}
-                onSelectTemplate={handleSelectTemplate}
+              <TemplateManagementList
                 onToggleFavorite={(template) => {
                   void handleToggleFavorite(template);
                 }}
@@ -355,6 +354,30 @@ export default function App() {
               ) : null}
             </>
           ) : null}
+        </View>
+
+        <View style={styles.card}>
+          {storedTemplatesState.status === "success" ? (
+            <TemplatePicker
+              canGeneratePrompt={hasHandoffText}
+              onSelectTemplate={handleSelectTemplate}
+              onToggleFavorite={(template) => {
+                void handleToggleFavorite(template);
+              }}
+              onTogglePopupEnabled={(template) => {
+                void handleTogglePopupEnabled(template);
+              }}
+              templates={storedTemplatesState.templates}
+              updatingTemplateId={updatingTemplateId}
+            />
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>Templates unavailable</Text>
+              <Text style={styles.emptyText}>
+                The prompt picker will appear after local template storage loads.
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.card}>

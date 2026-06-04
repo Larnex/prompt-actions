@@ -102,6 +102,12 @@ Manual validation summary:
 - Consolidated native popup validation status is recorded in `docs/MANUAL_TEST_RESULTS.md`.
 - Keep this file for debugging commands and short task-by-task notes; update `docs/MANUAL_TEST_RESULTS.md` for complete dated manual validation passes.
 
+Validation after Task 029:
+
+- Result: the React Native app now has a dedicated stored-template management list that reuses the existing SQLite-backed favorite and popup-enabled toggle handlers.
+- Automated checks: `npm run typecheck`, `npm run lint`, and `npm run test` passed during Task 029 validation.
+- Gaps: no emulator/device runtime UI pass was performed for Task 029, and native popup sync after toggling popup visibility from the management list was not manually rechecked.
+
 Manual validation reported after Task 028:
 
 - Result: user reported the React Native shared-template picker reads/writes SQLite successfully after Task 028.

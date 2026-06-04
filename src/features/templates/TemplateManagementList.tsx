@@ -1,0 +1,342 @@
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { filterTemplates } from './templateFilters';
+import { groupTemplatesByCategory } from './templateGrouping';
+import { getTemplateBodyPreview } from './templateBodyPreview';
+import type { PromptTemplate } from './templateTypes';
+
+type TemplateManagementListProps = {
+  templates: PromptTemplate[];
+  onToggleFavorite: (template: PromptTemplate) => void;
+  onTogglePopupEnabled: (template: PromptTemplate) => void;
+  updatingTemplateId?: string | null;
+};
+
+export function TemplateManagementList({
+  templates,
+  onToggleFavorite,
+  onTogglePopupEnabled,
+  updatingTemplateId = null,
+}: TemplateManagementListProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const favoriteTemplateIds = useMemo(
+    () => new Set(templates.filter((template) => template.isFavorite).map((template) => template.id)),
+    [templates],
+  );
+
+  const templateGroups = useMemo(() => {
+    const filteredTemplates = filterTemplates(templates, {
+      searchQuery,
+      favoriteTemplateIds,
+      showFavoritesOnly: false,
+    });
+
+    return groupTemplatesByCategory(filteredTemplates);
+  }, [favoriteTemplateIds, searchQuery, templates]);
+
+  const popupEnabledCount = templates.filter((template) => template.isEnabledInPopup).length;
+  const favoriteCount = templates.filter((template) => template.isFavorite).length;
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Template management</Text>
+        <Text style={styles.helperText}>
+          Manage local template visibility and favorites. Create, edit, duplicate, delete, and reorder actions are future tasks.
+        </Text>
+        <Text style={styles.summaryText}>
+          {templates.length} templates · {popupEnabledCount} shown in popup · {favoriteCount} favorites
+        </Text>
+      </View>
+
+      <TextInput
+        accessibilityLabel="Search managed templates"
+        autoCapitalize="none"
+        autoCorrect={false}
+        onChangeText={setSearchQuery}
+        placeholder="Search managed templates"
+        style={styles.searchInput}
+        value={searchQuery}
+      />
+
+      {templates.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>No templates in storage</Text>
+          <Text style={styles.emptyText}>Local template storage initialized, but no templates were found.</Text>
+        </View>
+      ) : null}
+
+      {templates.length > 0 && templateGroups.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>No managed templates found</Text>
+          <Text style={styles.emptyText}>Try a different search.</Text>
+        </View>
+      ) : null}
+
+      {templateGroups.map((group) => (
+        <View key={group.category} style={styles.categoryGroup}>
+          <Text style={styles.categoryTitle}>{group.category}</Text>
+          <View style={styles.templateList}>
+            {group.templates.map((template) => {
+              const isUpdating = updatingTemplateId !== null;
+
+              return (
+                <View key={template.id} style={styles.templateCard}>
+                  <View style={styles.templateHeader}>
+                    <View style={styles.templateTitleColumn}>
+                      <Text style={styles.templateTitle}>{template.title}</Text>
+                      <Text style={styles.templateMeta}>
+                        {template.isDefault ? 'Default template' : 'User template'} · Sort {template.sortOrder}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.popupStatusBadge,
+                        template.isEnabledInPopup ? styles.popupStatusBadgeOn : styles.popupStatusBadgeOff,
+                      ]}
+                    >
+                      <Text
+                        style={
+                          template.isEnabledInPopup
+                            ? styles.popupStatusBadgeTextOn
+                            : styles.popupStatusBadgeTextOff
+                        }
+                      >
+                        {template.isEnabledInPopup ? 'Popup on' : 'Popup off'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.bodyPreview}>{getTemplateBodyPreview(template.body)}</Text>
+
+                  <View style={styles.stateRow}>
+                    <Text style={styles.stateText}>{template.isFavorite ? 'Favorite' : 'Not favorited'}</Text>
+                    <Text style={styles.stateText}>
+                      {template.isEnabledInPopup ? 'Shown in native popup' : 'Hidden from native popup'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.actionsRow}>
+                    <Pressable
+                      accessibilityLabel={`${template.isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onToggleFavorite(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        template.isFavorite ? styles.favoriteButtonActive : null,
+                        isUpdating ? styles.actionButtonDisabled : null,
+                        pressed ? styles.actionButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={template.isFavorite ? styles.favoriteButtonTextActive : styles.actionButtonText}>
+                        {template.isFavorite ? 'Remove favorite' : 'Add favorite'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityLabel={`${
+                        template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'
+                      } ${template.title}`}
+                      accessibilityRole="button"
+                      disabled={isUpdating}
+                      onPress={() => {
+                        onTogglePopupEnabled(template);
+                      }}
+                      style={({ pressed }) => [
+                        styles.actionButton,
+                        template.isEnabledInPopup ? styles.popupButtonActive : null,
+                        isUpdating ? styles.actionButtonDisabled : null,
+                        pressed ? styles.actionButtonPressed : null,
+                      ]}
+                    >
+                      <Text style={template.isEnabledInPopup ? styles.popupButtonTextActive : styles.actionButtonText}>
+                        {template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 14,
+  },
+  header: {
+    gap: 8,
+  },
+  heading: {
+    color: '#0f172a',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  helperText: {
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  summaryText: {
+    color: '#334155',
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: '#0f172a',
+    backgroundColor: '#ffffff',
+    fontSize: 15,
+  },
+  emptyBox: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#f8fafc',
+  },
+  emptyTitle: {
+    marginBottom: 4,
+    color: '#0f172a',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  emptyText: {
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  categoryGroup: {
+    gap: 8,
+  },
+  categoryTitle: {
+    color: '#334155',
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  templateList: {
+    gap: 10,
+  },
+  templateCard: {
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 14,
+    padding: 12,
+    backgroundColor: '#f8fafc',
+  },
+  templateHeader: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  templateTitleColumn: {
+    flex: 1,
+    gap: 4,
+  },
+  templateTitle: {
+    color: '#0f172a',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  templateMeta: {
+    color: '#64748b',
+    fontSize: 12,
+  },
+  popupStatusBadge: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  popupStatusBadgeOn: {
+    borderColor: '#2563eb',
+    backgroundColor: '#eff6ff',
+  },
+  popupStatusBadgeOff: {
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f1f5f9',
+  },
+  popupStatusBadgeTextOn: {
+    color: '#1d4ed8',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  popupStatusBadgeTextOff: {
+    color: '#475569',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  bodyPreview: {
+    color: '#334155',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  stateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  stateText: {
+    color: '#64748b',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  actionButton: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    backgroundColor: '#ffffff',
+  },
+  actionButtonDisabled: {
+    opacity: 0.55,
+  },
+  actionButtonPressed: {
+    opacity: 0.8,
+  },
+  actionButtonText: {
+    color: '#334155',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  favoriteButtonActive: {
+    borderColor: '#f59e0b',
+    backgroundColor: '#fffbeb',
+  },
+  favoriteButtonTextActive: {
+    color: '#d97706',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  popupButtonActive: {
+    borderColor: '#2563eb',
+    backgroundColor: '#eff6ff',
+  },
+  popupButtonTextActive: {
+    color: '#1d4ed8',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+});
