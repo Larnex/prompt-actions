@@ -213,9 +213,13 @@ Longer-term, template data should come from shared local storage so the native p
 
 ## Shared Local Storage
 
-No shared local storage layer is implemented yet.
+No shared local storage layer is implemented yet, but the storage direction is now documented in `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md`.
 
-The target architecture requires storage that both native Kotlin and React Native can access.
+The target architecture requires storage that both native Kotlin and React Native can access. The chosen direction is SQLite:
+
+- React Native should use `expo-sqlite` for template, settings, AI target, and history reads/writes.
+- The native Kotlin popup should read the same app-local SQLite database directly through Android SQLite APIs, behind a small storage adapter.
+- Hardcoded Kotlin popup templates remain fallback/default seed data until persistence is implemented.
 
 Storage must support:
 
@@ -226,62 +230,14 @@ Storage must support:
 - AI handoff target settings.
 - Prompt history if history is enabled.
 
-Possible options:
-
-### Option A: SharedPreferences / DataStore + React Native Bridge
-
-Good for simple settings and template JSON.
-
-Pros:
-
-- Native Kotlin access is straightforward.
-- Works well for the popup.
-- Small storage footprint.
-
-Cons:
-
-- React Native needs a bridge/module or compatible library path.
-- Complex history/search may become awkward.
-
-### Option B: SQLite
-
-Good if history, search, and relational template data become important.
-
-Pros:
-
-- Native Kotlin and React Native can share a durable database.
-- Better for history and future search.
-
-Cons:
-
-- More setup and schema management.
-- Requires careful library choice for React Native compatibility.
-
-### Option C: MMKV
-
-Good for fast key-value storage if native and React Native access are both available and stable.
-
-Pros:
-
-- Fast.
-- Good for settings and template JSON.
-
-Cons:
-
-- Adds dependency and native integration complexity.
-- Must verify Kotlin and React Native access patterns before adopting.
-
-### Storage Recommendation
-
-For the native popup spike:
-
-- Use hardcoded Kotlin templates.
-- Do not add storage yet unless the task explicitly requires persistence.
+The previous options considered were SharedPreferences/DataStore with a React Native bridge, MMKV, and SQLite. SQLite was chosen because it better fits structured templates, ordering, settings, and future history without introducing a second storage engine.
 
 Before implementing persistent templates/history:
 
-- Add an ADR or technical-design update choosing shared storage.
-- Prove both Kotlin popup and React Native full app can read/write the selected storage safely.
+- Add the SQLite dependency and schema only in a scoped implementation task.
+- Prove React Native can create/update records in SQLite.
+- Prove the Kotlin popup can read enabled templates from the same database without loading React Native.
+- Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
 
 ## Data Contracts
 
@@ -487,7 +443,7 @@ Task 021 consolidated native popup manual validation in `docs/MANUAL_TEST_RESULT
 - Native Kotlin `{{selection}}` rendering exists for the hardcoded popup templates only; templates are not yet loaded from React Native or shared storage.
 - Native copy and More apps/share actions exist for generated prompts in the popup.
 - An AI-focused handoff picker exists with installed-target detection for ChatGPT, Claude, and Gemini. ChatGPT handoff uses safe copy-open fallback; Claude/Gemini remain UI-only placeholders when detected.
-- No shared local storage exists yet.
+- Shared local storage is decided in ADR `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md`, but it is not implemented yet.
 - No persisted templates, settings, or history exist yet.
 - Current ADR for using `MainActivity` is stale relative to the native popup target and should be superseded or updated.
 - Direct native Android changes are not yet reproducible through an Expo config plugin; if prebuild regeneration becomes routine, this needs a reproducibility plan.
