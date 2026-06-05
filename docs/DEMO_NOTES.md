@@ -14,6 +14,31 @@ One-sentence pitch:
 
 Select text anywhere Android exposes process-text actions, tap `Prompt Actions`, choose a reusable template, then copy/share or hand off the generated prompt to an AI app under user control.
 
+## Polished native popup screenshots
+
+These screenshots show the current polished native popup from a direct emulator `ACTION_PROCESS_TEXT` launch. They are useful for portfolio/readme review, but they do not prove third-party source-app context-menu exposure; source-app support remains manual and app-dependent.
+
+Launch context used for both screenshots:
+
+- Date: 2026-06-05.
+- Device: `emulator-5554` Android development build.
+- Source: direct adb launch of `com.promptactions.app/.ProcessTextPopupActivity` with `android.intent.action.PROCESS_TEXT` and a sample selected-text extra.
+- App state: cleared before launch so the fallback native templates were shown.
+
+### Template picker state
+
+![Polished native popup template picker](assets/native-popup-polished-template-picker.png)
+
+Shows the dialog-style native popup with the product header, selected-text preview, compact template rows with local icons, and the `Manage templates` action. This screenshot validates visual/demo state only; it does not validate a real source app exposing `Prompt Actions`.
+
+### Generated prompt and handoff state
+
+![Polished native popup generated prompt](assets/native-popup-polished-generated-prompt.png)
+
+Shows the generated-prompt state after selecting `Summarize`, including the visible back affordance, generated prompt preview, AI handoff row, and user-mediated `Copy prompt` / `Share` actions. This screenshot does not validate clipboard payloads, share payloads, or AI target behavior; see `MANUAL_TEST_RESULTS.md` for what was actually run.
+
+The current Milestone 18 runtime record is in `docs/MANUAL_TEST_RESULTS.md` under `Milestone 18 native popup validation — 2026-06-05`. That pass used direct `ACTION_PROCESS_TEXT` plus Maestro for the polished popup smoke and recorded source-app checks as not run for that dated pass.
+
 ## Suggested live demo sequence
 
 Before starting, use a supported Android emulator or physical device with an installed Expo development build. Expo Go is not valid for this native integration.
@@ -41,8 +66,9 @@ A short recorded demo can be 60-90 seconds:
 2. Native contextual flow: select text, tap `Prompt Actions`, choose a template, preview generated prompt.
 3. User control: tap Copy or More apps; note there is no auto-submit.
 4. Full app management: show React Native template management/history/settings surface.
-5. Architecture callout: Kotlin popup + React Native app + shared SQLite.
-6. Limitations card: source-app support varies; Expo development build required; AI handoff behavior varies by target app.
+5. Optional screenshot card: show the two polished popup screenshots above if a live source-app text-selection demo is risky.
+6. Architecture callout: Kotlin popup + React Native app + shared SQLite.
+7. Limitations card: source-app support varies; Expo development build required; AI handoff behavior varies by target app.
 
 Optional longer version:
 
@@ -100,7 +126,7 @@ Current native AI status:
 
 - ChatGPT has an implemented copy/open fallback path when available.
 - Claude and Gemini remain guarded placeholder behavior when detected.
-- Native popup does not yet consume persisted AI target settings from React Native settings.
+- Native popup reads persisted enabled AI target settings when shared SQLite settings are available and falls back safely when they are not.
 
 ### Native popup does not write history yet
 
@@ -114,7 +140,7 @@ Manual records are useful but have some gaps, including missing device/source-ap
 
 ### Native Android reproducibility after prebuild
 
-Native Android files are checked in directly. The native integration is not yet represented as an Expo config plugin, so routine prebuild regeneration would need a reproducibility plan.
+Native Android files are checked in directly, and the repository includes a local Expo config plugin for native Android reproducibility. Future native changes still need to keep checked-in Android files and `plugins/android/` templates aligned.
 
 ### MVP platform scope
 
