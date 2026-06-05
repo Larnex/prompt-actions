@@ -236,7 +236,7 @@ async function setHasSeededDefaultTemplates(database: SQLiteDatabase): Promise<v
 
 async function getAllStoredTemplatesWithDatabase(database: SQLiteDatabase): Promise<PromptTemplate[]> {
   const rows = await database.getAllAsync<PromptTemplateRow>(
-    `${SELECT_TEMPLATE_ROWS_SQL} ORDER BY sort_order ASC, title COLLATE NOCASE ASC`,
+    `${SELECT_TEMPLATE_ROWS_SQL} ORDER BY sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC`,
   );
 
   return rows.map(promptTemplateFromRow);
@@ -244,7 +244,7 @@ async function getAllStoredTemplatesWithDatabase(database: SQLiteDatabase): Prom
 
 async function getPopupEnabledTemplatesWithDatabase(database: SQLiteDatabase): Promise<PromptTemplate[]> {
   const rows = await database.getAllAsync<PromptTemplateRow>(
-    `${SELECT_TEMPLATE_ROWS_SQL} WHERE is_enabled_in_popup = 1 ORDER BY sort_order ASC, title COLLATE NOCASE ASC`,
+    `${SELECT_TEMPLATE_ROWS_SQL} WHERE is_enabled_in_popup = 1 ORDER BY sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC`,
   );
 
   return rows.map(promptTemplateFromRow);

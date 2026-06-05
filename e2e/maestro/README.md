@@ -32,6 +32,7 @@ Shared subflows:
 - Reset-default-template behavior from the React Native settings section, including explicit confirmation, cancel, local success status, restored bundled defaults, preserved custom templates, and continued settings toggle usability.
 - React Native history behavior through visible product UI: local source text prompt generation, explicit save, copy feedback, delete one, cancel clear, and confirm clear.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
+- Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
 
 ## What they do not cover
 

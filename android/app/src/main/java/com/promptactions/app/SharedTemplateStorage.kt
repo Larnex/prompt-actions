@@ -48,7 +48,7 @@ internal class SharedTemplateStorage(
       SELECT id, title, body
       FROM $PROMPT_TEMPLATES_TABLE_NAME
       WHERE is_enabled_in_popup = 1
-      ORDER BY sort_order ASC, title COLLATE NOCASE ASC
+      ORDER BY sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC
       """.trimIndent(),
       null
     ).use { cursor ->
