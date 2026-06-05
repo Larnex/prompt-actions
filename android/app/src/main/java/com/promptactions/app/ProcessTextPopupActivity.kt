@@ -284,7 +284,8 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
+      val enabledAiTargetSettings = SharedAiTargetSettingsStorage(this).getEnabledAiTargetsOrNull()
+      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets(enabledAiTargetSettings)
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)

@@ -61,6 +61,7 @@ const KOTLIN_SOURCE_TEMPLATES = [
   'ProcessTextPopupActivity.kt',
   'ProcessTextState.kt',
   'PromptTemplateRenderer.kt',
+  'SharedAiTargetSettingsStorage.kt',
   'SharedTemplateStorage.kt',
 ];
 

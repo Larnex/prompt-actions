@@ -29,8 +29,9 @@ internal data class AiTarget(
 internal class AiTargetDetector(
   private val packageManager: PackageManager
 ) {
-  fun detectAvailableAiTargets(): Set<AiTargetId> {
+  fun detectAvailableAiTargets(enabledTargetIds: Set<AiTargetId>? = null): Set<AiTargetId> {
     return AiTargetPackages.supportedTargets
+      .filter { aiTarget -> enabledTargetIds?.contains(aiTarget.id) ?: true }
       .filter { aiTarget -> isAiTargetAvailable(aiTarget) }
       .map { aiTarget -> aiTarget.id }
       .toSet()

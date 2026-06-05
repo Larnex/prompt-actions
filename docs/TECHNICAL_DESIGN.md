@@ -252,14 +252,14 @@ Current React Native database contract:
 - React Native history storage helpers can initialize `prompt_history`, insert complete caller-provided history entries, list entries newest first, delete one history entry, and clear all history rows without modifying templates.
 - The React Native full app shell includes a local source-text input for composing prompts in the management app. Android selected-text entry uses the native popup instead of the React Native shell, and the local source text is not persisted by itself.
 - The React Native full app shell includes a local history section that loads entries from SQLite, shows empty/history states, copies previous generated prompts, deletes one entry, clears all entries with confirmation, and can save the current React Native prompt preview only after an explicit user tap.
-- React Native settings storage helpers can initialize local `app_settings` and `ai_handoff_targets` tables, persist the history-enabled setting, and persist enabled/disabled states for the default ChatGPT, Claude, and Gemini target rows. The full app settings section can toggle those values locally; the native popup does not consume them yet.
+- React Native settings storage helpers can initialize local `app_settings` and `ai_handoff_targets` tables, persist the history-enabled setting, and persist enabled/disabled states for the default ChatGPT, Claude, and Gemini target rows. The full app settings section can toggle those values locally, and the native popup reads enabled AI target rows from shared SQLite when available.
 - The React Native settings section can explicitly reset bundled default templates by upserting the current default template rows back into SQLite after confirmation. This recreates missing defaults and restores edited defaults while preserving custom templates, history, and settings.
-- The native popup reads enabled templates directly from SQLite without loading React Native and falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable.
+- The native popup reads enabled templates directly from SQLite without loading React Native and falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable. It also reads persisted enabled AI target settings from `ai_handoff_targets` and falls back to existing installed-target detection when settings storage is missing, unreadable, or has no known target rows.
 
 Before connecting additional persistent history product flows:
 
 - Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
-- Wire native popup reads for persisted AI target settings only in a scoped future task.
+- Keep native popup reads of persisted AI target settings crash-safe and fallback-only when settings storage is unavailable or corrupt.
 - Do not silently persist selected text or generated prompts from template selection, copy/share, app launch, or native popup use.
 
 ## Data Contracts
@@ -477,6 +477,6 @@ Future work should follow `docs/IMPLEMENTATION_PLAN.md`, starting with task `043
 - React Native-side shared template storage foundation exists with `expo-sqlite`, and the React Native management shell has a user-reported-passing runtime smoke action for initialization/read/idempotency checks.
 - React Native product template-management now includes a dedicated stored-template management list, persisted favorite and popup-enabled toggles, create/edit template UI, and duplicate/delete actions backed by shared SQLite. Reorder UI does not exist yet.
 - React Native local history storage helpers, the `prompt_history` table, a full-app local source-text prompt generation path, and a full-app history section exist. The history section reads local entries, supports explicit save/copy/delete/clear actions, and intentionally does not auto-save from app launch, text input, template selection, copy/share, or native popup use.
-- React Native persisted settings now include a history-enabled toggle, local enabled/disabled settings for ChatGPT, Claude, and Gemini handoff targets, and an explicit reset action for bundled default templates. The native popup does not read AI target settings yet, but it can reflect reset default templates through the existing SQLite template read path.
+- React Native persisted settings now include a history-enabled toggle, local enabled/disabled settings for ChatGPT, Claude, and Gemini handoff targets, and an explicit reset action for bundled default templates. The native popup reads the AI target enabled settings through shared SQLite when available and can reflect reset default templates through the existing SQLite template read path.
 - `docs/adr/2026-06-03-use-mainactivity-for-android-process-text-entry.md` is superseded by the native popup ADR and remains only as historical spike context.
 - Native Android reproducibility is covered by the local config plugin registered in `app.json`; future native popup changes must keep checked-in Android files and `plugins/android/` templates aligned.
