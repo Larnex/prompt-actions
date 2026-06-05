@@ -1,6 +1,6 @@
 # Release Readiness and Native Reproducibility
 
-This document is a checklist and plan. It does not mean the app is ready for public app-store release, and it does not implement an Expo config plugin yet.
+This document is a checklist and plan. It does not mean the app is ready for public app-store release. A local Expo config plugin exists for Android native reproducibility support, but full regenerated-output validation remains a release-readiness gap.
 
 ## Current release posture
 
@@ -13,6 +13,48 @@ Prompt Actions is currently best described as an Android-first portfolio/MVP dev
 - Shared local data uses SQLite through `expo-sqlite` and native Android SQLite reads.
 - Manual source-app validation is recorded, but not every Android app exposes `ACTION_PROCESS_TEXT`.
 
+## Final readiness pass — 2026-06-05
+
+Purpose: record the final Milestone 18 portfolio/MVP readiness pass after polished native popup validation, demo notes/screenshots, and README updates.
+
+Release posture after this pass: Prompt Actions is in a commit-ready Android portfolio/MVP state, not an app-store/public-production release. Public release would still require the gaps listed below, especially a fresh source-app manual matrix and full regenerated-output validation.
+
+### Commands run in this pass
+
+| Command | Result | Notes |
+| --- | --- | --- |
+| `npx expo config --type prebuild` | Passed | Config loaded the Android-only Expo app and the local `./plugins/withPromptActionsAndroid` config plugin. |
+| `npm run typecheck` | Passed | TypeScript completed with no reported errors. |
+| `npm run lint` | Passed | ESLint completed with no reported errors. |
+| `npm run test` | Passed | Vitest reported 12 test files passed and 43 tests passed. |
+| `cd android && ./gradlew :app:assembleDebug` | Passed | Debug build completed successfully. Gradle reported existing deprecation notices and the Expo constants `NODE_ENV` fallback notice, but `BUILD SUCCESSFUL`. |
+| `adb devices` and device `getprop`/`pm path` checks | Passed | Observed `emulator-5554`, model `sdk_gphone16k_arm64`, Android `15` / API `35`, with `com.promptactions.app` installed. |
+| Direct `ACTION_PROCESS_TEXT` launch plus `npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml` using an extra-long final-readiness payload | Failed | The popup launched, but Maestro failed asserting `Copy prompt` visible after the final swipe. This was treated as a stress-signal gap, not a product-code fix in this documentation-only task. |
+| Documented direct `ACTION_PROCESS_TEXT` launch plus `npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml` using the existing README/E2E M16 payload | Passed | Android reported a cold `.ProcessTextPopupActivity` launch and Maestro completed all native popup polish assertions, including visible `Copy prompt` and `Share`. |
+| `git diff --check` | Passed | Completed after the documentation update with no output. |
+
+### Automated readiness status
+
+- TypeScript, lint, unit tests, Expo prebuild config loading, and Android debug build are passing for this pass.
+- The local Android config plugin still loads through Expo config, but this pass did not run destructive prebuild/regeneration or compare generated Android output.
+- Existing Maestro coverage remains useful for direct native popup launch and React Native product flows. This pass reran the native popup polish smoke directly against an installed development build.
+
+### Runtime and manual readiness status
+
+- Direct native popup runtime smoke passed with the documented M16 native-popup Maestro setup on `Pixel_8_API_35` / Android 15.
+- A more aggressive final-readiness direct payload exposed that the current Maestro swipe/assertion can fail to make `Copy prompt` visible after generated prompt creation. This does not invalidate the documented M16 pass, but it should be treated as a remaining long-content/readiness gap before broader release claims.
+- No source-app contextual-menu manual testing was rerun in this pass. Source-app support remains based on `docs/MANUAL_TEST_RESULTS.md`, where the latest Milestone 18 record explicitly did not rerun Chrome/third-party source-app checks.
+- Clipboard payloads, Android share payloads, and AI target handoff payloads were not tapped or revalidated in this pass.
+- Screenshot/demo claims remain sourced from `docs/DEMO_NOTES.md`; no new screenshots were captured here.
+
+### Final pass known gaps
+
+- Public/demo-candidate confidence still needs a fresh manual source-app pass from Chrome or another reliable app, including app icon launch, cold selected-text launch, and already-running selected-text launch.
+- Copy prompt, More apps/share payload, and AI target handoff payloads should be rechecked manually before any public demo that shows those actions.
+- The extra-long final-readiness E2E payload failure should be investigated in a focused follow-up if broader long-text robustness is required beyond the documented smoke payload.
+- Full regenerated-output validation for the local config plugin remains open: temporary prebuild, generated-file comparison, Android build, install, and E2E from regenerated output.
+- Store publishing, signing, release automation, app icon/store asset polish, and broader device/source-app matrix testing remain out of this MVP readiness pass.
+
 ## Release-readiness checklist
 
 ### Documentation
@@ -21,8 +63,8 @@ Prompt Actions is currently best described as an Android-first portfolio/MVP dev
 - [x] Demo notes exist in `docs/DEMO_NOTES.md`.
 - [x] Manual Android validation status is consolidated in `docs/MANUAL_TEST_RESULTS.md`.
 - [x] Technical design documents native popup, React Native, shared SQLite, handoff, and privacy constraints.
-- [ ] Add dated release-candidate notes before any public demo or published build.
-- [ ] Update known limitations after each manual validation pass.
+- [x] Add dated release-candidate notes before any public demo or published build.
+- [x] Update known limitations after each manual validation pass.
 
 ### Automated checks
 
@@ -43,6 +85,7 @@ For Maestro coverage, install an Android development build first and follow `e2e
 - `e2e/maestro/process-text-happy.yaml`
 - `e2e/maestro/process-text-empty.yaml`
 - `e2e/maestro/process-text-long.yaml`
+- `e2e/maestro/native-popup-m16-polish.yaml`
 - `e2e/maestro/template-editor-create-edit.yaml`
 - `e2e/maestro/template-editor-duplicate-delete.yaml`
 - `e2e/maestro/template-reset-defaults.yaml`
@@ -84,7 +127,7 @@ Before any release candidate, confirm by code review and runtime smoke where fea
 - Expo Go is not a valid native selected-text validation target.
 - Direct AI app handoff behavior varies by target app and Android version.
 - ChatGPT has copy/open fallback behavior; Claude and Gemini are guarded placeholders when detected.
-- Native popup does not consume persisted AI target settings yet.
+- Native popup reads persisted AI target enabled settings when shared SQLite settings are available, but target-specific handoff behavior remains limited and best-effort.
 - Native popup does not write history yet.
 - Native Android changes are checked in directly and mirrored by a local Android config plugin for future guarded prebuild/regeneration validation.
 - iOS, backend, cloud sync, user accounts, model execution, direct automation, and auto-submit are out of MVP scope.
@@ -216,9 +259,10 @@ Guardrails:
 - A local config plugin now exists and has been smoke-validated with a temporary Android prebuild, but full generated-file comparison, Android build, install, and E2E validation have not been run from regenerated output.
 - Current runtime builds still depend on checked-in `android/` files until the plugin workflow is proven end-to-end.
 - A public release candidate should rerun a complete manual Android source-app matrix and record current device/build details.
-- Native popup does not yet read persisted AI target settings.
+- Native popup reads persisted AI target enabled settings, but Claude/Gemini handoff remain guarded placeholders and direct AI-app behavior remains target-dependent.
 - Native popup does not write history.
 - Some recorded manual validation passes lack exact device/source-app/build details.
+- The 2026-06-05 final-readiness pass found that an extra-long direct native popup Maestro payload can fail to reveal `Copy prompt` after the existing swipe, even though the documented M16 native-popup smoke payload passed.
 - Store publishing, signing, app icon polish, screenshots, and release automation are not covered by this MVP checklist.
 
 ## References
