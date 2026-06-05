@@ -135,9 +135,9 @@ Recommended task cards:
 
 - `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`
 - `tasks/044-run-post-mvp-baseline-validation.md`
-- `tasks/045-audit-native-popup-polish-and-refactor-scope.md`
-- `tasks/046-refactor-native-popup-state-and-helpers.md`
-- `tasks/047-clean-up-stale-process-text-spike-code.md`
+- `tasks/045-m11-audit-native-popup-polish-and-refactor-scope.md`
+- `tasks/046-m11-refactor-native-popup-state-and-helpers.md`
+- `tasks/047-m11-clean-up-stale-process-text-spike-code.md`
 
 ### Milestone 12: Native popup template-picker visual polish
 
@@ -157,10 +157,10 @@ Acceptance criteria:
 
 Recommended task cards:
 
-- `tasks/048-add-native-popup-design-system-constants.md`
-- `tasks/049-polish-native-popup-header-and-selected-text-card.md`
-- `tasks/050-add-compact-native-template-list-rows.md`
-- `tasks/051-add-manage-templates-button-from-popup.md`
+- `tasks/048-m12-add-native-popup-design-system-constants.md`
+- `tasks/049-m12-polish-native-popup-header-and-selected-text-card.md`
+- `tasks/050-m12-add-compact-native-template-list-rows.md`
+- `tasks/051-m12-add-manage-templates-button-from-popup.md`
 
 ### Milestone 13: Generated prompt and handoff state polish
 
@@ -175,14 +175,13 @@ Acceptance criteria:
 - Installed/enabled AI targets are displayed as explicit user actions.
 - `Copy Prompt` and `Share` are pinned or visually stable as bottom actions.
 - Copy/share/handoff are guarded for empty prompts.
-- The user can navigate back to template selection or dismiss safely.
+- Generated-prompt state remains local-first and never auto-submits into an AI app.
 
 Recommended task cards:
 
-- `tasks/052-polish-native-generated-prompt-preview-state.md`
-- `tasks/053-polish-native-ai-target-picker-state.md`
-- `tasks/054-polish-native-copy-share-bottom-actions.md`
-- `tasks/055-add-popup-state-back-navigation-behavior.md`
+- `tasks/052-m13-polish-native-generated-prompt-preview-state.md`
+- `tasks/053-m13-polish-native-ai-target-picker-state.md`
+- `tasks/054-m13-polish-native-copy-share-bottom-actions.md`
 
 ### Milestone 14: Native popup settings/storage integration polish
 
@@ -194,21 +193,62 @@ Acceptance criteria:
 
 - Native popup reads enabled AI target settings from existing local SQLite settings if available.
 - Popup safely falls back to default target detection when settings are unavailable or corrupt.
+- Disabled AI target states are explained without implying installed apps are broken.
 - Template order and popup-enabled template state are respected.
 - No automatic history write is added from native popup unless a separate explicit task decides it.
 - Storage read failures never crash the popup.
 
 Recommended task cards:
 
-- `tasks/056-read-ai-target-settings-in-native-popup.md`
-- `tasks/057-validate-template-order-in-native-popup.md`
-- `tasks/058-harden-native-popup-storage-fallbacks.md`
+- `tasks/055-m14-read-ai-target-settings-in-native-popup.md`
+- `tasks/056-m14-adjust-disabled-ai-target-empty-message.md`
+- `tasks/057-m14-validate-template-order-in-native-popup.md`
+- `tasks/058-m14-harden-native-popup-storage-fallbacks.md`
 
-### Milestone 15: React Native full-app cleanup for management role
+### Milestone 15: React Native full-app management UI cleanup audit
 
 Goal:
 
-Make the React Native app clearly feel like the management surface rather than the primary selected-text flow.
+Audit the React Native full-app management surface and identify safe cleanup boundaries before implementation work changes labels, selectors, or product UI.
+
+Acceptance criteria:
+
+- Current full-app labels, sections, and stale selected-text/debug UI candidates are documented.
+- Template management capabilities to preserve are listed: create, edit, duplicate, delete, favorite, and enable in popup.
+- Likely Maestro selector/copy impacts are identified before UI edits.
+- No React Native product implementation changes are made during the audit.
+
+Recommended task cards:
+
+- `tasks/059-m15-audit-react-native-management-ui-cleanup.md`
+
+### Milestone 16: Native popup remaining visual and navigation gap closure
+
+Goal:
+
+Close the native popup polish gaps noticed after the initial template-picker and generated-state tasks, without changing storage, rendering, copy/share, or AI handoff behavior.
+
+Acceptance criteria:
+
+- Default templates have deterministic local icons that match the intent of common built-in templates.
+- Custom/user templates use a generic local icon instead of pretending to be a built-in template.
+- The popup uses a slightly smaller, more contextual dialog size and softer selected/generated text card backgrounds.
+- The template list scrolls inside the popup so long template sets do not push the popup off-screen and `Manage templates` remains reachable.
+- The generated-prompt state allows returning to template selection through Android Back and a visible native back affordance.
+- Android Back dismisses only when the user is already on the template-picker/empty state.
+- Existing selected-text parsing, SQLite template loading, Kotlin prompt rendering, copy/share payloads, AI target detection/handoff, and local-first privacy behavior are preserved.
+
+Recommended task cards:
+
+- `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`
+- `tasks/061-m16-tighten-native-popup-sizing-and-text-card-backgrounds.md`
+- `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`
+
+### Milestone 17: React Native full-app management UI cleanup implementation
+
+Goal:
+
+Make the React Native app clearly feel like the management surface rather than the primary selected-text flow, after native popup gap closure is complete.
 
 Acceptance criteria:
 
@@ -220,12 +260,11 @@ Acceptance criteria:
 
 Recommended task cards:
 
-- `tasks/059-audit-react-native-management-ui-cleanup.md`
-- `tasks/060-clean-up-react-native-selected-text-debug-ui.md`
-- `tasks/061-polish-template-management-empty-and-error-states.md`
-- `tasks/062-update-maestro-flows-after-management-ui-cleanup.md`
+- `tasks/063-m17-clean-up-react-native-selected-text-debug-ui.md` (planned; task card not yet generated)
+- `tasks/064-m17-polish-template-management-empty-and-error-states.md` (planned; task card not yet generated)
+- `tasks/065-m17-update-maestro-flows-after-management-ui-cleanup.md` (planned; task card not yet generated)
 
-### Milestone 16: Native popup manual validation and demo readiness
+### Milestone 18: Native popup manual validation and demo readiness
 
 Goal:
 
@@ -241,10 +280,10 @@ Acceptance criteria:
 
 Recommended task cards:
 
-- `tasks/063-update-native-popup-manual-test-results.md`
-- `tasks/064-add-polished-popup-demo-notes-and-screenshots.md`
-- `tasks/065-update-readme-for-post-mvp-polished-flow.md`
-- `tasks/066-final-release-readiness-pass.md`
+- `tasks/066-m18-update-native-popup-manual-test-results.md` (planned; task card not yet generated)
+- `tasks/067-m18-add-polished-popup-demo-notes-and-screenshots.md` (planned; task card not yet generated)
+- `tasks/068-m18-update-readme-for-post-mvp-polished-flow.md` (planned; task card not yet generated)
+- `tasks/069-m18-final-release-readiness-pass.md` (planned; task card not yet generated)
 
 ## 6. Recommended task order
 
@@ -254,33 +293,39 @@ Recommended task cards:
 2. `tasks/044-run-post-mvp-baseline-validation.md`
    - Capture the current build/test state before refactor.
    - Include config-plugin/prebuild-config validation because native reproducibility is part of the repo state.
-3. `tasks/045-audit-native-popup-polish-and-refactor-scope.md`
+3. `tasks/045-m11-audit-native-popup-polish-and-refactor-scope.md`
    - Audit before editing Kotlin UI.
    - Output should identify safe extraction points in `ProcessTextPopupActivity.kt`, stale spike code disposition, plugin template drift risk, and exact validation needed.
-4. `tasks/046-refactor-native-popup-state-and-helpers.md`
+4. `tasks/046-m11-refactor-native-popup-state-and-helpers.md`
    - Refactor before UI polish so later visual changes are smaller.
-5. `tasks/047-clean-up-stale-process-text-spike-code.md`
+5. `tasks/047-m11-clean-up-stale-process-text-spike-code.md`
    - Only run after the audit identifies exactly what is safe to remove or quarantine.
-6. `tasks/048-add-native-popup-design-system-constants.md`
+6. `tasks/048-m12-add-native-popup-design-system-constants.md`
    - Introduce local native constants for spacing, colors, typography-like sizes, and row dimensions.
-7. `tasks/049-polish-native-popup-header-and-selected-text-card.md`
-8. `tasks/050-add-compact-native-template-list-rows.md`
-9. `tasks/051-add-manage-templates-button-from-popup.md`
-10. `tasks/052-polish-native-generated-prompt-preview-state.md`
-11. `tasks/053-polish-native-ai-target-picker-state.md`
-12. `tasks/054-polish-native-copy-share-bottom-actions.md`
-13. `tasks/055-add-popup-state-back-navigation-behavior.md`
-14. `tasks/056-read-ai-target-settings-in-native-popup.md`
-15. `tasks/057-validate-template-order-in-native-popup.md`
-16. `tasks/058-harden-native-popup-storage-fallbacks.md`
-17. `tasks/059-audit-react-native-management-ui-cleanup.md`
-18. `tasks/060-clean-up-react-native-selected-text-debug-ui.md`
-19. `tasks/061-polish-template-management-empty-and-error-states.md`
-20. `tasks/062-update-maestro-flows-after-management-ui-cleanup.md`
-21. `tasks/063-update-native-popup-manual-test-results.md`
-22. `tasks/064-add-polished-popup-demo-notes-and-screenshots.md`
-23. `tasks/065-update-readme-for-post-mvp-polished-flow.md`
-24. `tasks/066-final-release-readiness-pass.md`
+7. `tasks/049-m12-polish-native-popup-header-and-selected-text-card.md`
+8. `tasks/050-m12-add-compact-native-template-list-rows.md`
+9. `tasks/051-m12-add-manage-templates-button-from-popup.md`
+10. `tasks/052-m13-polish-native-generated-prompt-preview-state.md`
+11. `tasks/053-m13-polish-native-ai-target-picker-state.md`
+12. `tasks/054-m13-polish-native-copy-share-bottom-actions.md`
+13. `tasks/055-m14-read-ai-target-settings-in-native-popup.md`
+14. `tasks/056-m14-adjust-disabled-ai-target-empty-message.md`
+15. `tasks/057-m14-validate-template-order-in-native-popup.md`
+16. `tasks/058-m14-harden-native-popup-storage-fallbacks.md`
+17. `tasks/059-m15-audit-react-native-management-ui-cleanup.md`
+18. `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`
+    - Close remaining template-picker gaps from the reference design: deterministic default icons, generic custom icon, and an internally scrollable template list.
+19. `tasks/061-m16-tighten-native-popup-sizing-and-text-card-backgrounds.md`
+    - Tune dialog sizing and selected/generated text card styling after the structural picker and handoff states exist.
+20. `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`
+    - Add explicit step-back behavior from generated prompt to template selection without changing dismiss behavior from the first state.
+21. `tasks/063-m17-clean-up-react-native-selected-text-debug-ui.md` (planned; task card not yet generated)
+22. `tasks/064-m17-polish-template-management-empty-and-error-states.md` (planned; task card not yet generated)
+23. `tasks/065-m17-update-maestro-flows-after-management-ui-cleanup.md` (planned; task card not yet generated)
+24. `tasks/066-m18-update-native-popup-manual-test-results.md` (planned; task card not yet generated)
+25. `tasks/067-m18-add-polished-popup-demo-notes-and-screenshots.md` (planned; task card not yet generated)
+26. `tasks/068-m18-update-readme-for-post-mvp-polished-flow.md` (planned; task card not yet generated)
+27. `tasks/069-m18-final-release-readiness-pass.md` (planned; task card not yet generated)
 
 ## 7. Validation strategy
 
@@ -447,4 +492,4 @@ select text → Prompt Actions → choose template → choose handoff/copy/share
 
 This plan supersedes the older MVP milestone sequence inside this file for future work. Historical task cards `003` through `042` remain useful context and should not be deleted just because the project has moved into polish.
 
-The safest next move is `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`, followed by a baseline validation task, before editing Kotlin UI code.
+Current generated task files exist through `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`. Task numbers 063 through 069 are planned placeholders in this plan and should be generated only when their milestone is active. The safest next implementation move for the newly identified popup gaps is `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`, followed by tasks 061 and 062. React Native management UI cleanup implementation is intentionally deferred until after native popup gap closure.
