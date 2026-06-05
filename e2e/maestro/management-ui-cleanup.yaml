@@ -1,0 +1,33 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- assertVisible:
+    id: "template-management-root"
+- assertVisible: "Prompt Actions"
+- assertVisible: "Android selected-text actions open the native popup.*"
+- assertNotVisible: "Android MVP management shell"
+- assertNotVisible: "Storage runtime smoke"
+- assertNotVisible: "Run storage smoke"
+- scrollUntilVisible:
+    element:
+      id: "local-source-text-input"
+    direction: DOWN
+- assertVisible: "Local prompt draft source"
+- assertVisible: "Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup."
+- scrollUntilVisible:
+    element: "Choose a local template to preview output from the draft source above. Popup visibility and favorites stay in shared local storage."
+    direction: DOWN
+- assertVisible: "Choose a local template to preview output from the draft source above. Popup visibility and favorites stay in shared local storage."
+- scrollUntilVisible:
+    element: "Enter local draft source text above, then tap a template to preview a generated prompt in this management app."
+    direction: DOWN
+- assertVisible: "Enter local draft source text above, then tap a template to preview a generated prompt in this management app."
+- scrollUntilVisible:
+    element:
+      id: "settings-section-root"
+    direction: DOWN
+- assertVisible: "Settings stay local in SQLite. The native popup reads AI target toggles when available and falls back safely if settings cannot load."
+- scrollUntilVisible:
+    element: "These local settings control which known AI targets the native popup can show when it reads settings successfully."
+    direction: DOWN
+- assertVisible: "These local settings control which known AI targets the native popup can show when it reads settings successfully."
