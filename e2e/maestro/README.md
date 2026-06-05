@@ -11,6 +11,7 @@ Top-level scenario flows:
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the settings reset action, then verifies the default returns and the custom template remains.
 - `history-save-copy-delete-clear.yaml` uses the visible React Native local source-text input to generate a prompt, then validates explicit save, copy, delete, cancel-clear, and confirm-clear history behavior.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
+- `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row still reaches generated-prompt handoff actions, and bottom actions remain reachable with long selected text.
 - `process-text-happy.yaml`, `process-text-empty.yaml`, and `process-text-long.yaml` assert native popup states after local adb process-text launch.
 
 Shared subflows:
@@ -33,6 +34,7 @@ Shared subflows:
 - React Native history behavior through visible product UI: local source text prompt generation, explicit save, copy feedback, delete one, cancel clear, and confirm clear.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 - Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
+- Native popup visual color and exact dialog-size polish from task 061 is primarily validated by code inspection/build checks because Maestro cannot assert native drawable colors or dialog dimensions without test IDs or screenshot-diff tooling. `native-popup-m16-polish.yaml` covers the strongest practical smoke behavior around the visual change: the smaller popup still exposes template rows, keeps `Manage templates` reachable, transitions to generated prompt state, and keeps Copy/Share reachable for long selected text.
 
 ## What they do not cover
 
@@ -42,7 +44,7 @@ These tests do not automate selecting text inside source apps such as Chrome, Gm
 
 Maestro `openLink` opens Android links with `ACTION_VIEW`; it cannot express this app's custom `ACTION_PROCESS_TEXT` intent extras. For native popup flows, launch the popup with `adb shell am start ...` first, then run the relevant Maestro assertion flow.
 
-The long selected-text smoke test does not assert the exact inner `ScrollView` offset because Maestro cannot reliably target the native preview box without test IDs. It instead validates the strongest practical layout signal: a very long `ACTION_PROCESS_TEXT` payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable without triggering third-party handoff.
+The long selected-text and M16 polish smoke tests do not assert exact inner `ScrollView` offsets, native drawable colors, or dialog pixel dimensions because Maestro cannot reliably target those native implementation details without test IDs or screenshot-diff tooling. They instead validate the strongest practical layout signal: a very long `ACTION_PROCESS_TEXT` payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / Share remain reachable without triggering third-party handoff.
 
 ## Run
 
@@ -97,6 +99,16 @@ adb shell am force-stop com.promptactions.app
 adb shell am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions smoke test selected text.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity
 
 npm run e2e -- e2e/maestro/process-text-happy.yaml
+
+M16 native popup polish smoke path:
+
+adb shell pm clear com.promptactions.app
+
+adb shell am force-stop com.promptactions.app
+
+adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions M16 polish smoke selected text. This deliberately long selected text checks that tighter popup sizing still leaves the template picker, generated prompt preview, and bottom actions reachable after template selection. Line two preserves multiline selected text behavior.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity"
+
+npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml
 
 Empty selected text:
 

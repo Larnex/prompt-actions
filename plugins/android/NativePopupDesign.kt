@@ -6,11 +6,11 @@ internal object NativePopupDesign {
   object Colors {
     val containerBackground: Int = Color.WHITE
     val previewBackground: Int = Color.rgb(246, 248, 250)
-    val generatedPromptCardBackground: Int = Color.rgb(250, 252, 255)
-    val generatedPromptCardStroke: Int = Color.rgb(191, 219, 254)
+    val generatedPromptCardBackground: Int = Color.rgb(248, 251, 255)
+    val generatedPromptCardStroke: Int = Color.rgb(196, 218, 246)
     val generatedPromptCardText: Int = Color.rgb(15, 23, 42)
-    val selectedTextCardBackground: Int = Color.rgb(248, 250, 255)
-    val selectedTextCardStroke: Int = Color.rgb(218, 226, 241)
+    val selectedTextCardBackground: Int = Color.rgb(241, 247, 255)
+    val selectedTextCardStroke: Int = Color.rgb(199, 218, 244)
     val iconTileBackground: Int = Color.rgb(232, 239, 255)
     val iconTileText: Int = Color.rgb(50, 91, 191)
     val subtitleText: Int = Color.rgb(89, 99, 116)
@@ -40,15 +40,15 @@ internal object NativePopupDesign {
   }
 
   object Spacing {
-    const val containerHorizontalPaddingDp = 24
-    const val containerVerticalPaddingDp = 28
+    const val containerHorizontalPaddingDp = 22
+    const val containerVerticalPaddingDp = 24
     const val headerGapDp = 12
     const val iconTileSizeDp = 44
     const val iconTileInnerPaddingDp = 8
     const val messageTopPaddingDp = 12
-    const val previewInnerPaddingDp = 12
-    const val selectedTextPreviewTopMarginDp = 16
-    const val templateHeadingTopMarginDp = 20
+    const val previewInnerPaddingDp = 11
+    const val selectedTextPreviewTopMarginDp = 14
+    const val templateHeadingTopMarginDp = 18
     const val templateRowTopMarginDp = 8
     const val templateRowInnerPaddingHorizontalDp = 12
     const val templateRowInnerPaddingVerticalDp = 10
@@ -56,7 +56,7 @@ internal object NativePopupDesign {
     const val templateRowTextGapDp = 2
     const val templateRowIconSizeDp = 32
     const val templateRowChevronLeftMarginDp = 8
-    const val generatedPromptHeadingTopMarginDp = 20
+    const val generatedPromptHeadingTopMarginDp = 18
     const val generatedPromptSubheadingTopMarginDp = 4
     const val generatedPromptPreviewTopMarginDp = 12
     const val handoffHeadingTopMarginDp = 16
@@ -68,11 +68,11 @@ internal object NativePopupDesign {
     const val aiTargetRowTextGapDp = 2
     const val aiTargetRowIconSizeDp = 32
     const val aiTargetRowChevronLeftMarginDp = 8
-    const val bottomActionBarTopMarginDp = 16
+    const val bottomActionBarTopMarginDp = 14
     const val bottomActionGapDp = 10
     const val bottomActionInnerPaddingHorizontalDp = 12
     const val bottomActionInnerPaddingVerticalDp = 10
-    const val manageTemplatesButtonTopMarginDp = 16
+    const val manageTemplatesButtonTopMarginDp = 14
   }
 
   object Shape {
@@ -124,8 +124,8 @@ internal object NativePopupDesign {
   }
 
   object Dialog {
-    const val maxWidthDp = 360
-    const val widthScreenFraction = 0.9f
+    const val maxWidthDp = 348
+    const val widthScreenFraction = 0.88f
     const val dimAmount = 0.32f
   }
 

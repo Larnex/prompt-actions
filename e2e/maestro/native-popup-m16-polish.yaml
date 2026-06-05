@@ -1,0 +1,19 @@
+appId: com.promptactions.app
+---
+- assertVisible: "Prompt Actions"
+- assertVisible: "Choose a prompt template"
+- assertVisible: "Choose a template"
+- assertVisible: "Σ"
+- assertVisible: "?"
+- assertVisible: "Summarize"
+- assertVisible: "Explain in simple terms"
+- assertVisible: "Translate"
+- assertVisible: "Manage templates"
+- tapOn: "Translate"
+- assertVisible: "Generated prompt"
+- assertVisible: "Choose a handoff target"
+- swipe:
+    direction: UP
+- assertVisible: "Copy prompt"
+- assertVisible: "Share"
+- back
