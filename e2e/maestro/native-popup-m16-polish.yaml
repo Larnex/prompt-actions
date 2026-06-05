@@ -11,7 +11,22 @@ appId: com.promptactions.app
 - assertVisible: "Manage templates"
 - tapOn: "Translate"
 - assertVisible: "Generated prompt"
+- assertVisible: "‹ Templates"
 - assertVisible: "Choose a handoff target"
+- tapOn: "‹ Templates"
+- assertVisible: "Choose a prompt template"
+- assertVisible: "Choose a template"
+- assertVisible: "Manage templates"
+- tapOn: "Summarize"
+- assertVisible: "Generated prompt"
+- assertVisible: "‹ Templates"
+- assertVisible: "Choose a handoff target"
+- back
+- assertVisible: "Choose a prompt template"
+- assertVisible: "Choose a template"
+- assertVisible: "Manage templates"
+- tapOn: "Explain in simple terms"
+- assertVisible: "Generated prompt"
 - swipe:
     direction: UP
 - assertVisible: "Copy prompt"

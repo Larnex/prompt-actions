@@ -33,7 +33,7 @@ The native popup currently transitions from template selection to generated-prom
 
 - Changing template loading, storage schema, template rendering semantics, selected-text parsing, AI target detection/settings, ChatGPT/Claude/Gemini behavior, copy/share payload behavior, or Android manifest intent filters.
 - Adding history writes from the native popup.
-- Changing React Native product UI, navigation, E2E flows, dependencies, backend, telemetry, analytics, model/API execution, cloud sync, auto-submit behavior, iOS behavior, secrets, or local environment files.
+- Changing React Native product UI, navigation, dependencies, backend, telemetry, analytics, model/API execution, cloud sync, auto-submit behavior, iOS behavior, secrets, or local environment files.
 - Implementing multi-step navigation frameworks or broad Activity refactors beyond the local popup-state behavior needed for this task.
 
 ## Allowed Files
@@ -44,7 +44,9 @@ The native popup currently transitions from template selection to generated-prom
 - `plugins/android/NativePopupDesign.kt` if changed in Android source.
 - `android/app/src/main/res/values/strings.xml` if a new accessible/text label is needed.
 - `plugins/withPromptActionsAndroid.js` if a string resource is added/changed and must be mirrored by prebuild.
-- This task file only if a checklist note needs correction.
+- `e2e/maestro/native-popup-m16-polish.yaml` for focused generated-state back-navigation smoke coverage.
+- `e2e/maestro/README.md` if the native popup smoke coverage description or setup commands need to mention this task.
+- This task file only if a checklist note needs correction or to resolve validation-scope conflicts before product implementation.
 
 Inspect only unless a scoped compile/reproducibility fix is required:
 
@@ -57,7 +59,7 @@ Inspect only unless a scoped compile/reproducibility fix is required:
 ## Forbidden Files
 
 - React Native product files under `src/`, `app/`, or `App.tsx`.
-- Android manifest, Gradle files, app config, dependency files, lockfiles, storage schema/migration files, E2E flows, backend, telemetry, analytics, model/API code, secrets, or local environment files unless a compile-only fix is required and explicitly explained.
+- Android manifest, Gradle files, app config, dependency files, lockfiles, storage schema/migration files, backend, telemetry, analytics, model/API code, secrets, or local environment files unless a compile-only fix is required and explicitly explained.
 
 ## Implementation Notes
 
@@ -83,6 +85,7 @@ Inspect only unless a scoped compile/reproducibility fix is required:
 - [ ] Empty selected-text state remains safe and dismisses on Back.
 - [ ] Existing template loading, prompt rendering, copy/share, AI handoff, and `Manage templates` launch behavior are unchanged except for back navigation.
 - [ ] Native source files and `plugins/android/` template files stay aligned.
+- [ ] Focused native popup Maestro coverage asserts visible-back and Android Back behavior from generated state when an Android runtime is available.
 - [ ] No React Native product code, storage schema, manifest, permissions, dependencies, backend, telemetry, model API, auto-submit, iOS, or secret/local environment files are changed.
 
 ## Commands To Run
@@ -90,6 +93,7 @@ Inspect only unless a scoped compile/reproducibility fix is required:
 - `npx expo config --type prebuild`.
 - `cd android && ./gradlew :app:assembleDebug`.
 - `npm run lint` if `plugins/withPromptActionsAndroid.js` changes.
+- `npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml` if an Android emulator/device with the development build is available, after launching `ProcessTextPopupActivity` with the documented adb process-text command.
 - `git diff --check`.
 
 ## Manual Test Checklist
