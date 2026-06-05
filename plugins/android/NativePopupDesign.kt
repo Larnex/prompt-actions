@@ -6,6 +6,9 @@ internal object NativePopupDesign {
   object Colors {
     val containerBackground: Int = Color.WHITE
     val previewBackground: Int = Color.rgb(246, 248, 250)
+    val generatedPromptCardBackground: Int = Color.rgb(250, 252, 255)
+    val generatedPromptCardStroke: Int = Color.rgb(191, 219, 254)
+    val generatedPromptCardText: Int = Color.rgb(15, 23, 42)
     val selectedTextCardBackground: Int = Color.rgb(248, 250, 255)
     val selectedTextCardStroke: Int = Color.rgb(218, 226, 241)
     val iconTileBackground: Int = Color.rgb(232, 239, 255)
@@ -40,8 +43,9 @@ internal object NativePopupDesign {
     const val templateRowTextGapDp = 2
     const val templateRowIconSizeDp = 32
     const val templateRowChevronLeftMarginDp = 8
-    const val generatedPromptHeadingTopMarginDp = 16
-    const val generatedPromptPreviewTopMarginDp = 8
+    const val generatedPromptHeadingTopMarginDp = 20
+    const val generatedPromptSubheadingTopMarginDp = 4
+    const val generatedPromptPreviewTopMarginDp = 12
     const val handoffHeadingTopMarginDp = 16
     const val handoffMessageTopMarginDp = 8
     const val handoffButtonTopMarginDp = 8
@@ -52,6 +56,7 @@ internal object NativePopupDesign {
     const val containerCornerRadiusDp = 20
     const val previewCornerRadiusDp = 12
     const val selectedTextCardStrokeWidthDp = 1
+    const val generatedPromptCardStrokeWidthDp = 1
     const val templateRowStrokeWidthDp = 1
     const val iconTileCornerRadiusDp = 14
     const val templateRowCornerRadiusDp = 12
@@ -77,8 +82,8 @@ internal object NativePopupDesign {
   object Preview {
     const val selectedTextMaxHeightDp = 160
     const val selectedTextMaxScreenFraction = 0.24f
-    const val generatedPromptMaxHeightDp = 180
-    const val generatedPromptMaxScreenFraction = 0.28f
+    const val generatedPromptMaxHeightDp = 220
+    const val generatedPromptMaxScreenFraction = 0.32f
   }
 
   object Dialog {

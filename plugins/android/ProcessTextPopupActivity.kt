@@ -204,8 +204,16 @@ class ProcessTextPopupActivity : Activity() {
 
       val generatedPromptHeading = TextView(this).apply {
         text = getString(R.string.process_text_generated_prompt_heading)
-        textSize = NativePopupDesign.Typography.bodyTextSizeSp
+        textSize = NativePopupDesign.Typography.titleTextSizeSp
         typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.START
+        visibility = View.GONE
+      }
+
+      val generatedPromptSubheading = TextView(this).apply {
+        text = getString(R.string.process_text_handoff_heading)
+        textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+        setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
         visibility = View.GONE
       }
@@ -214,6 +222,7 @@ class ProcessTextPopupActivity : Activity() {
         textSize = NativePopupDesign.Typography.previewTextSizeSp
         typeface = Typeface.MONOSPACE
         gravity = Gravity.START
+        setTextColor(NativePopupDesign.Colors.generatedPromptCardText)
       }
 
       val generatedPromptMaxHeight = minOf(
@@ -230,7 +239,11 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
-          setColor(NativePopupDesign.Colors.previewBackground)
+          setColor(NativePopupDesign.Colors.generatedPromptCardBackground)
+          setStroke(
+            NativePopupDesign.dp(NativePopupDesign.Shape.generatedPromptCardStrokeWidthDp, density),
+            NativePopupDesign.Colors.generatedPromptCardStroke
+          )
           cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.previewCornerRadiusDp, density)
         }
         addView(
@@ -313,12 +326,21 @@ class ProcessTextPopupActivity : Activity() {
 
       val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
 
+      val templateRows = mutableListOf<View>()
+
       popupTemplates.forEach { template ->
         val templateRow = createTemplateRow(template, density) {
           val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
           currentGeneratedPrompt = generatedPrompt
+          title.text = getString(R.string.process_text_generated_prompt_heading)
+          subtitle.text = getString(R.string.process_text_handoff_heading)
+          previewScrollContainer.visibility = View.GONE
+          templateHeading.visibility = View.GONE
+          templateRows.forEach { row -> row.visibility = View.GONE }
           generatedPromptPreview.text = generatedPrompt
+          generatedPromptHeading.text = template.title
           generatedPromptHeading.visibility = View.VISIBLE
+          generatedPromptSubheading.visibility = View.VISIBLE
           generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
           handoffHeading.visibility = View.VISIBLE
           noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
@@ -328,6 +350,7 @@ class ProcessTextPopupActivity : Activity() {
           copyPromptButton.visibility = View.VISIBLE
           sharePromptButton.visibility = View.VISIBLE
         }
+        templateRows.add(templateRow)
 
         container.addView(
           templateRow,
@@ -347,6 +370,16 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
           topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.generatedPromptHeadingTopMarginDp, density)
+        }
+      )
+
+      container.addView(
+        generatedPromptSubheading,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.generatedPromptSubheadingTopMarginDp, density)
         }
       )
 
