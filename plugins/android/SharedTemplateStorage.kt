@@ -52,30 +52,46 @@ internal class SharedTemplateStorage(
       """.trimIndent(),
       null
     ).use { cursor ->
-      val idIndex = cursor.getColumnIndexOrThrow("id")
-      val titleIndex = cursor.getColumnIndexOrThrow("title")
-      val bodyIndex = cursor.getColumnIndexOrThrow("body")
+      val idIndex = cursor.getColumnIndex("id")
+      val titleIndex = cursor.getColumnIndex("title")
+      val bodyIndex = cursor.getColumnIndex("body")
+
+      if (idIndex < 0 || titleIndex < 0 || bodyIndex < 0) {
+        return emptyList()
+      }
+
       val templates = mutableListOf<PopupTemplate>()
 
       while (cursor.moveToNext()) {
-        val id = cursor.getString(idIndex)?.trim().orEmpty()
-        val title = cursor.getString(titleIndex)?.trim().orEmpty()
-        val body = cursor.getString(bodyIndex).orEmpty()
-
-        if (title.isBlank() || body.isBlank()) {
-          continue
-        }
-
-        templates.add(
-          PopupTemplate(
-            id = id.ifBlank { title },
-            title = title,
-            body = body
-          )
-        )
+        val template = cursor.readPopupTemplateOrNull(idIndex, titleIndex, bodyIndex) ?: continue
+        templates.add(template)
       }
 
       return templates
+    }
+  }
+
+  private fun android.database.Cursor.readPopupTemplateOrNull(
+    idIndex: Int,
+    titleIndex: Int,
+    bodyIndex: Int
+  ): PopupTemplate? {
+    return try {
+      val id = getString(idIndex)?.trim().orEmpty()
+      val title = getString(titleIndex)?.trim().orEmpty()
+      val body = getString(bodyIndex).orEmpty()
+
+      if (title.isBlank() || body.isBlank()) {
+        null
+      } else {
+        PopupTemplate(
+          id = id.ifBlank { title },
+          title = title,
+          body = body
+        )
+      }
+    } catch (_: RuntimeException) {
+      null
     }
   }
 

@@ -254,12 +254,12 @@ Current React Native database contract:
 - The React Native full app shell includes a local history section that loads entries from SQLite, shows empty/history states, copies previous generated prompts, deletes one entry, clears all entries with confirmation, and can save the current React Native prompt preview only after an explicit user tap.
 - React Native settings storage helpers can initialize local `app_settings` and `ai_handoff_targets` tables, persist the history-enabled setting, and persist enabled/disabled states for the default ChatGPT, Claude, and Gemini target rows. The full app settings section can toggle those values locally, and the native popup reads enabled AI target rows from shared SQLite when available.
 - The React Native settings section can explicitly reset bundled default templates by upserting the current default template rows back into SQLite after confirmation. This recreates missing defaults and restores edited defaults while preserving custom templates, history, and settings.
-- The native popup reads enabled templates directly from SQLite without loading React Native and orders them deterministically by `sort_order ASC`, `title COLLATE NOCASE ASC`, then `id COLLATE NOCASE ASC`, matching the React Native storage adapter's popup-enabled template read order. It falls back to hardcoded Kotlin templates when the database, table, or enabled rows are unavailable. It also reads persisted enabled AI target settings from `ai_handoff_targets` and falls back to existing installed-target detection when settings storage is missing, unreadable, or has no known target rows.
+- The native popup reads enabled templates directly from SQLite without loading React Native and orders them deterministically by `sort_order ASC`, `title COLLATE NOCASE ASC`, then `id COLLATE NOCASE ASC`, matching the React Native storage adapter's popup-enabled template read order. It falls back to hardcoded Kotlin templates when the database, table, required columns, readable rows, or enabled rows are unavailable. It also reads persisted enabled AI target settings from `ai_handoff_targets` and falls back to existing installed-target detection when settings storage is missing, unreadable, missing required columns, or has no known target rows.
 
 Before connecting additional persistent history product flows:
 
 - Keep empty, missing, or corrupt database states safe by falling back without crashing the popup.
-- Keep native popup reads of persisted AI target settings crash-safe and fallback-only when settings storage is unavailable or corrupt.
+- Keep native popup reads of persisted AI target settings crash-safe and fallback-only when settings storage is unavailable, missing required columns, or corrupt.
 - Do not silently persist selected text or generated prompts from template selection, copy/share, app launch, or native popup use.
 
 ## Data Contracts

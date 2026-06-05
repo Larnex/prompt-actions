@@ -45,18 +45,22 @@ internal class SharedAiTargetSettingsStorage(
       """.trimIndent(),
       null
     ).use { cursor ->
-      val idIndex = cursor.getColumnIndexOrThrow("id")
-      val isEnabledIndex = cursor.getColumnIndexOrThrow("is_enabled")
+      val idIndex = cursor.getColumnIndex("id")
+      val isEnabledIndex = cursor.getColumnIndex("is_enabled")
+
+      if (idIndex < 0 || isEnabledIndex < 0) {
+        return null
+      }
+
       val enabledTargetIds = mutableSetOf<AiTargetId>()
       var knownTargetRows = 0
 
       while (cursor.moveToNext()) {
-        val targetId = cursor.getString(idIndex).toAiTargetIdOrNull() ?: continue
-        val isEnabled = cursor.getString(isEnabledIndex).toEnabledFlagOrNull() ?: continue
+        val setting = cursor.readAiTargetSettingOrNull(idIndex, isEnabledIndex) ?: continue
         knownTargetRows += 1
 
-        if (isEnabled) {
-          enabledTargetIds.add(targetId)
+        if (setting.isEnabled) {
+          enabledTargetIds.add(setting.targetId)
         }
       }
 
@@ -67,6 +71,24 @@ internal class SharedAiTargetSettingsStorage(
       return enabledTargetIds
     }
   }
+
+  private fun android.database.Cursor.readAiTargetSettingOrNull(
+    idIndex: Int,
+    isEnabledIndex: Int
+  ): AiTargetSetting? {
+    return try {
+      val targetId = getString(idIndex).toAiTargetIdOrNull() ?: return null
+      val isEnabled = getString(isEnabledIndex).toEnabledFlagOrNull() ?: return null
+      AiTargetSetting(targetId = targetId, isEnabled = isEnabled)
+    } catch (_: RuntimeException) {
+      null
+    }
+  }
+
+  private data class AiTargetSetting(
+    val targetId: AiTargetId,
+    val isEnabled: Boolean
+  )
 
   private fun String?.toAiTargetIdOrNull(): AiTargetId? {
     return when (this?.trim()) {
