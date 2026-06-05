@@ -42,9 +42,9 @@ export function TemplatePicker({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Choose a template</Text>
+      <Text style={styles.heading}>Preview a local draft</Text>
       <Text style={styles.helperText}>
-        Templates, favorites, and popup visibility are loaded from local shared storage.
+        Choose a local template to preview output from the draft source above. Popup visibility and favorites stay in shared local storage.
       </Text>
       <TextInput
         accessibilityLabel="Search templates"
@@ -73,15 +73,15 @@ export function TemplatePicker({
       {!canGeneratePrompt ? (
         <View style={styles.noticeBox}>
           <Text style={styles.noticeText}>
-            Select text from Android or enter local source text in the full app, then tap a template to generate a prompt.
+            Enter local draft source text above, then tap a template to preview a generated prompt in this management app.
           </Text>
         </View>
       ) : null}
 
       {templateGroups.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyTitle}>No templates found</Text>
-          <Text style={styles.emptyText}>Try a different search or turn off the favorites filter.</Text>
+          <Text style={styles.emptyTitle}>No draft templates found</Text>
+          <Text style={styles.emptyText}>Try a different search, turn off the favorites filter, or create a template in Template management.</Text>
         </View>
       ) : null}
 

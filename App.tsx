@@ -369,7 +369,7 @@ export default function App() {
 
       if (nextState.status === "success") {
         setSettingsStatus(
-          `${target.label} AI target ${nextIsEnabled ? "enabled" : "disabled"} locally. Native popup behavior is unchanged for now.`,
+          `${target.label} AI target ${nextIsEnabled ? "enabled" : "disabled"} locally. The native popup reads this setting when available and falls back safely if settings cannot load.`,
         );
       }
     } catch (error) {
@@ -693,24 +693,26 @@ export default function App() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.eyebrow}>Android MVP management shell</Text>
+        <Text style={styles.eyebrow}>Management app</Text>
         <Text style={styles.title}>Prompt Actions</Text>
         <Text style={styles.subtitle}>
-          Android selected-text actions now open the native popup. Use this full
-          app to manage templates, history, settings, and local prompt drafts.
+          Android selected-text actions open the native popup. Use this full app
+          to manage templates, history, settings, and local prompt drafts.
         </Text>
 
         <View style={styles.card}>
           {storedTemplatesState.status === "loading" ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Loading templates</Text>
-              <Text style={styles.emptyText}>Initializing local shared template storage…</Text>
+              <Text style={styles.emptyTitle}>Loading template management</Text>
+              <Text style={styles.emptyText}>Opening local SQLite templates for this device…</Text>
             </View>
           ) : null}
           {storedTemplatesState.status === "failure" ? (
             <View style={styles.errorBox}>
-              <Text style={styles.emptyTitle}>Could not load templates</Text>
-              <Text style={styles.emptyText}>{storedTemplatesState.message}</Text>
+              <Text style={styles.emptyTitle}>Template management is unavailable</Text>
+              <Text style={styles.emptyText}>
+                Local SQLite templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
@@ -721,8 +723,9 @@ export default function App() {
                   styles.storageSmokeButton,
                   pressed ? styles.handoffButtonPressed : null,
                 ]}
+                testID="template-storage-retry-button"
               >
-                <Text style={styles.handoffButtonText}>Retry template storage</Text>
+                <Text style={styles.handoffButtonText}>Retry local template storage</Text>
               </Pressable>
             </View>
           ) : null}
@@ -800,9 +803,9 @@ export default function App() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Local source text</Text>
+          <Text style={styles.sectionTitle}>Local prompt draft source</Text>
           <Text style={styles.emptyText}>
-            Use this full-app input to compose and save prompts locally. Android selected-text actions use the native popup instead of this React Native shell.
+            Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup.
           </Text>
           <TextInput
             accessibilityLabel="Local source text for prompt generation"
@@ -832,9 +835,9 @@ export default function App() {
             />
           ) : (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Templates unavailable</Text>
+              <Text style={styles.emptyTitle}>Local draft preview unavailable</Text>
               <Text style={styles.emptyText}>
-                The prompt picker will appear after local template storage loads.
+                The template picker will appear after local template storage opens.
               </Text>
             </View>
           )}

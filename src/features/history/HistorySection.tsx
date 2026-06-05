@@ -63,8 +63,8 @@ export function HistorySection({
 
       {loadError ? (
         <View style={styles.errorBox}>
-          <Text style={styles.emptyTitle}>Could not load history</Text>
-          <Text style={styles.emptyText}>{loadError}</Text>
+          <Text style={styles.emptyTitle}>History is unavailable</Text>
+          <Text style={styles.emptyText}>Local saved prompts could not be opened. Use Refresh to try again. {loadError}</Text>
         </View>
       ) : null}
 
@@ -72,7 +72,7 @@ export function HistorySection({
         <View style={styles.emptyBox} testID="history-empty-state">
           <Text style={styles.emptyTitle}>No saved prompts yet</Text>
           <Text style={styles.emptyText}>
-            Generate a prompt in the React Native preview, then tap Save to history. Nothing is saved automatically.
+            Generate a prompt in the local draft preview, then tap Save to history. Nothing is saved automatically.
           </Text>
         </View>
       ) : null}

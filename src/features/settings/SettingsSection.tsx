@@ -38,7 +38,7 @@ export function SettingsSection({
         <View style={styles.titleColumn}>
           <Text style={styles.heading}>Settings</Text>
           <Text style={styles.helperText}>
-            Settings stay local in SQLite. AI target toggles are stored for the full app and future native popup wiring.
+            Settings stay local in SQLite. The native popup reads AI target toggles when available and falls back safely if settings cannot load.
           </Text>
           <Text style={styles.summaryText}>{getSettingsSummary(historyEnabled, aiTargets)}</Text>
         </View>
@@ -59,8 +59,8 @@ export function SettingsSection({
 
       {loadError ? (
         <View style={styles.errorBox}>
-          <Text style={styles.emptyTitle}>Could not load settings</Text>
-          <Text style={styles.emptyText}>{loadError}</Text>
+          <Text style={styles.emptyTitle}>Settings are unavailable</Text>
+          <Text style={styles.emptyText}>Local SQLite settings could not be opened. Use Refresh to try again. {loadError}</Text>
         </View>
       ) : null}
 
@@ -149,7 +149,7 @@ export function SettingsSection({
       <View style={styles.targetsSection}>
         <Text style={styles.subheading}>AI handoff targets</Text>
         <Text style={styles.helperText}>
-          These local settings do not change the native popup yet.
+          These local settings control which known AI targets the native popup can show when it reads settings successfully.
         </Text>
         {aiTargets.map((target) => (
           <View key={target.id} style={styles.settingCard} testID="settings-ai-target-row">

@@ -1,0 +1,23 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- assertVisible:
+    id: "template-management-root"
+- assertVisible: "Template management"
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "No template should match this empty state smoke"
+- hideKeyboard
+- assertVisible: "No managed templates found"
+- assertVisible: "Try a different search, or clear the search field to show all local templates."
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- hideKeyboard
+- assertVisible:
+    id: "template-management-create-button"
+- scrollUntilVisible:
+    element: "Preview a local draft"
+    direction: DOWN
+- assertVisible: "Enter local draft source text above, then tap a template to preview a generated prompt in this management app."

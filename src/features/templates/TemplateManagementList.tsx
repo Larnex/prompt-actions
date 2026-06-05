@@ -58,7 +58,7 @@ export function TemplateManagementList({
       <View style={styles.header}>
         <Text style={styles.heading}>Template management</Text>
         <Text style={styles.helperText}>
-          Manage local templates, duplicate or delete local rows, popup visibility, and favorites. Reorder is a future task.
+          Manage local templates, popup visibility, favorites, duplicate copies, and local deletes. Reorder is a future task.
         </Text>
         <Text style={styles.summaryText}>
           {templates.length} templates · {popupEnabledCount} shown in popup · {favoriteCount} favorites
@@ -91,15 +91,15 @@ export function TemplateManagementList({
 
       {templates.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyTitle}>No templates in storage</Text>
-          <Text style={styles.emptyText}>Local template storage initialized, but no templates were found.</Text>
+          <Text style={styles.emptyTitle}>No local templates yet</Text>
+          <Text style={styles.emptyText}>Create a template to start managing local prompts. Bundled defaults can be restored from Settings if they were deleted.</Text>
         </View>
       ) : null}
 
       {templates.length > 0 && templateGroups.length === 0 ? (
         <View style={styles.emptyBox}>
           <Text style={styles.emptyTitle}>No managed templates found</Text>
-          <Text style={styles.emptyText}>Try a different search.</Text>
+          <Text style={styles.emptyText}>Try a different search, or clear the search field to show all local templates.</Text>
         </View>
       ) : null}
 
