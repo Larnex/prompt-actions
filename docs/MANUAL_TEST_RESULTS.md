@@ -1,5 +1,71 @@
 # Manual Test Results
 
+## Milestone 18 native popup validation — 2026-06-05
+
+Purpose: record a current validation pass for the polished native popup flow before demo/readiness documentation work.
+
+This record is documentation-only. No product code, native implementation, config plugin, dependency, or E2E flow files were changed.
+
+### Validation environment
+
+| Item | Result |
+| --- | --- |
+| Current connected device observed by `adb devices` | `emulator-5554` |
+| Maestro target name | `Pixel_8_API_35` |
+| Device model observed by `adb shell getprop ro.product.model` | `sdk_gphone16k_arm64` |
+| Android version observed by `adb shell getprop ro.build.version.release` | `15` |
+| API level observed by `adb shell getprop ro.build.version.sdk` | `35` |
+| Installed app package observed by `adb shell pm path com.promptactions.app` | Installed at `/data/app/.../com.promptactions.app.../base.apk` |
+| Build/runtime type | Existing Android development build. Expo Go was not used. |
+
+### Commands run in this pass
+
+| Command | Result | Notes |
+| --- | --- | --- |
+| `adb devices` | Passed | Reported `emulator-5554\tdevice`. |
+| `adb shell getprop ro.product.model` | Passed | Reported `sdk_gphone16k_arm64`. |
+| `adb shell getprop ro.build.version.release` | Passed | Reported `15`. |
+| `adb shell getprop ro.build.version.sdk` | Passed | Reported `35`. |
+| `adb shell pm path com.promptactions.app` | Passed | Confirmed the development build package is installed. |
+| `adb shell pm clear com.promptactions.app` | Passed | Cleared app state so the fallback native popup template list was used for the direct-intent smoke. |
+| `adb shell am force-stop com.promptactions.app` | Passed | Ensured the direct process-text launch was a cold native popup start. |
+| `adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions M18 manual-results smoke selected text. This deliberately long selected text checks that the polished native popup keeps template rows, generated prompt preview, visible back behavior, Copy Prompt, and More apps reachable after template selection. Line two preserves multiline selected text behavior.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity"` | Passed | Android reported `LaunchState: COLD`, Activity `.ProcessTextPopupActivity`, and `Status: ok`. |
+| `npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml` | Passed | Maestro ran on `Pixel_8_API_35` and completed all assertions/actions in the native popup polish smoke flow. |
+
+### Direct native popup runtime validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Direct `ACTION_PROCESS_TEXT` launch opens native popup | Passed | Started `.ProcessTextPopupActivity` directly with a long multiline selected-text extra; Android reported a cold Activity launch. |
+| Native popup header and template-picker state visible | Passed | Maestro asserted `Prompt Actions`, `Choose a prompt template`, and `Choose a template`. |
+| Fallback template rows visible after cleared app state | Passed | Maestro asserted the fallback template rows/icons including `Summarize`, `Explain in simple terms`, `Translate`, `Σ`, and `?`. |
+| `Manage templates` remains reachable in picker state | Passed | Maestro asserted `Manage templates` in the picker state. This pass did not tap it or validate React Native launcher behavior. |
+| Template selection reaches generated-prompt/handoff state | Passed | Maestro selected `Translate`, `Summarize`, and `Explain in simple terms` in separate steps and asserted `Generated prompt` and `Choose a handoff target`. |
+| Visible native back affordance returns to template picker | Passed | Maestro tapped `‹ Templates` and returned to `Choose a prompt template`. |
+| Android Back returns from generated state to picker state | Passed | Maestro pressed Back from generated state and returned to `Choose a prompt template`. |
+| Copy/share bottom actions remain reachable with long selected text | Passed | Maestro swiped the generated state and asserted `Copy prompt` and `Share` were visible. It did not tap either action, so clipboard/share payloads were not revalidated in this pass. |
+| User-mediated handoff/no auto-submit | Passed by scope of this run | The smoke flow did not tap AI targets, `Copy prompt`, or `Share`; no third-party handoff or auto-submit behavior was triggered. |
+
+### Source-app/manual selected-text validation
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| App icon launch opens React Native full app | Not run | This pass focused on direct native popup validation through `ACTION_PROCESS_TEXT`; launcher behavior remains covered by prior manual reports and manifest inspection in earlier sections. |
+| Chrome or other source app exposes `Prompt Actions` | Not run | Existing Maestro setup does not automate source-app selected-text context menus reliably. No source-app manual pass was performed for this dated record. |
+| Tapping `Prompt Actions` from a source app opens the polished native popup | Not run | Direct intent validation passed, but source-app context-menu exposure/opening was not manually rechecked in this pass. |
+| Copy prompt full clipboard payload | Not run | The smoke only asserted the `Copy prompt` action remained reachable. |
+| More apps/share full payload | Not run | The smoke only asserted the `Share` action remained reachable. |
+| AI target handoff payload/placeholder matrix | Not run | The smoke did not trigger AI target handoff actions. |
+| Source-app cold/already-running matrix | Not run | Direct cold `ACTION_PROCESS_TEXT` launch was validated; source-app cold/already-running behavior was not rechecked. |
+
+### Milestone 18 validation known gaps
+
+- This pass validates the polished native popup through direct `ACTION_PROCESS_TEXT` plus Maestro, not through a real source app's selected-text context menu.
+- Normal launcher behavior was not rerun in this pass.
+- Clipboard payload, Android share payload, and AI handoff behavior were not revalidated; the smoke only confirmed those user-mediated actions remain reachable where applicable.
+- Shared SQLite template sync was not revalidated because app state was cleared intentionally to exercise the fallback native template list.
+- Source-app exposure remains app-dependent and should still be checked manually on a physical device or emulator with Chrome/other supported apps before final demo claims.
+
 ## Post-MVP baseline validation — 2026-06-04
 
 Purpose: record the current validation baseline before post-MVP native popup refactor and UI polish work begins.
