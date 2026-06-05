@@ -21,7 +21,6 @@ import {
   deleteStoredTemplate,
   getAllStoredTemplates,
   getAppSettings,
-  getPopupEnabledTemplates,
   getPromptHistoryItems,
   initializeHistoryStorage,
   initializeSettingsStorage,
@@ -66,17 +65,6 @@ type StoredTemplatesState =
   | { status: "success"; templates: PromptTemplate[] }
   | { status: "failure"; message: string };
 
-type StorageSmokeStatus =
-  | { status: "idle" }
-  | { status: "running" }
-  | {
-      status: "success";
-      allTemplateCount: number;
-      popupEnabledTemplateCount: number;
-      repeatedInitTemplateCount: number;
-    }
-  | { status: "failure"; message: string };
-
 type TemplateEditorState =
   | { mode: "create" }
   | { mode: "edit"; template: PromptTemplate };
@@ -109,8 +97,6 @@ export default function App() {
   const [templateStorageStatus, setTemplateStorageStatus] = useState<
     string | null
   >(null);
-  const [storageSmokeStatus, setStorageSmokeStatus] =
-    useState<StorageSmokeStatus>({ status: "idle" });
   const [templateEditorState, setTemplateEditorState] =
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(
@@ -640,49 +626,6 @@ export default function App() {
     }
   }
 
-  async function handleRunStorageSmoke() {
-    setStorageSmokeStatus({ status: "running" });
-
-    try {
-      await initializeTemplateStorage();
-      const allTemplates = await getAllStoredTemplates();
-      const popupEnabledTemplates = await getPopupEnabledTemplates();
-
-      await initializeTemplateStorage();
-      const repeatedInitTemplates = await getAllStoredTemplates();
-
-      if (allTemplates.length === 0 || popupEnabledTemplates.length === 0) {
-        setStorageSmokeStatus({
-          status: "failure",
-          message: "Storage initialized, but expected nonzero template counts.",
-        });
-        return;
-      }
-
-      if (repeatedInitTemplates.length !== allTemplates.length) {
-        setStorageSmokeStatus({
-          status: "failure",
-          message: `Repeated initialization changed template count from ${allTemplates.length} to ${repeatedInitTemplates.length}.`,
-        });
-        return;
-      }
-
-      await refreshStoredTemplates();
-
-      setStorageSmokeStatus({
-        status: "success",
-        allTemplateCount: allTemplates.length,
-        popupEnabledTemplateCount: popupEnabledTemplates.length,
-        repeatedInitTemplateCount: repeatedInitTemplates.length,
-      });
-    } catch (error) {
-      setStorageSmokeStatus({
-        status: "failure",
-        message: getStorageSmokeErrorMessage(error),
-      });
-    }
-  }
-
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -720,7 +663,7 @@ export default function App() {
                   void refreshStoredTemplates();
                 }}
                 style={({ pressed }) => [
-                  styles.storageSmokeButton,
+                  styles.retryButton,
                   pressed ? styles.handoffButtonPressed : null,
                 ]}
                 testID="template-storage-retry-button"
@@ -841,43 +784,6 @@ export default function App() {
               </Text>
             </View>
           )}
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Storage runtime smoke</Text>
-          <Text style={styles.storageSmokeText}>
-            Debug-only check for local SQLite template storage. This does not
-            save selected text or generated prompts.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={storageSmokeStatus.status === "running"}
-            onPress={() => {
-              void handleRunStorageSmoke();
-            }}
-            style={({ pressed }) => [
-              styles.storageSmokeButton,
-              storageSmokeStatus.status === "running"
-                ? styles.handoffButtonDisabled
-                : null,
-              pressed ? styles.handoffButtonPressed : null,
-            ]}
-          >
-            <Text
-              style={
-                storageSmokeStatus.status === "running"
-                  ? styles.handoffButtonTextDisabled
-                  : styles.handoffButtonText
-              }
-            >
-              {storageSmokeStatus.status === "running"
-                ? "Running storage smoke…"
-                : "Run storage smoke"}
-            </Text>
-          </Pressable>
-          <Text style={getStorageSmokeStatusTextStyle(storageSmokeStatus)}>
-            {getStorageSmokeStatusText(storageSmokeStatus)}
-          </Text>
         </View>
 
         {visibleGeneratedPrompt ? (
@@ -1078,37 +984,12 @@ export default function App() {
   );
 }
 
-function getStorageSmokeStatusText(status: StorageSmokeStatus): string {
-  switch (status.status) {
-    case "idle":
-      return "Not run yet.";
-    case "running":
-      return "Initializing SQLite template storage…";
-    case "success":
-      return `Passed. All templates: ${status.allTemplateCount}. Popup-enabled templates: ${status.popupEnabledTemplateCount}. Count after repeated initialization: ${status.repeatedInitTemplateCount}.`;
-    case "failure":
-      return `Failed. ${status.message}`;
-  }
-}
-
-function getStorageSmokeStatusTextStyle(status: StorageSmokeStatus) {
-  if (status.status === "success") {
-    return [styles.storageSmokeStatus, styles.storageSmokeStatusSuccess];
-  }
-
-  if (status.status === "failure") {
-    return [styles.storageSmokeStatus, styles.storageSmokeStatusFailure];
-  }
-
-  return styles.storageSmokeStatus;
-}
-
 function getTemplateStorageStatusTextStyle(message: string) {
   if (message.startsWith("Could not")) {
-    return [styles.storageSmokeStatus, styles.storageSmokeStatusFailure];
+    return [styles.statusText, styles.statusTextFailure];
   }
 
-  return [styles.storageSmokeStatus, styles.storageSmokeStatusSuccess];
+  return [styles.statusText, styles.statusTextSuccess];
 }
 
 async function loadStoredTemplatesState(): Promise<StoredTemplatesState> {
@@ -1157,10 +1038,6 @@ async function loadSettingsState(): Promise<SettingsState> {
 
 function createPromptHistoryId(createdAt: string): string {
   return `history-${createdAt}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function getStorageSmokeErrorMessage(error: unknown): string {
-  return getErrorMessage(error);
 }
 
 function getErrorMessage(error: unknown): string {
@@ -1257,7 +1134,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: "#2563eb",
   },
-  storageSmokeButton: {
+  retryButton: {
     alignSelf: "flex-start",
     marginTop: 12,
     borderRadius: 12,
@@ -1287,21 +1164,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  storageSmokeText: {
-    color: "#475569",
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  storageSmokeStatus: {
+  statusText: {
     marginTop: 10,
     color: "#475569",
     fontSize: 14,
     lineHeight: 20,
   },
-  storageSmokeStatusSuccess: {
+  statusTextSuccess: {
     color: "#166534",
   },
-  storageSmokeStatusFailure: {
+  statusTextFailure: {
     color: "#b91c1c",
   },
   emptyBox: {
