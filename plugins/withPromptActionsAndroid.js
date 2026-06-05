@@ -36,6 +36,8 @@ const PROCESS_TEXT_STRINGS = {
   process_text_handoff_chatgpt_action: 'Send to ChatGPT',
   process_text_handoff_claude_action: 'Send to Claude',
   process_text_handoff_gemini_action: 'Send to Gemini',
+  process_text_handoff_chatgpt_description: 'Copies prompt, then shares or opens ChatGPT for you to send manually.',
+  process_text_handoff_placeholder_description: 'Detected locally. Handoff support is not enabled yet; no prompt is sent automatically.',
   process_text_no_ai_targets_detected_message: 'No installed AI apps detected. Use Copy prompt or More apps.',
   process_text_copy_prompt_action: 'Copy prompt',
   process_text_copy_prompt_success_feedback: 'Prompt copied',

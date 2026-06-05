@@ -21,6 +21,13 @@ internal object NativePopupDesign {
     val templateRowChevronText: Int = Color.rgb(148, 163, 184)
     val templateRowIconBackground: Int = Color.rgb(239, 246, 255)
     val templateRowIconText: Int = Color.rgb(37, 99, 235)
+    val aiTargetRowBackground: Int = Color.rgb(248, 250, 252)
+    val aiTargetRowStroke: Int = Color.rgb(203, 213, 225)
+    val aiTargetRowTitleText: Int = Color.rgb(15, 23, 42)
+    val aiTargetRowDescriptionText: Int = Color.rgb(71, 85, 105)
+    val aiTargetRowChevronText: Int = Color.rgb(100, 116, 139)
+    val aiTargetRowIconBackground: Int = Color.rgb(237, 233, 254)
+    val aiTargetRowIconText: Int = Color.rgb(109, 40, 217)
     val manageTemplatesButtonBackground: Int = Color.rgb(255, 255, 255)
     val manageTemplatesButtonStroke: Int = Color.rgb(203, 213, 225)
     val manageTemplatesButtonText: Int = Color.rgb(37, 99, 235)
@@ -48,6 +55,13 @@ internal object NativePopupDesign {
     const val generatedPromptPreviewTopMarginDp = 12
     const val handoffHeadingTopMarginDp = 16
     const val handoffMessageTopMarginDp = 8
+    const val aiTargetRowTopMarginDp = 8
+    const val aiTargetRowInnerPaddingHorizontalDp = 12
+    const val aiTargetRowInnerPaddingVerticalDp = 10
+    const val aiTargetRowContentGapDp = 10
+    const val aiTargetRowTextGapDp = 2
+    const val aiTargetRowIconSizeDp = 32
+    const val aiTargetRowChevronLeftMarginDp = 8
     const val handoffButtonTopMarginDp = 8
     const val manageTemplatesButtonTopMarginDp = 16
   }
@@ -61,6 +75,9 @@ internal object NativePopupDesign {
     const val iconTileCornerRadiusDp = 14
     const val templateRowCornerRadiusDp = 12
     const val templateRowIconCornerRadiusDp = 10
+    const val aiTargetRowStrokeWidthDp = 1
+    const val aiTargetRowCornerRadiusDp = 12
+    const val aiTargetRowIconCornerRadiusDp = 10
     const val manageTemplatesButtonStrokeWidthDp = 1
     const val manageTemplatesButtonCornerRadiusDp = 12
     const val containerElevationDp = 12
@@ -76,6 +93,10 @@ internal object NativePopupDesign {
     const val templateRowDescriptionTextSizeSp = 12f
     const val templateRowIconTextSizeSp = 14f
     const val templateRowChevronTextSizeSp = 20f
+    const val aiTargetRowTitleTextSizeSp = 15f
+    const val aiTargetRowDescriptionTextSizeSp = 12f
+    const val aiTargetRowIconTextSizeSp = 14f
+    const val aiTargetRowChevronTextSizeSp = 20f
     const val iconTextSizeSp = 20f
   }
 
