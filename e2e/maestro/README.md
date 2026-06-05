@@ -13,6 +13,7 @@ Top-level scenario flows:
 - `management-ui-cleanup.yaml` validates the cleaned-up React Native management shell copy, local draft preview copy, settings AI-target helper copy, and top-screen absence of the removed storage-smoke debug UI.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
 - `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row reaches generated-prompt handoff actions, visible-back and Android Back return from generated state to template selection, and bottom actions remain reachable with long selected text.
+- `native-popup-extra-long-actions.yaml` asserts the focused extra-long selected-text reachability path after local adb process-text launch: selecting a template reaches generated-prompt state and repeated scroll gestures reveal `Copy prompt` and `Share` without tapping handoff actions.
 - `process-text-happy.yaml`, `process-text-empty.yaml`, and `process-text-long.yaml` assert native popup states after local adb process-text launch.
 
 Shared subflows:
@@ -47,7 +48,7 @@ These tests do not automate selecting text inside source apps such as Chrome, Gm
 
 Maestro `openLink` opens Android links with `ACTION_VIEW`; it cannot express this app's custom `ACTION_PROCESS_TEXT` intent extras. For native popup flows, launch the popup with `adb shell am start ...` first, then run the relevant Maestro assertion flow.
 
-The long selected-text and M16 polish smoke tests do not assert exact inner `ScrollView` offsets, native drawable colors, or dialog pixel dimensions because Maestro cannot reliably target those native implementation details without test IDs or screenshot-diff tooling. They instead validate the strongest practical layout signal: a very long `ACTION_PROCESS_TEXT` payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / Share remain reachable without triggering third-party handoff.
+The long selected-text, M16 polish, and extra-long action-reachability smoke tests do not assert exact inner `ScrollView` offsets, native drawable colors, or dialog pixel dimensions because Maestro cannot reliably target those native implementation details without test IDs or screenshot-diff tooling. They instead validate the strongest practical layout signal: long or extra-long `ACTION_PROCESS_TEXT` payloads open the popup, template selection still works, generated prompt UI appears, and Copy prompt / Share remain reachable without triggering third-party handoff.
 
 ## Run
 
@@ -66,6 +67,8 @@ npm run e2e -- e2e/maestro/template-reset-defaults.yaml
 npm run e2e -- e2e/maestro/history-save-copy-delete-clear.yaml
 
 npm run e2e -- e2e/maestro/management-ui-cleanup.yaml
+
+npm run e2e -- e2e/maestro/native-popup-extra-long-actions.yaml
 
 To pass Maestro CLI options, include them after `--` according to the Maestro CLI docs. For example:
 
@@ -114,6 +117,16 @@ adb shell am force-stop com.promptactions.app
 adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions M16 polish smoke selected text. This deliberately long selected text checks that tighter popup sizing still leaves the template picker, generated prompt preview, and bottom actions reachable after template selection. Line two preserves multiline selected text behavior.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity"
 
 npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml
+
+Extra-long selected text action reachability:
+
+adb shell pm clear com.promptactions.app
+
+adb shell am force-stop com.promptactions.app
+
+adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Prompt Actions extra-long action reachability smoke selected text. This deliberately extra-long selected text checks that generated prompt content can grow enough to require parent popup scrolling while user-mediated bottom actions remain reachable. Paragraph one: Android process text payloads can include long article excerpts, copied documentation, study notes, or message threads. Paragraph two: the native popup should keep selected text and generated prompt previews bounded, preserve multiline text, and avoid sending anything to third-party apps during validation. Paragraph three: this smoke does not tap Copy prompt, Share, or AI target rows; it only verifies those visible actions can be reached after template selection.' --ez android.intent.extra.PROCESS_TEXT_READONLY true -n com.promptactions.app/.ProcessTextPopupActivity"
+
+npm run e2e -- e2e/maestro/native-popup-extra-long-actions.yaml
 
 Empty selected text:
 

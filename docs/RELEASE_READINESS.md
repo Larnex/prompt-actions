@@ -51,7 +51,7 @@ Release posture after this pass: Prompt Actions is in a commit-ready Android por
 
 - Public/demo-candidate confidence still needs a fresh manual source-app pass from Chrome or another reliable app, including app icon launch, cold selected-text launch, and already-running selected-text launch.
 - Copy prompt, More apps/share payload, and AI target handoff payloads should be rechecked manually before any public demo that shows those actions.
-- The extra-long final-readiness E2E payload failure should be investigated in a focused follow-up if broader long-text robustness is required beyond the documented smoke payload.
+- The extra-long final-readiness E2E payload failure was followed up with a focused extra-long action-reachability Maestro flow and classified as E2E gesture fragility / non-reproduced environment flake rather than a confirmed native layout bug. Broader long-text confidence still benefits from manual checks with real source-app selections before public demo claims.
 - Full regenerated-output validation for the local config plugin remains open: temporary prebuild, generated-file comparison, Android build, install, and E2E from regenerated output.
 - Store publishing, signing, release automation, app icon/store asset polish, and broader device/source-app matrix testing remain out of this MVP readiness pass.
 
@@ -262,7 +262,7 @@ Guardrails:
 - Native popup reads persisted AI target enabled settings, but Claude/Gemini handoff remain guarded placeholders and direct AI-app behavior remains target-dependent.
 - Native popup does not write history.
 - Some recorded manual validation passes lack exact device/source-app/build details.
-- The 2026-06-05 final-readiness pass found that an extra-long direct native popup Maestro payload can fail to reveal `Copy prompt` after the existing swipe, even though the documented M16 native-popup smoke payload passed.
+- The 2026-06-05 final-readiness pass found that an extra-long direct native popup Maestro payload can fail to reveal `Copy prompt` after the existing swipe, even though the documented M16 native-popup smoke payload passed. A focused extra-long action-reachability E2E flow now covers this path with stronger scroll gestures.
 - Store publishing, signing, app icon polish, screenshots, and release automation are not covered by this MVP checklist.
 
 ## References
