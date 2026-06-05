@@ -42,7 +42,7 @@ Apply relevant helpers:
 - Use the intent of `/task-card` when generating a task card.
 - Use the intent of `/task` when implementing an existing/generated task card.
 - Use the intent of `/validate`, the `task-validation` skill, and `/review-diff` after implementation.
-- Use the intent of `/add-e2e-test` when acceptance/manual behavior can be converted into an automated e2e check.
+- Use the intent of `/add-e2e-test` when acceptance/manual behavior can be converted into an automated e2e check, including native Android modules, native Activities, dialog/window popups, and other non-React-Native surfaces that can be launched or asserted with Maestro plus `adb` setup.
 - Use the intent of `/adr` when a non-trivial technical/product architecture decision is needed.
 - Use the intent of `/spike` when strategy is uncertain and can be proven with a small investigation before implementation.
 - Use the intent of `/doc-sync` after implementation when docs should reflect changed architecture, tooling, storage, native behavior, or workflow.
@@ -74,7 +74,10 @@ If `$1` is missing, not a file path, or describes a task/request instead of a ta
 - Ask the user only if a missing product, UX, privacy, or architecture decision would materially affect the task scope and cannot be safely inferred.
 - Generate exactly one focused task card under `tasks/` using the existing task-card format and the next appropriate task number.
 - Keep the generated task small enough for one implementation session.
-- Prefer e2e-backed validation over unstructured manual checks. When a user-visible/mobile behavior needs manual validation and existing e2e tooling can cover it, include an e2e command or require adding/updating a focused e2e flow instead of leaving it only in the manual checklist.
+- Prefer e2e-backed validation over unstructured manual checks. When a user-visible/mobile behavior needs manual validation and existing e2e tooling can cover it, include an e2e command and require adding/updating a focused e2e flow instead of leaving it only in the manual checklist.
+- Treat native Android implementations as e2e-feasible when they can be started through documented Android intents, explicit Activity launches, app links, dev-client links, or `adb shell am start`, even if the behavior is implemented outside React Native.
+- For native popup/window/dialog tasks, include a focused Maestro smoke flow when feasible: use `adb` setup to launch the native surface, assert visible native text/actions, tap the relevant native row/button, and verify the next state. Keep true third-party source-app selected-text menu exposure as manual-only when Maestro cannot reliably automate it.
+- If an otherwise feasible e2e flow would require files that the draft task card lists as forbidden, revise the task card before product implementation so the focused e2e flow is explicitly allowed, or stop and ask if expanding the task would materially change scope.
 - Keep manual checklist items only for behavior that cannot reasonably be automated in this task, and state that manual claims require actual device/emulator execution.
 - After writing the task card, treat that new file as the active task file for the remaining phases.
 
@@ -108,10 +111,13 @@ Confirm:
 - Acceptance criteria.
 - Commands to run.
 - E2E/manual testing expectations.
+- Whether any manual checklist item is realistically automatable through existing e2e tooling, including Maestro flows for native Android Activities/popups launched by `adb`.
+- Whether allowed/forbidden files permit the focused e2e changes needed for feasible automated validation.
 
 Rules:
 
-- Do not broaden scope.
+- Do not broaden product scope.
+- Do not treat focused e2e coverage for in-scope user-visible behavior as product scope creep; if the task forbids e2e files despite feasible e2e validation, pause before implementation and resolve the task-card conflict.
 - Do not add dependencies unless explicitly allowed by the task.
 - Do not add backend, telemetry, cloud sync, OpenAI/model API execution, auto-submit behavior, iOS behavior, secrets, or local environment changes unless explicitly required.
 - Preserve local-first privacy.
@@ -146,16 +152,19 @@ Default guidance:
 - Pure logic/test changes: `npm run test`.
 - Native Android changes: `cd android && ./gradlew :app:assembleDebug` if available.
 - Maestro/mobile smoke tests when user-visible mobile behavior is affected and an emulator/device is available.
+- Native Android module/Activity/popup smoke tests when feasible, using existing e2e tooling plus `adb shell am start` or other documented local setup to launch the native surface directly.
 - If the task has manual checklist items that can reasonably be covered by e2e, add or update a focused e2e flow and run it instead of relying on manual-only validation.
+- If an emulator/device is unavailable, still add or update the focused e2e flow when feasible, run static/build checks, and clearly report that the e2e flow was added but not executed.
 
 Rules:
 
 - Do not claim checks passed unless they actually ran.
-- Treat manual Android checks as e2e-first: prefer `npm run e2e:*` or focused Maestro flows for manual acceptance behavior.
+- Treat manual Android checks as e2e-first: prefer `npm run e2e:*`, `npm run e2e -- <flow-file>`, or focused Maestro flows for manual acceptance behavior, including native Kotlin popup/window behavior when it can be launched with `adb`.
 - Do not claim manual Android/emulator/device testing unless it was actually performed; if an e2e flow was run, report the exact command and device/emulator context when available.
 - If a check cannot run, explain why.
 - If validation fails, fix the issue and return to Phase 2 or Phase 3 as appropriate; do not continue to staging with known failing required checks unless explicitly approved and documented.
-- If validation exposes missing e2e coverage for user-visible behavior, return to Phase 2 and add/update the focused e2e flow when feasible.
+- If validation exposes missing e2e coverage for user-visible behavior, including native module/Activity/popup behavior, return to Phase 2 and add/update the focused e2e flow when feasible.
+- Do not proceed to staging with only manual-not-performed status for feasible e2e-covered behavior unless the task card conflict was explicitly resolved or the user approved skipping e2e for this task.
 
 ## Phase 4: Review Working Tree
 
@@ -175,7 +184,7 @@ Look for:
 - Privacy regressions.
 - Native Android mistakes.
 - Scope creep.
-- Missing validation.
+- Missing validation, especially missing feasible e2e coverage for user-visible React Native or native Android behavior.
 - Overly broad abstractions.
 
 Fix critical or major issues before continuing.
@@ -198,7 +207,7 @@ After staging:
 - Run `git diff --cached --stat`.
 - Run `git diff --cached`.
 - Use the intent of `/review-staged`.
-- Review staged changes for bugs, scope creep, privacy issues, forbidden files, and missing validation.
+- Review staged changes for bugs, scope creep, privacy issues, forbidden files, and missing validation, especially skipped feasible e2e coverage for user-visible React Native or native Android behavior.
 
 If staged review finds issues, unstage only as needed, return to the appropriate earlier phase, fix, revalidate, restage, and review staged changes again.
 

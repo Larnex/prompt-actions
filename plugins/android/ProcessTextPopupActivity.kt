@@ -377,9 +377,29 @@ class ProcessTextPopupActivity : Activity() {
 
       val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
 
-      val templateRows = mutableListOf<View>()
+      val templateListContent = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+      }
 
-      popupTemplates.forEach { template ->
+      val templateListMaxHeight = minOf(
+        (resources.displayMetrics.heightPixels * NativePopupDesign.TemplateList.maxScreenFraction).toInt(),
+        NativePopupDesign.dp(NativePopupDesign.TemplateList.maxHeightDp, density)
+      )
+
+      val templateListScrollContainer = BoundedHeightScrollView(this, templateListMaxHeight).apply {
+        isFillViewport = false
+        isNestedScrollingEnabled = true
+        keepParentFromInterceptingScrollableTouches()
+        addView(
+          templateListContent,
+          ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
+      }
+
+      popupTemplates.forEachIndexed { index, template ->
         val templateRow = createTemplateRow(template, density) {
           val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
           currentGeneratedPrompt = generatedPrompt
@@ -387,7 +407,7 @@ class ProcessTextPopupActivity : Activity() {
           subtitle.text = getString(R.string.process_text_handoff_heading)
           previewScrollContainer.visibility = View.GONE
           templateHeading.visibility = View.GONE
-          templateRows.forEach { row -> row.visibility = View.GONE }
+          templateListScrollContainer.visibility = View.GONE
           generatedPromptPreview.text = generatedPrompt
           generatedPromptHeading.text = template.title
           generatedPromptHeading.visibility = View.VISIBLE
@@ -401,18 +421,29 @@ class ProcessTextPopupActivity : Activity() {
           bottomActionBar.visibility = View.VISIBLE
           manageTemplatesButton.visibility = View.GONE
         }
-        templateRows.add(templateRow)
 
-        container.addView(
+        templateListContent.addView(
           templateRow,
           LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
           ).apply {
-            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTopMarginDp, density)
+            if (index > 0) {
+              topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTopMarginDp, density)
+            }
           }
         )
       }
+
+      container.addView(
+        templateListScrollContainer,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTopMarginDp, density)
+        }
+      )
 
       container.addView(
         generatedPromptHeading,
@@ -788,7 +819,7 @@ class ProcessTextPopupActivity : Activity() {
     val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
 
     val iconTile = TextView(this).apply {
-      text = template.title.firstOrNull()?.uppercaseChar()?.toString() ?: "•"
+      text = template.toTemplateIconText()
       textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
@@ -900,6 +931,34 @@ class ProcessTextPopupActivity : Activity() {
         line.isNotBlank() && !line.equals("selected text:", ignoreCase = true)
       }
       ?: fallback
+  }
+
+  private fun PopupTemplate.toTemplateIconText(): String {
+    val normalizedId = id.lowercase()
+    val normalizedIdentity = "${normalizedId} ${title.lowercase()}"
+    val isKnownDefaultTemplate = normalizedId.startsWith("default-") ||
+      normalizedId in setOf("summarize", "simple_terms", "translate")
+
+    if (!isKnownDefaultTemplate) {
+      return "◇"
+    }
+
+    return when {
+      normalizedIdentity.hasAnyTemplateKeyword("summarize", "summary") -> "Σ"
+      normalizedIdentity.hasAnyTemplateKeyword("coding", "code") -> "</>"
+      normalizedIdentity.hasAnyTemplateKeyword("study", "notes") -> "★"
+      normalizedIdentity.hasAnyTemplateKeyword("simple", "explain", "terms") -> "?"
+      normalizedIdentity.hasAnyTemplateKeyword("critique", "argument", "analyze", "analysis") -> "!"
+      normalizedIdentity.hasAnyTemplateKeyword("translate", "translation") -> "⇄"
+      normalizedIdentity.hasAnyTemplateKeyword("rewrite", "writing") -> "✎"
+      normalizedIdentity.hasAnyTemplateKeyword("reply", "response") -> "↩"
+      normalizedIdentity.hasAnyTemplateKeyword("history", "historical") -> "⌛"
+      else -> "◇"
+    }
+  }
+
+  private fun String.hasAnyTemplateKeyword(vararg keywords: String): Boolean {
+    return keywords.any { keyword -> contains(keyword) }
   }
 
   private fun configureDialogWindow(density: Float) {

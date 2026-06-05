@@ -118,6 +118,11 @@ internal object NativePopupDesign {
     const val generatedPromptMaxScreenFraction = 0.32f
   }
 
+  object TemplateList {
+    const val maxHeightDp = 300
+    const val maxScreenFraction = 0.36f
+  }
+
   object Dialog {
     const val maxWidthDp = 360
     const val widthScreenFraction = 0.9f
