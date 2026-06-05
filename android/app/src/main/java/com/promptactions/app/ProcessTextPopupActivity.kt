@@ -138,6 +138,25 @@ class ProcessTextPopupActivity : Activity() {
       )
     )
 
+    val manageTemplatesButton = Button(this).apply {
+      text = getString(R.string.process_text_manage_templates_action)
+      textSize = NativePopupDesign.Typography.actionTextSizeSp
+      isAllCaps = false
+      setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(NativePopupDesign.Colors.manageTemplatesButtonBackground)
+        setStroke(
+          NativePopupDesign.dp(NativePopupDesign.Shape.manageTemplatesButtonStrokeWidthDp, density),
+          NativePopupDesign.Colors.manageTemplatesButtonStroke
+        )
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.manageTemplatesButtonCornerRadiusDp, density)
+      }
+      setOnClickListener {
+        openTemplateManagement()
+      }
+    }
+
     if (hasSelectedText) {
       val preview = TextView(this).apply {
         text = selectedText
@@ -307,24 +326,44 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val copyPromptButton = Button(this).apply {
-        text = getString(R.string.process_text_copy_prompt_action)
-        textSize = NativePopupDesign.Typography.actionTextSizeSp
-        isAllCaps = false
-        visibility = View.GONE
-        setOnClickListener {
-          copyGeneratedPrompt(currentGeneratedPrompt)
-        }
+      val copyPromptButton = createBottomActionButton(
+        label = getString(R.string.process_text_copy_prompt_action),
+        density = density,
+        isPrimary = true
+      ) {
+        copyGeneratedPrompt(currentGeneratedPrompt)
       }
 
-      val sharePromptButton = Button(this).apply {
-        text = getString(R.string.process_text_share_prompt_action)
-        textSize = NativePopupDesign.Typography.actionTextSizeSp
-        isAllCaps = false
+      val sharePromptButton = createBottomActionButton(
+        label = getString(R.string.process_text_share_prompt_action),
+        density = density,
+        isPrimary = false
+      ) {
+        shareGeneratedPrompt(currentGeneratedPrompt)
+      }
+
+      val bottomActionBar = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
         visibility = View.GONE
-        setOnClickListener {
-          shareGeneratedPrompt(currentGeneratedPrompt)
-        }
+        addView(
+          copyPromptButton,
+          LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            1f
+          )
+        )
+        addView(
+          sharePromptButton,
+          LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            1f
+          ).apply {
+            leftMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionGapDp, density)
+          }
+        )
       }
 
       val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
@@ -350,8 +389,8 @@ class ProcessTextPopupActivity : Activity() {
           chatGptRow.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
           claudeRow.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
           geminiRow.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
-          copyPromptButton.visibility = View.VISIBLE
-          sharePromptButton.visibility = View.VISIBLE
+          bottomActionBar.visibility = View.VISIBLE
+          manageTemplatesButton.visibility = View.GONE
         }
         templateRows.add(templateRow)
 
@@ -428,36 +467,15 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      listOf(copyPromptButton, sharePromptButton).forEach { handoffButton ->
-        container.addView(
-          handoffButton,
-          LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-          ).apply {
-            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffButtonTopMarginDp, density)
-          }
-        )
-      }
-    }
-
-    val manageTemplatesButton = Button(this).apply {
-      text = getString(R.string.process_text_manage_templates_action)
-      textSize = NativePopupDesign.Typography.actionTextSizeSp
-      isAllCaps = false
-      setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
-      background = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        setColor(NativePopupDesign.Colors.manageTemplatesButtonBackground)
-        setStroke(
-          NativePopupDesign.dp(NativePopupDesign.Shape.manageTemplatesButtonStrokeWidthDp, density),
-          NativePopupDesign.Colors.manageTemplatesButtonStroke
-        )
-        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.manageTemplatesButtonCornerRadiusDp, density)
-      }
-      setOnClickListener {
-        openTemplateManagement()
-      }
+      container.addView(
+        bottomActionBar,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionBarTopMarginDp, density)
+        }
+      )
     }
 
     container.addView(
@@ -592,6 +610,52 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun createBottomActionButton(
+    label: String,
+    density: Float,
+    isPrimary: Boolean,
+    onClick: () -> Unit
+  ): Button {
+    val backgroundColor = if (isPrimary) {
+      NativePopupDesign.Colors.bottomPrimaryActionBackground
+    } else {
+      NativePopupDesign.Colors.bottomSecondaryActionBackground
+    }
+    val strokeColor = if (isPrimary) {
+      NativePopupDesign.Colors.bottomPrimaryActionStroke
+    } else {
+      NativePopupDesign.Colors.bottomSecondaryActionStroke
+    }
+    val textColor = if (isPrimary) {
+      NativePopupDesign.Colors.bottomPrimaryActionText
+    } else {
+      NativePopupDesign.Colors.bottomSecondaryActionText
+    }
+
+    return Button(this).apply {
+      text = label
+      textSize = NativePopupDesign.Typography.actionTextSizeSp
+      isAllCaps = false
+      setTextColor(textColor)
+      setPadding(
+        NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionInnerPaddingHorizontalDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionInnerPaddingVerticalDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionInnerPaddingHorizontalDp, density),
+        NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionInnerPaddingVerticalDp, density)
+      )
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(backgroundColor)
+        setStroke(
+          NativePopupDesign.dp(NativePopupDesign.Shape.bottomActionStrokeWidthDp, density),
+          strokeColor
+        )
+        cornerRadius = NativePopupDesign.dpFloat(NativePopupDesign.Shape.bottomActionCornerRadiusDp, density)
+      }
+      setOnClickListener { onClick() }
+    }
   }
 
   private fun createAiTargetRow(

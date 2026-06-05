@@ -9,5 +9,5 @@ appId: com.promptactions.app
 - swipe:
     direction: UP
 - assertVisible: "Copy prompt"
-- assertVisible: "More apps"
+- assertVisible: "Share"
 - back

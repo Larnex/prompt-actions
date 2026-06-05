@@ -38,11 +38,11 @@ const PROCESS_TEXT_STRINGS = {
   process_text_handoff_gemini_action: 'Send to Gemini',
   process_text_handoff_chatgpt_description: 'Copies prompt, then shares or opens ChatGPT for you to send manually.',
   process_text_handoff_placeholder_description: 'Detected locally. Handoff support is not enabled yet; no prompt is sent automatically.',
-  process_text_no_ai_targets_detected_message: 'No installed AI apps detected. Use Copy prompt or More apps.',
+  process_text_no_ai_targets_detected_message: 'No installed AI apps detected. Use Copy prompt or Share.',
   process_text_copy_prompt_action: 'Copy prompt',
   process_text_copy_prompt_success_feedback: 'Prompt copied',
   process_text_copy_prompt_empty_feedback: 'Generate a prompt first',
-  process_text_share_prompt_action: 'More apps',
+  process_text_share_prompt_action: 'Share',
   process_text_share_prompt_chooser_title: 'Share prompt',
   process_text_share_prompt_empty_feedback: 'Generate a prompt first',
   process_text_share_prompt_unavailable_feedback: 'No apps available to share',
@@ -50,7 +50,7 @@ const PROCESS_TEXT_STRINGS = {
   process_text_ai_target_coming_soon_feedback: 'AI target handoff coming soon',
   process_text_chatgpt_copied_direct_feedback: 'Prompt copied. Continue in ChatGPT.',
   process_text_chatgpt_copied_opened_feedback: 'Prompt copied. Paste it in ChatGPT.',
-  process_text_chatgpt_unavailable_feedback: 'Prompt copied. ChatGPT is not installed. Use More apps to share.',
+  process_text_chatgpt_unavailable_feedback: 'Prompt copied. ChatGPT is not installed. Use Share instead.',
   process_text_clipboard_label: 'Generated prompt',
 };
 

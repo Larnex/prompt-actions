@@ -28,6 +28,12 @@ internal object NativePopupDesign {
     val aiTargetRowChevronText: Int = Color.rgb(100, 116, 139)
     val aiTargetRowIconBackground: Int = Color.rgb(237, 233, 254)
     val aiTargetRowIconText: Int = Color.rgb(109, 40, 217)
+    val bottomPrimaryActionBackground: Int = Color.rgb(37, 99, 235)
+    val bottomPrimaryActionStroke: Int = Color.rgb(37, 99, 235)
+    val bottomPrimaryActionText: Int = Color.WHITE
+    val bottomSecondaryActionBackground: Int = Color.rgb(255, 255, 255)
+    val bottomSecondaryActionStroke: Int = Color.rgb(203, 213, 225)
+    val bottomSecondaryActionText: Int = Color.rgb(37, 99, 235)
     val manageTemplatesButtonBackground: Int = Color.rgb(255, 255, 255)
     val manageTemplatesButtonStroke: Int = Color.rgb(203, 213, 225)
     val manageTemplatesButtonText: Int = Color.rgb(37, 99, 235)
@@ -62,7 +68,10 @@ internal object NativePopupDesign {
     const val aiTargetRowTextGapDp = 2
     const val aiTargetRowIconSizeDp = 32
     const val aiTargetRowChevronLeftMarginDp = 8
-    const val handoffButtonTopMarginDp = 8
+    const val bottomActionBarTopMarginDp = 16
+    const val bottomActionGapDp = 10
+    const val bottomActionInnerPaddingHorizontalDp = 12
+    const val bottomActionInnerPaddingVerticalDp = 10
     const val manageTemplatesButtonTopMarginDp = 16
   }
 
@@ -78,6 +87,8 @@ internal object NativePopupDesign {
     const val aiTargetRowStrokeWidthDp = 1
     const val aiTargetRowCornerRadiusDp = 12
     const val aiTargetRowIconCornerRadiusDp = 10
+    const val bottomActionStrokeWidthDp = 1
+    const val bottomActionCornerRadiusDp = 12
     const val manageTemplatesButtonStrokeWidthDp = 1
     const val manageTemplatesButtonCornerRadiusDp = 12
     const val containerElevationDp = 12

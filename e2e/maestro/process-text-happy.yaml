@@ -10,5 +10,5 @@ appId: com.promptactions.app
 - assertVisible: "Generated prompt"
 - assertVisible: "Choose a handoff target"
 - assertVisible: "Copy prompt"
-- assertVisible: "More apps"
+- assertVisible: "Share"
 - back
