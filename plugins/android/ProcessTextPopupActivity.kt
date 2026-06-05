@@ -285,10 +285,18 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       val enabledAiTargetSettings = SharedAiTargetSettingsStorage(this).getEnabledAiTargetsOrNull()
+      val unfilteredDetectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
       val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets(enabledAiTargetSettings)
+      val areDetectedAiTargetsHiddenBySettings = enabledAiTargetSettings != null &&
+        unfilteredDetectedAiTargets.isNotEmpty() &&
+        detectedAiTargets.isEmpty()
 
       val noAiTargetsMessage = TextView(this).apply {
-        text = getString(R.string.process_text_no_ai_targets_detected_message)
+        text = if (areDetectedAiTargetsHiddenBySettings) {
+          getString(R.string.process_text_ai_targets_disabled_message)
+        } else {
+          getString(R.string.process_text_no_ai_targets_detected_message)
+        }
         textSize = NativePopupDesign.Typography.actionTextSizeSp
         gravity = Gravity.START
         visibility = View.GONE

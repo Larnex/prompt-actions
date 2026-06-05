@@ -39,6 +39,7 @@ const PROCESS_TEXT_STRINGS = {
   process_text_handoff_chatgpt_description: 'Copies prompt, then shares or opens ChatGPT for you to send manually.',
   process_text_handoff_placeholder_description: 'Detected locally. Handoff support is not enabled yet; no prompt is sent automatically.',
   process_text_no_ai_targets_detected_message: 'No installed AI apps detected. Use Copy prompt or Share.',
+  process_text_ai_targets_disabled_message: 'AI targets are disabled in settings. Use Copy prompt or Share.',
   process_text_copy_prompt_action: 'Copy prompt',
   process_text_copy_prompt_success_feedback: 'Prompt copied',
   process_text_copy_prompt_empty_feedback: 'Generate a prompt first',
