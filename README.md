@@ -2,9 +2,9 @@
 
 Prompt Actions is an Android-first React Native app that turns selected text into reusable AI-ready prompts.
 
-Core flow:
+Core polished flow:
 
-Selected text in another Android app → `Prompt Actions` context-menu item → native Kotlin popup → choose a prompt template → generated prompt → copy, share, or user-mediated AI handoff.
+Selected text in another Android app → `Prompt Actions` context-menu item → native Kotlin popup → choose a prompt template → review generated prompt → copy, share, or user-mediated AI handoff.
 
 The project is local-first and built as an Expo development-build app with checked-in native Android code. Expo Go is not sufficient for validating the selected-text integration.
 
@@ -12,7 +12,7 @@ The project is local-first and built as an Expo development-build app with check
 
 Prompt Actions has two surfaces:
 
-- Native contextual popup: the fast Android selected-text workflow. It receives `ACTION_PROCESS_TEXT`, reads `Intent.EXTRA_PROCESS_TEXT`, shows popup-enabled templates, renders prompts with `{{selection}}`, and exposes Copy prompt, More apps/share, and AI-focused handoff actions.
+- Native contextual popup: the fast Android selected-text workflow. It receives `ACTION_PROCESS_TEXT`, reads `Intent.EXTRA_PROCESS_TEXT`, shows popup-enabled templates, renders prompts with `{{selection}}`, displays a generated-prompt/handoff state, and exposes user-mediated Copy prompt, Share, and AI-focused handoff actions.
 - React Native full app: the management surface. It is launched from the app icon and manages templates, local prompt history, settings, reset-defaults behavior, and React Native prompt preview workflows.
 
 ## Hybrid architecture
@@ -24,10 +24,12 @@ Prompt Actions has two surfaces:
 Current native popup behavior includes:
 
 - safe handling for missing, blank, normal, multiline, and long selected text
-- bounded scrollable selected-text and generated-prompt previews
+- polished dialog-style template picker with header, selected-text preview, compact template rows, local icons, and a `Manage templates` action
+- generated-prompt state with bounded preview, visible back affordance, AI handoff row, and stable Copy/Share actions
 - popup-enabled template reads from shared SQLite, with hardcoded Kotlin fallback templates when storage is missing or empty
+- persisted AI target enabled-setting reads from shared SQLite, with safe fallback to local installed-target detection
 - local Kotlin `{{selection}}` rendering
-- explicit Copy prompt and More apps/share actions
+- explicit Copy prompt and Share actions
 - local installed-target detection for ChatGPT, Claude, and Gemini
 - ChatGPT copy/open fallback handoff when available
 - Claude/Gemini guarded placeholder behavior when detected
@@ -37,14 +39,14 @@ Current native popup behavior includes:
 
 ### React Native / TypeScript
 
-The React Native app contains the full-app management and debug/product surface:
+The React Native app contains the full-app management surface:
 
 - shared-template loading from SQLite
 - template picker with grouping/search
 - template management list
 - create/edit/duplicate/delete template flows
 - favorite and popup-enabled toggles
-- prompt preview/editing from Android handoff text or local source text
+- prompt preview/editing from local source text
 - explicit copy/share actions
 - local history save/copy/delete/clear flows
 - local settings for history and AI target enablement
@@ -60,6 +62,7 @@ Current contract:
 - Android path: app files directory under `SQLite/prompt-actions.db`
 - template table: `prompt_templates`
 - history table: `prompt_history`
+- settings tables: `app_settings` and `ai_handoff_targets`
 - integer `0`/`1` flags for native-readable booleans
 - native popup reads enabled templates ordered by sort order/title and falls back safely when unavailable
 
@@ -126,9 +129,17 @@ cd android && ./gradlew :app:assembleDebug
 
 Expo Go cannot validate this app's selected-text behavior because the core workflow depends on Android manifest/activity integration. Use an installed Expo development build on an emulator or physical Android device.
 
-Android source-app support for `ACTION_PROCESS_TEXT` is app-dependent. Recorded manual testing found `Prompt Actions` appears in some browsers and plain text editors, while apps such as Gmail, Google Keep, Google Docs, PDF readers, Messages, and Reddit may not expose the standard selected-text process-text menu in the tested flows. When `Prompt Actions` appears, the current native popup flow has been manually reported as working.
+Android source-app support for `ACTION_PROCESS_TEXT` is app-dependent. Recorded manual testing found `Prompt Actions` appears in some browsers and plain text editors, while apps such as Gmail, Google Keep, Google Docs, PDF readers, Messages, and Reddit may not expose the standard selected-text process-text menu in the tested flows.
+
+Current Milestone 18 validation includes a direct `ACTION_PROCESS_TEXT` launch plus Maestro smoke pass for the polished native popup on an Android emulator. That pass validated the native popup states and reachability of user-mediated actions, but it did not rerun third-party source-app context-menu checks, clipboard/share payload checks, or AI handoff payload checks. See `docs/MANUAL_TEST_RESULTS.md` for the authoritative validation record.
 
 Maestro flows cover direct native popup launches through local adb `ACTION_PROCESS_TEXT` intents and React Native product flows, but they do not automate selecting text inside third-party source apps. See `e2e/maestro/README.md` for exact commands and limitations.
+
+## Demo notes and screenshots
+
+Polished native popup demo notes and screenshot references live in `docs/DEMO_NOTES.md`.
+
+Those screenshots were captured from a direct emulator `ACTION_PROCESS_TEXT` launch. They are useful for README/portfolio review, but they do not prove third-party source-app context-menu exposure. Use `docs/MANUAL_TEST_RESULTS.md` for what has actually been manually or automatically validated.
 
 ## Current status
 
@@ -136,25 +147,30 @@ Implemented:
 
 - Android development-build foundation with native Android files checked in
 - native `ACTION_PROCESS_TEXT` popup route
-- native template picker, prompt rendering, copy, share, and ChatGPT handoff fallback
-- shared SQLite template storage between React Native and Kotlin
+- polished native template picker and generated-prompt/handoff states
+- native template rendering, back navigation, copy, share, and ChatGPT copy/open fallback
+- native AI target settings reads from shared SQLite, with installed-target fallback
+- shared SQLite template/settings/history storage between React Native and Kotlin
 - React Native template management list and create/edit/duplicate/delete actions
 - React Native favorite and popup-enabled toggles
 - React Native local source-text prompt preview path
 - local prompt history storage and UI
 - history-enabled setting and AI target setting storage
 - reset bundled default templates action
+- local Expo config plugin for native Android reproducibility support
 - Vitest coverage for pure TypeScript logic
 - Maestro smoke coverage for native popup and React Native template/history flows
+- polished-popup demo notes and current Milestone 18 validation record
 
 Known limitations:
 
 - Source apps decide whether to show `ACTION_PROCESS_TEXT`; the app cannot force every Android app to expose `Prompt Actions`.
-- Claude and Gemini native handoff are UI/placeholder-only when detected; ChatGPT has the implemented copy/open fallback path.
-- Native popup does not yet consume persisted AI target settings.
+- Current Milestone 18 validation used direct adb `ACTION_PROCESS_TEXT` plus Maestro, not a fresh real source-app manual pass.
+- Clipboard payload, Android share payload, and AI target handoff payloads were not revalidated in the latest Milestone 18 pass.
+- Claude and Gemini native handoff remain guarded placeholder behavior when detected; ChatGPT has the implemented copy/open fallback path.
 - Native popup does not write local prompt history.
 - Direct AI-app prefill behavior can vary by target app and Android version; copy/share fallbacks remain the reliable path.
-- Native Android changes are checked in directly and are not yet represented as an Expo config plugin for prebuild regeneration.
+- Native Android reproducibility is supported by a local config plugin, but full regenerated-output build/install/E2E validation remains a release-readiness gap.
 - iOS is out of scope for the MVP.
 
 ## Documentation map
@@ -164,7 +180,7 @@ Known limitations:
 - Technical design and current architecture: `docs/TECHNICAL_DESIGN.md`
 - Development/debugging commands: `docs/DEBUGGING.md`
 - Manual Android validation record: `docs/MANUAL_TEST_RESULTS.md`
-- Demo notes and known limitations: `docs/DEMO_NOTES.md`
+- Demo notes and polished popup screenshots: `docs/DEMO_NOTES.md`
 - Release readiness and native reproducibility: `docs/RELEASE_READINESS.md`
 - Maestro E2E flows: `e2e/maestro/README.md`
 - Expo Android development-build ADR: `docs/adr/2026-06-03-use-expo-development-build-android-mvp.md`
