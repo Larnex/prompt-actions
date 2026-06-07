@@ -179,6 +179,16 @@ Require this structure:
 6. Known gaps
 7. Next recommended task
 
+E2E planning rules:
+
+- Add at most one new E2E flow per task unless the task explicitly requires more.
+- Do not require E2E for every small visual or copy-only change; require it when behavior or regression risk justifies it.
+- Split long scenarios into focused flows. Do not combine validation, create, edit, search, delete, and persistence into one chain unless the full journey is the behavior under test.
+- Require deterministic setup or a shared setup helper for flows that depend on data.
+- Require specific selectors for dynamic rows; avoid generic repeated row IDs when a test needs a specific item.
+- Prefer stable behavioral assertions over copy-heavy assertions.
+- Require final assertions that prove the changed behavior persisted, not just that one label/title is visible.
+
 Rules:
 
 - Generate exactly one task card.

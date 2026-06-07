@@ -1,12 +1,35 @@
 # Maestro E2E Smoke Tests
 
-These smoke tests are plain Maestro flows under `e2e/maestro/`. React Native scenario flows are split by behavior and use shared subflows from `e2e/maestro/_shared/` for repeatable setup/actions. Native popup flows only assert the UI after `ProcessTextPopupActivity` has been opened with an Android `ACTION_PROCESS_TEXT` intent.
+These smoke tests are plain Maestro flows under `e2e/maestro/`. React Native scenario flows should be split by behavior and use shared subflows from `e2e/maestro/_shared/` for repeatable setup/actions. Native popup flows only assert the UI after `ProcessTextPopupActivity` has been opened with an Android `ACTION_PROCESS_TEXT` intent.
+
+## E2E Contract
+
+Treat E2E flows as behavioral contracts, not editable scaffolding.
+
+After any E2E failure:
+
+1. Read the Maestro failure artifact.
+2. Inspect screenshot/window XML/hierarchy and recent logcat/React Native logs when available.
+3. Classify the failure as product bug, test bug, selector bug, timing bug, or setup bug.
+4. Only then edit product code or test code.
+5. Never delete or weaken an assertion unless replacing it with an equivalent behavioral assertion.
+
+Hard rules:
+
+- Keep each scenario focused on one behavior.
+- Avoid chaining validation, create, edit, search, delete, and persistence in one flow unless the whole journey is the behavior under test.
+- Use deterministic setup or shared setup helpers.
+- Avoid generic repeated testIDs for dynamic rows when a flow needs a specific item.
+- Prefer stable behavioral assertions over copy-heavy assertions.
+- Prefer asserting a stable post-action state over `waitForAnimationToEnd`.
+- Do not add scrolls as blind control flow around failures; use scrolls only when scrollability is part of the behavior or artifacts prove the target is offscreen.
+- After two failures in the same E2E flow, stop patching and diagnose from artifacts before editing again.
 
 ## Structure
 
 Top-level scenario flows:
 
-- `template-editor-create-edit.yaml` resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it.
+- `template-editor-create-edit.yaml` is a legacy broad flow: it resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it. Prefer splitting future editor coverage into focused validation-only, create-only, and edit-only flows.
 - `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the settings reset action, then verifies the default returns and the custom template remains.
 - `history-save-copy-delete-clear.yaml` uses the visible React Native local source-text input to generate a prompt, then validates explicit save, copy, delete, cancel-clear, and confirm-clear history behavior.
@@ -38,6 +61,16 @@ Shared subflows:
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 - Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
 - Native popup visual color and exact dialog-size polish from task 061 is primarily validated by code inspection/build checks because Maestro cannot assert native drawable colors or dialog dimensions without test IDs or screenshot-diff tooling. `native-popup-m16-polish.yaml` covers the strongest practical smoke behavior around the visual/navigation changes: the smaller popup still exposes template rows, keeps `Manage templates` reachable, transitions to generated prompt state, returns to template selection through both the visible back affordance and Android Back, and keeps Copy/Share reachable for long selected text.
+
+## Authoring Focused Flows
+
+Prefer small flows such as:
+
+- Validation-only: open editor, save blank, assert title/body errors.
+- Create-only: start from clean management state, create one deterministic template, assert management root and searchable result.
+- Edit-only: seed one deterministic template through a shared helper, edit fields, save, reopen/assert persisted title/category/body/favorite state.
+
+Avoid using one flow to create data and then edit the same data unless the task specifically validates persistence across that create/edit journey.
 
 ## What they do not cover
 

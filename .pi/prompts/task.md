@@ -30,12 +30,23 @@ Clarification and research rules:
 Implementation rules:
 
 - Keep changes scoped to the task.
+- Do not modify the task card after product implementation starts unless the user explicitly approves.
 - Do not implement out-of-scope items.
 - Do not add dependencies unless the task explicitly allows it.
 - Do not add backend, telemetry, cloud sync, OpenAI API execution, accessibility automation, or direct auto-submit behavior unless explicitly required by the task.
 - Preserve local-first privacy. Selected text must not leave the device unless the task explicitly implements a user-triggered copy/share/handoff action.
 - Prefer small, readable changes over broad refactors.
 - Do not remove existing functionality to make the task easier unless the task explicitly allows it.
+
+E2E rules:
+
+- Treat E2E tests as behavioral contracts, not editable scaffolding.
+- Add at most one new E2E flow per task unless the task explicitly requires more.
+- Keep flows focused on one behavior.
+- After any E2E failure, inspect failure artifacts before editing code or tests.
+- Classify E2E failures as product bug, test bug, selector bug, timing bug, or setup bug.
+- Never delete or weaken an assertion unless replacing it with an equivalent behavioral assertion.
+- Do not add scrolls as blind control flow around failures.
 
 Validation:
 
