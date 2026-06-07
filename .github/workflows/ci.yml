@@ -39,14 +39,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run TypeScript, lint, and unit tests
-        run: npm run validate
+      - name: Generate validation report
+        run: >-
+          npm run validate:report --
+          --all
+          --command "Whitespace check::git diff --check"
+          --manual-status "Not run in baseline CI. This workflow does not run an Android emulator, source-app selected-text checks, clipboard/share payload checks, or AI handoff checks."
+          --known-gap "Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android debug build, and whitespace checks run."
 
-      - name: Validate Expo config
-        run: npm run validate:config
-
-      - name: Build Android debug APK
-        run: npm run validate:android
-
-      - name: Check whitespace errors
-        run: git diff --check
+      - name: Upload validation artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-validation-artifacts
+          if-no-files-found: ignore
+          path: |
+            .ai/reports/
+            .ai/e2e/
+            .ai/ui/
