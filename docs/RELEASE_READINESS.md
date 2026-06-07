@@ -97,7 +97,25 @@ Release posture after this pass: Prompt Actions is in a commit-ready Android por
 
 ### Automated checks
 
-Run before a release candidate or portfolio recording:
+Run the automated release-readiness gate before a release candidate or portfolio recording:
+
+npm run release:readiness
+
+The gate writes:
+
+- `.ai/reports/latest-validation.md`
+- `.ai/reports/latest-validation.json`
+- `.ai/reports/latest-release-readiness.md`
+
+The gate runs deterministic local validation, Expo config checks, Android debug build checks, `git diff --check`, validation report generation, and a selected native popup Maestro smoke when exactly one Android device/emulator and Maestro are available. It installs the debug APK on that selected device/emulator for the direct native popup smoke. If device/emulator smoke is unavailable or intentionally skipped, the report records that gap honestly.
+
+To produce the automated report without device/emulator smoke:
+
+npm run release:readiness -- --skip-e2e
+
+Passing this gate is not app-store readiness. The manual Android/source-app matrix below remains required before public demo or release claims.
+
+For narrower manual checks, these commands remain useful:
 
 npm run typecheck
 

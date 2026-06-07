@@ -28,6 +28,16 @@ Generate a report that also runs Expo config and Android debug build validation:
 
 npm run validate:report -- --all
 
+Run the automated release-readiness gate before a demo or release candidate:
+
+npm run release:readiness
+
+If you need to skip device/emulator Maestro smoke while still producing an honest automated report:
+
+npm run release:readiness -- --skip-e2e
+
+The release-readiness gate runs deterministic automated checks, writes `.ai/reports/latest-validation.md`, `.ai/reports/latest-validation.json`, and `.ai/reports/latest-release-readiness.md`, and prints the manual checks that remain required. It is not app-store readiness and does not replace real source-app selected-text manual Android testing.
+
 Check task-lifecycle metadata before opening a PR:
 
 scripts/check-task-reference.sh --task tasks/073-rn-redesign-templates-screen-compact-rows.md

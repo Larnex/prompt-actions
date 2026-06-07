@@ -22,6 +22,7 @@
     "validate:android:regeneration": "./scripts/validate-android-regeneration.sh",
     "validate:all": "npm run validate && npm run validate:config && npm run validate:android",
     "validate:report": "./scripts/validate-report.sh",
+    "release:readiness": "./scripts/release-readiness-check.sh",
     "ui:snapshot": "./scripts/ai-ui-snapshot.sh .ai/ui/latest",
     "ui:snapshot:before": "./scripts/ai-ui-snapshot.sh --phase before --task",
     "ui:snapshot:after": "./scripts/ai-ui-snapshot.sh --phase after --task",
