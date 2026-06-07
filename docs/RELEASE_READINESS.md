@@ -13,6 +13,35 @@ Prompt Actions is currently best described as an Android-first portfolio/MVP dev
 - Shared local data uses SQLite through `expo-sqlite` and native Android SQLite reads.
 - Manual source-app validation is recorded, but not every Android app exposes `ACTION_PROCESS_TEXT`.
 
+## EAS readiness
+
+EAS configuration now exists for Android-only builds, but this does not mean the app is store-ready or publicly releasable.
+
+Build profiles in `eas.json`:
+
+- `development`: internal Android development-client APK for native selected-text validation. This uses `expo-dev-client` and is not for store submission.
+- `preview`: internal Android APK for stakeholder/manual testing without implying public release readiness.
+- `production`: Android app bundle candidate for future release work. This profile is not submitted automatically and must not be treated as app-store readiness by itself.
+
+Manual EAS workflows under `.eas/workflows/`:
+
+- `preview.yml`: manually triggered Android preview build using the `preview` profile.
+- `release-candidate.yml`: manually triggered validation-report step followed by an Android production-candidate build. It prints the manual Android/source-app checklist reminder and does not submit to Google Play.
+
+Before first EAS use, an Expo account/project still needs to be connected with `npx eas-cli@latest init` or equivalent project setup so `app.json` receives the real `extra.eas.projectId`. Do not invent or commit a fake project ID.
+
+Useful EAS commands after project setup and login:
+
+npx eas-cli@latest build --platform android --profile development
+
+npx eas-cli@latest build --platform android --profile preview
+
+npx eas-cli@latest build --platform android --profile production
+
+npx eas-cli@latest workflow:run .eas/workflows/preview.yml
+
+npx eas-cli@latest workflow:run .eas/workflows/release-candidate.yml
+
 ## Final readiness pass — 2026-06-05
 
 Purpose: record the final Milestone 18 portfolio/MVP readiness pass after polished native popup validation, demo notes/screenshots, and README updates.

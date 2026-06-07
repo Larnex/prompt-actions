@@ -1,0 +1,23 @@
+name: Android Release Candidate
+
+on:
+  workflow_dispatch:
+
+jobs:
+  validation_report:
+    name: Generate validation report
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Run automated release-candidate checks
+        run: |
+          npm run validate:report -- --all --command "Whitespace check::git diff --check" --manual-status "Not run in EAS release-candidate workflow. Manual source-app selected-text matrix, clipboard/share payload checks, and AI handoff checks are still required before public release claims." --known-gap "EAS release-candidate workflow does not run real source-app manual Android validation or device/emulator Maestro smoke tests."
+          echo "Manual release-candidate checklist remains required: source-app contextual menu exposure, cold/already-running selected-text launch, copy payload, share payload, AI handoff payload, and no backend/API/telemetry/model submission."
+
+  build_android_candidate:
+    name: Build Android production candidate
+    type: build
+    needs: [validation_report]
+    params:
+      platform: android
+      profile: production
