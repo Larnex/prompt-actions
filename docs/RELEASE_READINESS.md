@@ -235,16 +235,28 @@ npm run test
 
 git diff --check
 
-Guarded regeneration workflow for a future task:
+Automated guarded regeneration validation:
 
-1. Create a temporary copy or worktree outside the main working tree.
-2. Run `npx expo prebuild --clean --no-install --platform android` only in that temporary location.
-3. Inspect generated `AndroidManifest.xml`, strings, styles, and copied Kotlin files.
-4. Compare generated native behavior against this document and `docs/TECHNICAL_DESIGN.md`.
-5. Run Android build validation in the temporary location.
-6. Install the regenerated development build if needed.
-7. Run direct native popup Maestro smoke flows.
-8. Record any drift before changing the main working tree.
+npm run validate:android:regeneration
+
+This runs `scripts/validate-android-regeneration.sh`, which creates a temporary copy outside the main working tree, runs `npx expo prebuild --clean --no-install --platform android` only in that temporary copy, verifies generated manifest/resources/Kotlin contract, compares generated Kotlin files against `plugins/android/`, and runs an Android debug build from regenerated output by default.
+
+For a faster contract-only smoke that skips the regenerated Gradle build:
+
+npm run validate:android:regeneration -- --skip-build
+
+Optional regenerated-output runtime validation:
+
+npm run validate:android:regeneration -- --run-e2e
+
+Guarded regeneration workflow for manual review:
+
+1. Run `npm run validate:android:regeneration` from the main repository root.
+2. If investigating drift, rerun with `--keep-temp` and inspect the reported temporary copy.
+3. Compare generated native behavior against this document and `docs/TECHNICAL_DESIGN.md`.
+4. Install the regenerated development build if needed.
+5. Run direct native popup Maestro smoke flows.
+6. Record any drift before changing the main working tree.
 
 Guardrails:
 
@@ -256,8 +268,8 @@ Guardrails:
 
 ## Open release-readiness gaps
 
-- A local config plugin now exists and has been smoke-validated with a temporary Android prebuild, but full generated-file comparison, Android build, install, and E2E validation have not been run from regenerated output.
-- Current runtime builds still depend on checked-in `android/` files until the plugin workflow is proven end-to-end.
+- A guarded native-regeneration validation script now exists and can compare generated manifest/resources/Kotlin contract plus run a regenerated Android debug build from a temporary copy. Install and E2E validation from regenerated output remain optional via `--run-e2e` and should be recorded when performed.
+- Current runtime builds still use checked-in `android/` files; the config-plugin workflow should remain validated before relying on regenerated output for release candidates.
 - A public release candidate should rerun a complete manual Android source-app matrix and record current device/build details.
 - Native popup reads persisted AI target enabled settings, but Claude/Gemini handoff remain guarded placeholders and direct AI-app behavior remains target-dependent.
 - Native popup does not write history.

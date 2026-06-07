@@ -48,6 +48,14 @@ npm run validate:config
 
 npm run validate:android
 
+Validate Android native regeneration from the local Expo config plugin in a temporary copy outside the main working tree:
+
+npm run validate:android:regeneration
+
+For a faster contract-only smoke that skips the regenerated Gradle build:
+
+npm run validate:android:regeneration -- --skip-build
+
 Capture an Android UI snapshot from a connected emulator or device:
 
 npm run ui:snapshot
