@@ -28,6 +28,14 @@ Generate a report that also runs Expo config and Android debug build validation:
 
 npm run validate:report -- --all
 
+Check task-lifecycle metadata before opening a PR:
+
+scripts/check-task-reference.sh --task tasks/073-rn-redesign-templates-screen-compact-rows.md
+
+If you have a drafted final response or PR body in a file, also verify it includes checks, manual Android status, and known gaps/follow-up wording:
+
+scripts/check-task-reference.sh --task tasks/073-rn-redesign-templates-screen-compact-rows.md --checklist /tmp/pr-body.md
+
 Run individual validation checks when a narrower loop is useful:
 
 npm run typecheck
