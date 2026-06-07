@@ -60,6 +60,18 @@ Capture an Android UI snapshot from a connected emulator or device:
 
 npm run ui:snapshot
 
+For user-visible UI tasks, capture before/after artifacts under a task-specific local directory:
+
+npm run ui:snapshot:before -- task-073
+
+npm run ui:snapshot:after -- task-073
+
+npm run ui:compare -- --task task-073
+
+Task-specific snapshots are written to `.ai/ui/<task-id>/before` and `.ai/ui/<task-id>/after`. Each snapshot captures `screen.png`, `window.xml`, `focus.txt`, `device.txt`, `logcat.txt`, `logcat-react-native.txt`, `metadata.txt`, and a local README. The compare command writes a lightweight `.ai/ui/<task-id>/compare/report.md` with screenshot checksums and artifact links; it is not a pixel-diff tool.
+
+UI screenshots and hierarchy dumps are local visual QA artifacts only. They help agents inspect visible layout, clipping, hierarchy, focus, device state, and logs before/after a patch, but they are not a substitute for real source-app selected-text manual Android validation and do not prove copy/share/AI handoff payload correctness.
+
 The validation report script writes `.ai/reports/latest-validation.md` and `.ai/reports/latest-validation.json`. It records git status, changed files, command pass/fail/skip status, E2E/UI artifact paths, manual Android testing status, and known gaps. The `.ai/` directory is ignored by git.
 
 Run a React Native Maestro smoke flow after installing a development build and starting Metro:
