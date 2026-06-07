@@ -20,6 +20,14 @@ Run all non-device checks, including Expo config and Android debug build validat
 
 npm run validate:all
 
+Generate an AI-readable validation report under `.ai/reports/`:
+
+npm run validate:report
+
+Generate a report that also runs Expo config and Android debug build validation:
+
+npm run validate:report -- --all
+
 Run individual validation checks when a narrower loop is useful:
 
 npm run typecheck
@@ -35,6 +43,8 @@ npm run validate:android
 Capture an Android UI snapshot from a connected emulator or device:
 
 npm run ui:snapshot
+
+The validation report script writes `.ai/reports/latest-validation.md` and `.ai/reports/latest-validation.json`. It records git status, changed files, command pass/fail/skip status, E2E/UI artifact paths, manual Android testing status, and known gaps. The `.ai/` directory is ignored by git.
 
 Run a React Native Maestro smoke flow after installing a development build and starting Metro:
 

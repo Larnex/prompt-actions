@@ -20,6 +20,7 @@
     "validate:config": "npx expo config --type prebuild",
     "validate:android": "cd android && ./gradlew :app:assembleDebug",
     "validate:all": "npm run validate && npm run validate:config && npm run validate:android",
+    "validate:report": "./scripts/validate-report.sh",
     "ui:snapshot": "./scripts/ai-ui-snapshot.sh .ai/ui/latest"
   },
   "dependencies": {
