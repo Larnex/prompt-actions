@@ -1,495 +1,596 @@
-# Implementation Plan: Post-MVP Native Popup Polish
+# Implementation Plan: React Native Management UI Redesign
 
 ## 1. Objective
 
-Move Prompt Actions from completed MVP functionality into a focused polish/refactor stage.
+Refactor the React Native full app from a debug/admin-style surface into a clean product management UI for Prompt Actions.
 
-Primary product target:
+The native Kotlin popup remains the primary usage surface:
 
 ```text
-Selected text
-→ Android context menu: Prompt Actions
+Selected Android text
+→ Prompt Actions context-menu item
 → native Kotlin popup
-→ compact template picker
-→ generated prompt / AI target picker
-→ Copy Prompt / Share / AI handoff
+→ choose template
+→ generated prompt
+→ copy/share/AI handoff
 ```
 
-The next stage should make the native popup feel like a polished contextual Android utility while keeping the app local-first, Android-first, and safe.
+The React Native app should now do one clear job:
 
-Reference UX:
+```text
+Manage templates, history, and settings used by the native popup.
+```
 
-- `docs/NATIVE_POPUP_UX_SPEC.md`
-- `docs/assets/native-popup-template-picker-design.png`
+Target React Native UX:
 
-The React Native full app remains the management surface for templates, settings, history, and release/demo documentation.
+- A polished Android-first app shell inspired by the provided reference mockup.
+- Main screen: `Templates`.
+- Secondary screens: `History`, `Favorites`, and `Settings` if bottom navigation is introduced; otherwise `Templates` first with clear secondary navigation.
+- Compact template rows grouped by popup visibility:
+  - `Shown in popup`
+  - `Hidden templates`
+- Template rows show only product-facing information:
+  - favorite star
+  - local icon
+  - title
+  - one-line description/body preview
+  - popup on/off toggle
+- Full template body and destructive actions live in the template editor/detail screen.
+- Normal UI hides implementation details such as SQLite, native popup internals, package names, sort numbers, debug refresh controls, and architecture explanations.
+
+This plan updates the previous post-MVP native popup polish plan. Native popup polish has already progressed through the current task set; the next product priority is React Native management UI refactor and redesign.
 
 ## 2. Assumptions
 
-These assumptions are based on repository files, `docs/PRD.md`, `docs/TECHNICAL_DESIGN.md`, existing task cards, and current project structure.
+These assumptions are based on the repository and current docs at the time this plan was updated.
 
-- The project is an Expo development-build React Native app with native Android files checked in.
-- Expo Go is not a valid runtime for the selected-text/native-popup flow.
-- Native Android selected-text entry is routed through `ACTION_PROCESS_TEXT`.
-- The dedicated native popup Activity is `android/app/src/main/java/com/promptactions/app/ProcessTextPopupActivity.kt`.
-- Shared local storage uses SQLite through `expo-sqlite` on React Native and direct Android SQLite reads from Kotlin.
-- Existing tasks currently run through `tasks/042-m10-add-native-android-config-plugin-reproducibility.md`; new task cards should start at `tasks/043-*`.
-- Current docs indicate the MVP flow exists, but every new polish task must still validate its own touched behavior.
-- ADR statuses for completed/superseded decisions must stay accurate before implementation tasks proceed.
-- The new visual popup design is the target for polish, not a requirement to exactly match every pixel in the first implementation task.
+- The app is an Android-only Expo development-build React Native app.
+- Native Android files are checked in under `android/`.
+- `ACTION_PROCESS_TEXT` currently routes to `ProcessTextPopupActivity`, not the React Native app.
+- The native popup is implemented in Kotlin and must remain Kotlin-native for selected-text workflow speed and reliability.
+- React Native currently owns template management, local history, settings, and reset defaults.
+- Shared local storage uses SQLite through `expo-sqlite` on React Native and direct Android SQLite reads in Kotlin.
+- `App.tsx` is currently large and should be split into screens/components as part of the redesign.
+- Current package manager is npm with `package-lock.json`.
+- Existing validation scripts are `npm run typecheck`, `npm run lint`, `npm run test`, and `npm run e2e -- <flow>`.
+- Existing Maestro flows cover React Native template/history/settings paths and native popup direct-intent smoke paths.
+- The user prefers the new visual direction shown in the reference design: clean white/light-gray background, blue accent, compact list rows, app icon/title header, search, shown/hidden sections, and bottom navigation-style affordances.
+- Recommended stack from product direction:
+  - UI/styling: NativeWind plus custom components, if adopted in a scoped setup task.
+  - Icons: `lucide-react-native`.
+  - Animation: Reanimated only when a scoped animation task needs it.
+  - Navigation: Expo Router or React Navigation; choose the smallest safe migration for this existing single-entry Expo app.
+  - Lists: FlashList only if template/history list performance becomes a real issue.
+  - Bottom sheet/modal: `@gorhom/bottom-sheet` only if a scoped RN UX task needs it.
 
 ## 3. Non-goals
 
-Do not include these unless a future task explicitly changes scope:
+Do not include these in this redesign unless a future task explicitly changes scope:
 
 - iOS support.
 - Backend services.
 - User accounts.
 - Cloud sync.
-- OpenAI/API execution.
-- Analytics, telemetry, or crash reporting additions.
-- Accessibility automation.
-- Auto-submit into ChatGPT, Claude, Gemini, or any AI app.
-- Undocumented AI-app deep links as a core requirement.
-- Dynamic Android OS-level menu entries for every template.
-- Replacing the native popup with a React Native selected-text screen.
-- Large visual redesign of the full React Native app before the native popup polish path is stable.
+- Analytics or telemetry.
+- OpenAI/model API execution.
+- Direct ChatGPT/Claude/Gemini automation.
+- Auto-submit into any AI app.
+- Accessibility-based text injection.
+- Public prompt marketplace.
+- Replacing the native Kotlin popup with React Native.
+- Changing Android process-text manifest routing.
+- Changing native popup copy/share/AI handoff behavior.
+- Changing the SQLite schema unless a task explicitly proves a migration is required.
+- Adding large dependencies speculatively.
+- Adding reorder/drag-and-drop until the compact list and editor flows are stable.
+- Exposing package names, SQLite details, sort order, storage internals, or debug refresh controls in normal product UI.
 
 ## 4. Technical risks
 
-### Native popup complexity
+### App.tsx refactor risk
 
-`ProcessTextPopupActivity.kt` can become too large if UI construction, selected-text parsing, template loading, template rendering, AI-target detection, and handoff actions all live in one Activity.
-
-Mitigation:
-
-- Start polish with a refactor/audit task before visual changes.
-- Extract small Kotlin helpers only when they reduce risk and keep native changes isolated.
-
-### Android process-text variability
-
-Not every Android app exposes `ACTION_PROCESS_TEXT` actions, and behavior varies by source app and Android version.
+`App.tsx` currently coordinates storage initialization, template CRUD, prompt preview, history, settings, and UI. A large rewrite could break behavior.
 
 Mitigation:
 
-- Keep manual testing source-app-specific.
-- Document apps where Prompt Actions does and does not appear.
-- Do not treat missing process-text exposure in one app as app failure if Android/source app does not expose it.
+- Start with an audit and component boundary task.
+- Extract screens/components incrementally.
+- Keep existing storage adapters and pure template logic intact.
+- Run TypeScript, lint, unit tests, and relevant Maestro flows after each slice.
 
-### AI handoff reliability
+### Navigation dependency risk
 
-AI apps may not accept prefilled text consistently through documented Android intents.
-
-Mitigation:
-
-- Treat direct AI handoff as an optimization.
-- Always keep Copy Prompt and Share available.
-- Never auto-submit.
-
-### Shared storage mismatch
-
-Docs mention older storage options, while current technical design and ADR use SQLite.
-
-Conflict resolution:
-
-- Use SQLite as the current implementation direction because `docs/TECHNICAL_DESIGN.md`, `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md`, and repository dependencies already reflect it.
-
-### Native reproducibility under Expo prebuild
-
-Native Android files can be overwritten by regeneration unless reproducibility is documented and maintained.
+Adding Expo Router or React Navigation changes app structure and E2E startup selectors.
 
 Mitigation:
 
-- Preserve config-plugin/reproducibility work from tasks 041/042.
-- Validate native changes against Gradle and, when relevant, prebuild/reproducibility docs.
+- Make navigation choice explicit in the first implementation task.
+- Prefer the smallest migration that supports the desired UI.
+- Do not introduce both routing systems.
+- Update Maestro flows in the same task when selectors change.
 
-### Visual polish can accidentally change product behavior
+### Styling stack risk
 
-Design implementation may break existing privacy, storage, or handoff guarantees.
+NativeWind setup can affect Babel/Metro/Tailwind config and class-name typing. Reanimated can require native build/config considerations.
 
 Mitigation:
 
-- Keep visual tasks scoped.
-- Run native build checks after Kotlin changes.
-- Re-run selected-text manual checks for each behavior-changing popup task.
+- Add NativeWind only in a dedicated setup task with validation.
+- Do not add Reanimated until an animation task needs it.
+- Keep a fallback path using StyleSheet/custom components if dependency setup becomes too large for the current milestone.
+
+### E2E selector drift
+
+The redesign intentionally changes labels and layout, which can break Maestro flows.
+
+Mitigation:
+
+- Preserve or replace test IDs deliberately.
+- Update Maestro flows alongside UI changes.
+- Prefer stable `testID`/accessibility labels over visible copy where copy is likely to change.
+
+### Product behavior regression
+
+Removing debug-looking UI could accidentally remove real user flows such as create/edit/duplicate/delete, history copy/delete/clear, settings toggles, or reset defaults.
+
+Mitigation:
+
+- Treat current functionality as behavior to preserve unless this plan explicitly removes it from normal UI.
+- Move actions into better screens rather than deleting behavior.
+- Keep acceptance criteria behavior-based, not only visual.
+
+### Native popup sync regression
+
+The RN app controls which templates appear in the native popup. Redesigning template toggles or save flows could break SQLite state used by Kotlin.
+
+Mitigation:
+
+- Keep existing `isEnabledInPopup`, favorite, sort order, and template body storage contracts.
+- Validate template editor to native popup sync with existing or updated Maestro flow.
+- Do not touch Kotlin/native storage code during RN redesign unless a task explicitly scopes it.
+
+### History product ambiguity
+
+Current React Native history saves are explicit from the RN prompt preview path, while docs also state the native popup does not write history. The new UX proposal says history should be separate and simple; it also suggests generated prompts are saved from native popup, but native popup history writes are not implemented.
+
+Conflict and safest MVP interpretation:
+
+- Keep history as a separate RN screen for existing local history entries.
+- Do not claim native popup history saving exists.
+- Do not implement native popup history writes in this redesign.
+- If the local RN draft/preview path is removed from normal UI, preserve history list management but avoid promising new saves until a future scoped task defines where saved prompts come from.
 
 ## 5. Milestones
 
-### Milestone 11: Setup, audit, and native-popup refactor safety
+### Milestone RN-0: Baseline audit and redesign task setup
 
 Goal:
 
-Prepare the codebase for native popup polish without changing user-visible behavior first.
+Create a safe implementation boundary before product code changes.
 
 Acceptance criteria:
 
-- Stale ADR statuses and completed/superseded task references are corrected before implementation work.
-- A baseline validation pass records the current post-MVP state before refactor.
-- A refactor audit exists for native popup responsibilities.
-- Current popup states and handoff paths are documented.
-- Any stale process-text code is classified as keep/remove/defer before deletion.
-- Small refactors preserve current behavior.
-- Native build still succeeds after refactor-only changes.
+- Current RN app structure and existing user-facing behaviors are documented briefly in a task or audit note.
+- Current Maestro flows impacted by the redesign are identified.
+- Navigation decision is made: React Navigation, Expo Router, or no dependency for the first slice.
+- Styling dependency decision is made: NativeWind now, or custom StyleSheet components first.
+- The first implementation slice is small enough to merge without redesigning every screen at once.
+- No product code changes are made in the audit-only task.
 
-Recommended task cards:
-
-- `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`
-- `tasks/044-run-post-mvp-baseline-validation.md`
-- `tasks/045-m11-audit-native-popup-polish-and-refactor-scope.md`
-- `tasks/046-m11-refactor-native-popup-state-and-helpers.md`
-- `tasks/047-m11-clean-up-stale-process-text-spike-code.md`
-
-### Milestone 12: Native popup template-picker visual polish
+### Milestone RN-1: App shell and design system foundation
 
 Goal:
 
-Move the first popup state toward the saved design.
+Introduce the new product shell and reusable UI primitives without changing storage behavior.
+
+Target UI:
+
+- White/light-gray background.
+- Blue primary accent.
+- App icon tile and `Prompt Actions` header.
+- Modern compact spacing and typography.
+- Bottom navigation or equivalent top-level section navigation.
 
 Acceptance criteria:
 
-- Popup header matches the intended product hierarchy: icon, `Prompt Actions`, subtitle.
-- Selected text preview is visually distinct, bounded, and scrollable for long text.
-- Template list is compact with title, short description, icon/visual affordance, and trailing chevron.
-- `Manage templates` is available as a bottom action.
-- `Manage templates` opens the React Native full app without showing stale selected text unless a task explicitly scopes that behavior.
-- Empty selected-text state remains safe.
-- Normal launcher still opens the React Native app.
+- The app opens to `Templates` by default.
+- Navigation exposes `Templates`, `History`, `Favorites`, and `Settings`, or a documented simpler MVP alternative.
+- Shared UI primitives exist for:
+  - screen container
+  - header
+  - search field
+  - section header with count
+  - compact row/card
+  - primary button
+  - switch/toggle row
+  - empty state
+- Product UI does not mention SQLite, package names, implementation internals, or debug storage controls.
+- Existing storage initialization still occurs safely.
+- `npm run typecheck`, `npm run lint`, and `npm run test` pass.
 
-Recommended task cards:
-
-- `tasks/048-m12-add-native-popup-design-system-constants.md`
-- `tasks/049-m12-polish-native-popup-header-and-selected-text-card.md`
-- `tasks/050-m12-add-compact-native-template-list-rows.md`
-- `tasks/051-m12-add-manage-templates-button-from-popup.md`
-
-### Milestone 13: Generated prompt and handoff state polish
+### Milestone RN-2: Redesigned Templates screen
 
 Goal:
 
-Make the second popup state clear after template selection.
+Make template management feel like the main product control panel.
+
+Target UI:
+
+```text
+Prompt Actions                         + New template
+
+Search templates
+
+Shown in popup                         count
+- Favorite icon, template icon, title, one-line preview, popup on toggle
+
+Hidden templates                       count
+- Favorite icon, template icon, title, one-line preview, popup off toggle
+```
 
 Acceptance criteria:
 
-- Selecting a template transitions to a generated-prompt/handoff state.
-- Generated prompt preview is bounded, scrollable, and uses the full generated prompt.
-- Installed/enabled AI targets are displayed as explicit user actions.
-- `Copy Prompt` and `Share` are pinned or visually stable as bottom actions.
-- Copy/share/handoff are guarded for empty prompts.
-- Generated-prompt state remains local-first and never auto-submits into an AI app.
+- Templates are grouped by `isEnabledInPopup` into `Shown in popup` and `Hidden templates`.
+- Search filters both groups.
+- Rows are compact and do not show full prompt body, sort order, default metadata, or repeated action button stacks.
+- Favorite state is visible and toggleable from the row.
+- Popup visibility is visible and toggleable from the row.
+- Tapping a row opens the template editor/detail screen.
+- `+ New template` opens the create template editor.
+- Existing create/edit/favorite/popup-enabled persistence still works.
+- Native popup template sync remains valid after toggling a template on/off.
+- Relevant Maestro template-management flow is updated or replaced.
 
-Recommended task cards:
-
-- `tasks/052-m13-polish-native-generated-prompt-preview-state.md`
-- `tasks/053-m13-polish-native-ai-target-picker-state.md`
-- `tasks/054-m13-polish-native-copy-share-bottom-actions.md`
-
-### Milestone 14: Native popup settings/storage integration polish
+### Milestone RN-3: Redesigned Template editor/detail flow
 
 Goal:
 
-Align native popup behavior with existing React Native settings without adding new infrastructure.
+Move full template details and destructive actions out of list cards and into a focused editor screen.
+
+Target UI:
+
+```text
+Edit template
+
+Title
+Category
+Shown in popup toggle
+Favorite toggle
+Prompt body
+
+Save
+Duplicate
+Delete
+```
 
 Acceptance criteria:
 
-- Native popup reads enabled AI target settings from existing local SQLite settings if available.
-- Popup safely falls back to default target detection when settings are unavailable or corrupt.
-- Disabled AI target states are explained without implying installed apps are broken.
-- Template order and popup-enabled template state are respected.
-- No automatic history write is added from native popup unless a separate explicit task decides it.
-- Storage read failures never crash the popup.
+- Create and edit use one coherent editor surface.
+- Title and body validation remain intact.
+- Missing `{{selection}}` warning remains intact but is written in user-facing language.
+- Save persists template changes to SQLite.
+- Duplicate is available from the editor/detail flow.
+- Delete is available from the editor/detail flow with confirmation.
+- Destructive actions are not repeated on every template row.
+- After save/delete/duplicate, the app returns to a predictable Templates state.
+- Existing unit tests for editor state continue to pass.
+- Maestro create/edit/duplicate/delete flows are updated.
 
-Recommended task cards:
-
-- `tasks/055-m14-read-ai-target-settings-in-native-popup.md`
-- `tasks/056-m14-adjust-disabled-ai-target-empty-message.md`
-- `tasks/057-m14-validate-template-order-in-native-popup.md`
-- `tasks/058-m14-harden-native-popup-storage-fallbacks.md`
-
-### Milestone 15: React Native full-app management UI cleanup audit
+### Milestone RN-4: Favorites screen
 
 Goal:
 
-Audit the React Native full-app management surface and identify safe cleanup boundaries before implementation work changes labels, selectors, or product UI.
+Make favorites useful without complicating the main Templates screen.
 
 Acceptance criteria:
 
-- Current full-app labels, sections, and stale selected-text/debug UI candidates are documented.
-- Template management capabilities to preserve are listed: create, edit, duplicate, delete, favorite, and enable in popup.
-- Likely Maestro selector/copy impacts are identified before UI edits.
-- No React Native product implementation changes are made during the audit.
+- Favorites screen lists only favorite templates.
+- Favorite rows use the same compact row component as Templates.
+- Empty state is short and product-facing.
+- Tapping a favorite opens the template editor/detail screen.
+- Popup visibility toggle behavior remains consistent with Templates.
+- No duplicate template CRUD logic is introduced.
 
-Recommended task cards:
-
-- `tasks/059-m15-audit-react-native-management-ui-cleanup.md`
-
-### Milestone 16: Native popup remaining visual and navigation gap closure
+### Milestone RN-5: Redesigned History screen
 
 Goal:
 
-Close the native popup polish gaps noticed after the initial template-picker and generated-state tasks, without changing storage, rendering, copy/share, or AI handoff behavior.
+Separate local history from template management and remove debug-style copy.
 
 Acceptance criteria:
 
-- Default templates have deterministic local icons that match the intent of common built-in templates.
-- Custom/user templates use a generic local icon instead of pretending to be a built-in template.
-- The popup uses a slightly smaller, more contextual dialog size and softer selected/generated text card backgrounds.
-- The template list scrolls inside the popup so long template sets do not push the popup off-screen and `Manage templates` remains reachable.
-- The generated-prompt state allows returning to template selection through Android Back and a visible native back affordance.
-- Android Back dismisses only when the user is already on the template-picker/empty state.
-- Existing selected-text parsing, SQLite template loading, Kotlin prompt rendering, copy/share payloads, AI target detection/handoff, and local-first privacy behavior are preserved.
+- History is its own screen/section.
+- Empty state is clean and appears only once.
+- Existing saved history rows, if any, show template title, date/context, one-line generated prompt preview, and copy action.
+- Delete-one and clear-all remain available with confirmations.
+- No refresh button is required in normal UI.
+- The screen does not imply native popup history saving exists unless that is implemented in a future task.
+- Existing history storage helpers and tests remain valid.
+- Maestro history flow is updated or replaced.
 
-Recommended task cards:
-
-- `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`
-- `tasks/061-m16-tighten-native-popup-sizing-and-text-card-backgrounds.md`
-- `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`
-
-### Milestone 17: React Native full-app management UI cleanup implementation
+### Milestone RN-6: Redesigned Settings screen
 
 Goal:
 
-Make the React Native app clearly feel like the management surface rather than the primary selected-text flow, after native popup gap closure is complete.
+Make settings user-facing and hide implementation internals.
+
+Target UI:
+
+```text
+Settings
+
+AI apps
+ChatGPT  on/off
+Claude   on/off
+Gemini   on/off
+
+History
+Save prompts to history  on/off
+Clear history
+
+Templates
+Reset default templates
+```
 
 Acceptance criteria:
 
-- Full app labels and sections explain template management, history, and settings clearly.
-- Old selected-text debug/spike UI is removed or clearly separated from product UI.
-- Template management remains functional: create, edit, duplicate, delete, favorite, enable in popup.
-- Existing TypeScript tests continue to pass.
-- Maestro flows are updated only when selectors or product UI changed.
+- AI target settings show product labels only, not package names or fallback internals.
+- History enabled toggle remains functional.
+- Reset default templates remains functional and uses confirmation.
+- Clear history remains available if not already fully handled on History screen.
+- Settings copy avoids `SQLite`, `native popup`, package names, and architecture explanations.
+- Native popup still reads enabled AI target settings from SQLite after toggles change.
+- Maestro settings/reset defaults coverage is updated.
 
-Recommended task cards:
-
-- `tasks/063-m17-clean-up-react-native-selected-text-debug-ui.md` (planned; task card not yet generated)
-- `tasks/064-m17-polish-template-management-empty-and-error-states.md` (planned; task card not yet generated)
-- `tasks/065-m17-update-maestro-flows-after-management-ui-cleanup.md` (planned; task card not yet generated)
-
-### Milestone 18: Native popup manual validation and demo readiness
+### Milestone RN-7: Remove local draft/preview from normal UI or move behind a scoped utility
 
 Goal:
 
-Prove the polished flow works on a real Android runtime and is presentable as a portfolio project.
+Stop the RN app from feeling like a duplicate selected-text prompt generator.
 
 Acceptance criteria:
 
-- Manual test results are updated with device/emulator, Android version, source apps, and pass/fail notes.
-- Native popup screenshots or demo notes reflect the polished design.
-- README/release docs explain the native popup architecture, privacy stance, and AI handoff limitations.
-- Known limitations are explicit.
-- No unvalidated manual claims are added.
+- The normal main RN UI no longer contains `Local prompt draft source`, `Preview a local draft`, or equivalent debug/product-confusing sections.
+- Existing native popup remains the selected-text prompt generation surface.
+- If a template test utility is preserved, it is clearly secondary and scoped as `Test template` or similar, not the home screen.
+- Removing or moving the draft preview does not break template management, history list management, settings, or native popup sync.
+- If history saving currently depended only on the RN draft path, the new UX does not promise history auto-save from native popup.
 
-Recommended task cards:
+### Milestone RN-8: E2E, docs, and portfolio pass
 
-- `tasks/066-m18-update-native-popup-manual-test-results.md` (planned; task card not yet generated)
-- `tasks/067-m18-add-polished-popup-demo-notes-and-screenshots.md` (planned; task card not yet generated)
-- `tasks/068-m18-update-readme-for-post-mvp-polished-flow.md` (planned; task card not yet generated)
-- `tasks/069-m18-final-release-readiness-pass.md` (planned; task card not yet generated)
+Goal:
+
+Make the redesigned RN app demonstrable and documented.
+
+Acceptance criteria:
+
+- Maestro flows reflect the new RN UX:
+  - Templates screen basics.
+  - Create/edit template.
+  - Duplicate/delete template from editor/detail.
+  - Popup-enabled template sync to native popup.
+  - History copy/delete/clear where still applicable.
+  - Settings AI target/history/reset defaults.
+- README and demo notes describe RN app as the management surface and native popup as the usage surface.
+- Screenshots or demo notes are updated after the UI stabilizes.
+- Known limitations remain honest:
+  - source-app process-text exposure is app-dependent
+  - native popup does not write history unless a future task implements it
+  - Claude/Gemini handoff remain placeholders if unchanged
+  - no backend/model execution/auto-submit
 
 ## 6. Recommended task order
 
-1. `tasks/043-sync-post-mvp-docs-and-adr-statuses.md`
-   - First task because stale docs and superseded decisions must be corrected before implementation work.
-   - Docs-only; no product code changes.
-2. `tasks/044-run-post-mvp-baseline-validation.md`
-   - Capture the current build/test state before refactor.
-   - Include config-plugin/prebuild-config validation because native reproducibility is part of the repo state.
-3. `tasks/045-m11-audit-native-popup-polish-and-refactor-scope.md`
-   - Audit before editing Kotlin UI.
-   - Output should identify safe extraction points in `ProcessTextPopupActivity.kt`, stale spike code disposition, plugin template drift risk, and exact validation needed.
-4. `tasks/046-m11-refactor-native-popup-state-and-helpers.md`
-   - Refactor before UI polish so later visual changes are smaller.
-5. `tasks/047-m11-clean-up-stale-process-text-spike-code.md`
-   - Only run after the audit identifies exactly what is safe to remove or quarantine.
-6. `tasks/048-m12-add-native-popup-design-system-constants.md`
-   - Introduce local native constants for spacing, colors, typography-like sizes, and row dimensions.
-7. `tasks/049-m12-polish-native-popup-header-and-selected-text-card.md`
-8. `tasks/050-m12-add-compact-native-template-list-rows.md`
-9. `tasks/051-m12-add-manage-templates-button-from-popup.md`
-10. `tasks/052-m13-polish-native-generated-prompt-preview-state.md`
-11. `tasks/053-m13-polish-native-ai-target-picker-state.md`
-12. `tasks/054-m13-polish-native-copy-share-bottom-actions.md`
-13. `tasks/055-m14-read-ai-target-settings-in-native-popup.md`
-14. `tasks/056-m14-adjust-disabled-ai-target-empty-message.md`
-15. `tasks/057-m14-validate-template-order-in-native-popup.md`
-16. `tasks/058-m14-harden-native-popup-storage-fallbacks.md`
-17. `tasks/059-m15-audit-react-native-management-ui-cleanup.md`
-18. `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`
-    - Close remaining template-picker gaps from the reference design: deterministic default icons, generic custom icon, and an internally scrollable template list.
-19. `tasks/061-m16-tighten-native-popup-sizing-and-text-card-backgrounds.md`
-    - Tune dialog sizing and selected/generated text card styling after the structural picker and handoff states exist.
-20. `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`
-    - Add explicit step-back behavior from generated prompt to template selection without changing dismiss behavior from the first state.
-21. `tasks/063-m17-clean-up-react-native-selected-text-debug-ui.md` (planned; task card not yet generated)
-22. `tasks/064-m17-polish-template-management-empty-and-error-states.md` (planned; task card not yet generated)
-23. `tasks/065-m17-update-maestro-flows-after-management-ui-cleanup.md` (planned; task card not yet generated)
-24. `tasks/066-m18-update-native-popup-manual-test-results.md` (planned; task card not yet generated)
-25. `tasks/067-m18-add-polished-popup-demo-notes-and-screenshots.md` (planned; task card not yet generated)
-26. `tasks/068-m18-update-readme-for-post-mvp-polished-flow.md` (planned; task card not yet generated)
-27. `tasks/069-m18-final-release-readiness-pass.md` (planned; task card not yet generated)
+1. `071-rn-redesign-audit-and-navigation-decision`
+   - Audit current `App.tsx`, RN components, storage hooks, and impacted Maestro flows.
+   - Decide React Navigation vs Expo Router vs simple in-file section state for the first slice.
+   - Decide NativeWind now vs custom StyleSheet primitives first.
+   - No product code changes.
+
+2. `072-rn-app-shell-and-design-system-foundation`
+   - Add the new app shell and reusable UI primitives.
+   - Introduce navigation if selected.
+   - Keep current screen content mostly intact behind the new shell where possible.
+
+3. `073-rn-redesign-templates-screen-compact-rows`
+   - Replace large template cards with grouped compact rows.
+   - Add search and `Shown in popup` / `Hidden templates` grouping.
+   - Keep row toggles functional.
+
+4. `074-rn-redesign-template-editor-detail-flow`
+   - Move full body, duplicate, delete, and confirmations into the editor/detail flow.
+   - Update create/edit/duplicate/delete Maestro flows.
+
+5. `075-rn-add-favorites-screen`
+   - Add or finalize Favorites tab/screen using shared compact rows.
+   - Keep behavior consistent with Templates.
+
+6. `076-rn-redesign-history-screen`
+   - Make History a separate clean screen.
+   - Remove refresh/debug copy.
+   - Keep copy/delete/clear behavior.
+
+7. `077-rn-redesign-settings-screen`
+   - Hide package names and implementation details.
+   - Keep AI target, history, clear history, and reset default behavior.
+
+8. `078-rn-remove-or-relocate-local-draft-preview`
+   - Remove confusing local draft/preview from normal UI or move it to a scoped template test utility.
+   - Keep product claims aligned with actual history behavior.
+
+9. `079-rn-redesign-maestro-and-doc-sync`
+   - Update E2E docs and affected Maestro flows after the RN redesign settles.
+   - Update README/demo notes only with verified behavior.
+
+10. `080-rn-redesign-final-validation-pass`
+    - Run typecheck/lint/tests and selected Maestro flows.
+    - Record manual app-icon and RN management UI smoke status.
+    - Do not claim native source-app testing unless rerun.
 
 ## 7. Validation strategy
 
-Use the smallest relevant check for each task.
+### For every RN product code task
 
-### Documentation-only tasks
-
-- No code checks required.
-- Verify links point to existing files.
-- Verify task cards have concrete acceptance criteria.
-
-### Baseline validation before refactor
-
-Before the first Kotlin refactor, record a baseline using:
+Run the smallest relevant checks, normally:
 
 ```text
-npx expo config --type prebuild
-cd android && ./gradlew :app:assembleDebug
 npm run typecheck
 npm run lint
 npm run test
 ```
 
-If any command cannot run, record why and do not claim it passed.
-
-### Kotlin/native Android changes
-
-Run when feasible:
+If the task changes Maestro-visible UI, also run or update the relevant flow:
 
 ```text
-cd android && ./gradlew :app:assembleDebug
+npm run e2e -- e2e/maestro/<flow>.yaml
 ```
+
+### For navigation or dependency setup tasks
 
 Also validate:
 
-- `AndroidManifest.xml` still routes `ACTION_PROCESS_TEXT` to the popup Activity.
-- App icon launch still opens `MainActivity` / React Native full app.
-- Native source changes are mirrored in `plugins/android/*` templates when reproducibility requires it.
-- `npx expo config --type prebuild` still loads the local config plugin after plugin-affecting changes.
-- No broad new Android permissions are added.
-- No selected text is transmitted automatically.
+- Metro starts in development-client mode.
+- Android app launches from app icon into the RN management UI.
+- Existing storage initialization does not crash on a cleared app state.
+- Maestro startup helper still reaches the management UI, or is updated in the same task.
 
-### TypeScript/React Native changes
-
-Run relevant scripts from `package.json`:
-
-```text
-npm run typecheck
-npm run lint
-npm run test
-```
-
-For Maestro changes:
-
-```text
-npm run e2e -- <flow-file>
-```
-
-Native popup Maestro flows require a preceding local `adb shell am start` process-text intent setup as documented in the e2e README/flows.
-
-### Storage-related changes
+### For template management tasks
 
 Validate:
 
-- Fresh install / empty database fallback.
-- Existing database with default templates.
-- Existing database with user-created templates.
-- Corrupt/missing expected rows where feasible.
-- Popup-enabled template filtering.
-- No silent history write unless explicitly scoped.
+- Create template.
+- Edit template.
+- Duplicate template.
+- Delete template.
+- Toggle favorite.
+- Toggle shown/hidden in popup.
+- Search filters visible rows.
+- Native popup sync through existing direct `ACTION_PROCESS_TEXT` flow where feasible.
+
+### For settings tasks
+
+Validate:
+
+- AI target toggles persist.
+- History enabled toggle persists.
+- Reset default templates still restores bundled defaults while preserving custom templates where current behavior promises that.
+- Native popup can still read AI target enabled settings if that behavior is touched.
+
+### For history tasks
+
+Validate:
+
+- Existing history rows load.
+- Empty state is clean.
+- Copy action works.
+- Delete-one works.
+- Clear-all works with confirmation.
+- UI does not claim native popup history writes unless implemented.
+
+### For native Android changes
+
+This RN redesign plan should not require native Android changes. If a future task unexpectedly touches native Android files:
+
+- Read `docs/TECHNICAL_DESIGN.md` and relevant ADRs first.
+- Keep checked-in Android files and `plugins/android/` templates aligned.
+- Run:
+
+```text
+cd android && ./gradlew :app:assembleDebug
+```
+
+- Run a direct native popup Maestro smoke if behavior could be affected.
 
 ## 8. Manual testing strategy
 
-Manual Android validation is required for behavior-changing native popup tasks. Do not claim it passed unless it was actually run on emulator/device.
+Manual testing should focus on the RN management app for this redesign, while preserving native selected-text claims as existing documented behavior unless explicitly rerun.
 
-Record results in `docs/MANUAL_TEST_RESULTS.md` with:
+### RN management UI manual smoke
 
-- Date.
-- Device/emulator name.
-- Android version/API level.
-- Build type.
-- Source app tested.
-- Selected text used.
-- Expected result.
-- Actual result.
-- Pass/fail.
-- Notes/screenshots if useful.
+On an installed development build:
 
-### Core manual scenarios
+- App icon opens the RN management app, not the native popup.
+- Templates is the default screen.
+- Search filters templates.
+- `Shown in popup` and `Hidden templates` groups are understandable.
+- Row favorite toggle persists after navigating away/back.
+- Row popup visibility toggle persists after navigating away/back.
+- Tapping a row opens the editor.
+- Creating a new template works.
+- Editing title/body/category works.
+- Deleting and duplicating require intentional actions.
+- Favorites screen shows only favorites.
+- History screen has one clean empty/list state.
+- Settings screen hides package names and technical storage details.
+- Reset default templates confirmation works.
 
-- App icon launch opens React Native full app.
-- Supported source app exposes `Prompt Actions` in selected-text context menu.
-- Tapping `Prompt Actions` opens native popup, not React Native shell.
-- Empty/whitespace-only selected text is safe.
-- Long selected text scrolls and does not hide actions.
-- Template selection generates correct prompt.
-- Generated prompt preview scrolls when long.
-- Back behavior works from handoff state and template-picker state.
-- Outside-tap/back dismissal remains safe if supported by theme.
-- `Manage templates` opens the full React Native app.
-- Copy Prompt copies the full generated prompt.
-- Share opens Android chooser with the full generated prompt.
-- AI target handoff uses safe fallback and never auto-submits.
+### Native popup regression smoke
 
-### Suggested source apps
+Only when a task changes template persistence, popup-enabled state, AI target settings, or docs claiming native behavior:
 
-Use available apps from this list and record which ones expose process-text actions:
+- Launch native popup by direct adb `ACTION_PROCESS_TEXT` intent.
+- Confirm enabled templates appear.
+- Confirm a newly enabled RN template can appear in the native popup.
+- Confirm a disabled RN template does not appear.
+- Confirm AI target enabled/disabled settings are reflected if settings were touched.
 
-- Chrome.
-- Firefox.
-- Samsung Internet / Brave / Edge if available.
-- Plain text editor / notes app.
-- Gmail.
-- Google Keep.
-- Google Docs.
-- PDF reader.
-- Reddit app or browser.
+### Source-app selected-text manual testing
 
-It is acceptable for some apps not to expose `ACTION_PROCESS_TEXT`; document that as source-app behavior.
+Not required for every RN redesign task. Required before public demo/release claims:
+
+- Rerun a supported source-app matrix such as Chrome plus at least one other browser/text app.
+- Record device model, Android version/API, build type, and app version/build identifier where available.
+- Do not claim source-app validation unless it actually ran.
 
 ## 9. Stop conditions
 
-Stop and reassess before continuing if:
+Stop implementation and reassess if any of these occur:
 
-- `ACTION_PROCESS_TEXT` no longer routes to the native popup.
-- Normal app launch no longer opens the React Native full app.
-- Native popup requires React Native bridge startup for the selected-text flow.
-- Copy/share/handoff can act on stale or wrong selected text.
-- Selected text is sent to any backend, telemetry, model API, or third party without explicit user action.
-- AI handoff requires undocumented deep links as the only working path.
-- Gradle native build fails and the cause is not isolated.
-- Shared SQLite cannot be read safely by both Kotlin and React Native after changes.
-- Expo prebuild/native regeneration would erase required native changes and no reproducibility path exists.
-- Manual Android validation is required but no emulator/device is available.
+- Navigation setup requires broad native/prebuild changes beyond the scoped task.
+- NativeWind or another styling dependency causes Metro/Babel/native build instability that cannot be fixed locally within the task.
+- The redesign requires a SQLite schema migration not explicitly planned.
+- Existing template CRUD or popup-enabled sync breaks and cannot be fixed within the slice.
+- The RN app can no longer launch from the app icon.
+- Maestro startup cannot reach the management app after navigation changes and no stable replacement selector is available.
+- A task would need backend/cloud/API/model execution/telemetry to proceed.
+- A task would require changing native popup behavior even though it is scoped to RN UI.
+- The UI starts exposing implementation details again to make acceptance criteria easier.
 
 ## 10. Portfolio/documentation requirements
 
-For this polish stage to be portfolio-ready:
+After the redesigned RN UI stabilizes:
 
-- README should explain:
-  - selected-text Android entry
-  - native Kotlin popup
-  - React Native management app
+- Update `README.md` to describe:
+  - native popup as the usage surface
+  - React Native app as the management surface
+  - clean template/settings/history management
   - local-first privacy stance
-  - copy/share/AI handoff fallback strategy
-  - known Android source-app limitations
-- `docs/NATIVE_POPUP_UX_SPEC.md` should remain the visual/behavior source for popup polish.
-- `docs/MANUAL_TEST_RESULTS.md` should include updated polished-popup validation.
-- `docs/TECHNICAL_DESIGN.md` should stay aligned with actual native architecture and storage behavior.
-- ADRs should be added only for durable architecture decisions, not routine visual changes.
-- Demo notes should show the end-to-end flow:
+- Update `docs/DEMO_NOTES.md` with the new demo path:
+  - app icon opens management UI
+  - choose shown/hidden templates
+  - create/edit a template
+  - use selected text in supported Android app/native popup
+- Update `docs/MANUAL_TEST_RESULTS.md` only with manual tests that actually ran.
+- Update `docs/RELEASE_READINESS.md` if the redesign changes release gaps or validation status.
+- Add screenshots for the redesigned RN Templates screen once implemented.
+- Keep limitations visible:
+  - Android source apps decide whether to show `ACTION_PROCESS_TEXT`
+  - Expo Go is not enough for native validation
+  - native popup does not write history unless future work implements it
+  - Claude/Gemini handoff remain guarded placeholders if unchanged
+  - no backend, telemetry, model API, direct automation, or auto-submit
 
-```text
-select text → Prompt Actions → choose template → choose handoff/copy/share
-```
+## Current open questions and risks
 
-- Known limitations should explicitly include:
-  - source-app process-text variability
-  - AI app prefill limitations
-  - Android-only scope
-  - no auto-submit / no AI API execution
+- Choose React Navigation or Expo Router. Safest likely first choice is React Navigation or a small explicit in-app tab state because the current app is a single Expo entry file; Expo Router is a larger structure migration.
+- Choose NativeWind now or defer. NativeWind matches the requested stack, but a custom StyleSheet design system may be safer for the first refactor slice.
+- Decide whether `Favorites` deserves its own bottom tab in MVP or should be a filter on Templates. The reference design includes a Favorites tab.
+- Decide whether the local RN draft/preview path should be removed entirely from normal UI or preserved as a secondary `Test template` utility.
+- Decide whether native popup history writes are a future product requirement. They are not included in this redesign plan.
 
-## Current active planning status
+## Summary
 
-This plan supersedes the older MVP milestone sequence inside this file for future work. Historical task cards `003` through `042` remain useful context and should not be deleted just because the project has moved into polish.
-
-Current generated task files exist through `tasks/062-m16-add-native-popup-generated-state-back-navigation.md`. Task numbers 063 through 069 are planned placeholders in this plan and should be generated only when their milestone is active. The safest next implementation move for the newly identified popup gaps is `tasks/060-m16-add-native-popup-template-icons-and-scrollable-list.md`, followed by tasks 061 and 062. React Native management UI cleanup implementation is intentionally deferred until after native popup gap closure.
+1. Plan created/updated: `docs/IMPLEMENTATION_PLAN.md` now targets the React Native management UI redesign/refactor based on the new UI/UX direction.
+2. Key milestones: RN audit/setup, app shell/design system, compact Templates screen, editor/detail flow, Favorites, History, Settings, local draft cleanup, E2E/docs sync, final validation.
+3. First recommended task card: `071-rn-redesign-audit-and-navigation-decision`.
+4. Open questions or risks: navigation choice, NativeWind timing, Favorites tab vs filter, fate of local draft preview, and whether native popup history writes should be a later scoped feature.
