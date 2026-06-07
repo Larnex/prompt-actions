@@ -384,6 +384,35 @@ Acceptance criteria:
 - It never claims app-store readiness by itself.
 - Manual Android testing requirements remain explicit.
 
+## Phase 13 — Task-request to commit prompt workflow
+
+Connect the completed automation pieces into a Pi prompt workflow for AI-driven task execution.
+
+Target files:
+
+- `.pi/prompts/auto-task.md`
+- `.pi/prompts/ship-task.md`
+
+Workflow behavior:
+
+1. Generate exactly one focused task card from a request.
+2. Stop for explicit task acceptance before product implementation.
+3. Implement only the accepted task scope.
+4. Capture task-scoped before/after UI artifacts for visible UI work when an Android device/emulator is available.
+5. Run canonical validation, focused E2E when relevant, and AI-readable validation reports.
+6. Run the release-readiness gate for demo/release-candidate tasks.
+7. Review the working tree against task scope and privacy/local-first constraints.
+8. Stage only scoped files.
+9. Commit only when `--commit` is requested and the user gives explicit final approval.
+10. Never push automatically.
+
+Acceptance criteria:
+
+- `/auto-task "<request>"` documents the full task-request to commit-ready flow.
+- `/ship-task <task-file>` is updated to use current validation reports, visual QA artifacts, and release-readiness gate commands.
+- The workflow preserves the existing no-auto-commit guardrail unless explicit approval is given.
+- Manual Android/source-app testing requirements remain explicit and cannot be inferred from automated checks.
+
 ## Recommended implementation order
 
 1. Phase 1 — canonical validation scripts.
@@ -397,23 +426,28 @@ Acceptance criteria:
 9. Phase 10 — EAS readiness.
 10. Phase 11 — visual QA upgrade.
 11. Phase 12 — release-readiness gate.
+12. Phase 13 — task-request to commit prompt workflow.
 
 ## Definition of done for the workflow
 
 The workflow is considered complete when a typical task can move through this path:
 
-1. Task card exists in `tasks/`.
-2. Agent reads task, docs, and relevant files.
-3. Agent implements a scoped diff.
-4. `npm run validate:all` passes.
-5. Native Android build passes when relevant.
-6. Focused Maestro flow runs when user-visible mobile behavior changed and a device/emulator is available.
-7. UI snapshot artifacts exist for visible UI changes when a device/emulator is available.
-8. Validation report is generated.
-9. CI passes.
-10. Manual Android testing status is explicit.
-11. Privacy/local-first constraints are preserved.
-12. No selected text leaves the device except through explicit user copy/share/handoff.
+1. Task request is converted into exactly one focused task card in `tasks/`.
+2. User explicitly accepts the generated task before product implementation starts.
+3. Agent reads task, docs, and relevant files.
+4. Agent implements a scoped diff.
+5. `npm run validate:all` passes.
+6. Native Android build passes when relevant.
+7. Focused Maestro flow runs when user-visible mobile behavior changed and a device/emulator is available.
+8. UI snapshot artifacts exist for visible UI changes when a device/emulator is available.
+9. Validation report is generated.
+10. Release-readiness gate runs for demo/release-candidate tasks.
+11. CI passes.
+12. Manual Android testing status is explicit.
+13. Privacy/local-first constraints are preserved.
+14. No selected text leaves the device except through explicit user copy/share/handoff.
+15. Scoped files are staged intentionally.
+16. Commit happens only when requested and explicitly approved; push never happens automatically.
 
 ## Non-goals
 

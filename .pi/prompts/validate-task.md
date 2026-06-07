@@ -21,14 +21,23 @@ This command validates and reviews an implementation. It does not plan new scope
 
 ## Checks
 
-Run the smallest relevant checks from the task and `package.json`:
+Run the smallest relevant checks from the task and `package.json`, then produce canonical reports when validation is complete:
 
-- TypeScript changes: `npm run typecheck`.
-- Lint-sensitive changes: `npm run lint`.
-- Pure logic/test changes: `npm run test`.
-- Native Android changes: `cd android && ./gradlew :app:assembleDebug` if available.
-- User-visible mobile behavior: focused Maestro flow when feasible and an emulator/device is available.
-- Visible UI changes: Android UI snapshot artifacts when an emulator/device is available.
+- Most TypeScript/product tasks: `npm run validate`.
+- Native/config/build-sensitive tasks: `npm run validate:all`.
+- Native Android reproducibility tasks: `npm run validate:android:regeneration` when relevant.
+- User-visible mobile behavior: one focused Maestro flow when feasible and an emulator/device is available.
+- Native selected-text popup behavior: choose the narrowest relevant `npm run e2e:native:*` command.
+- React Native management behavior: `npm run e2e:rn:smoke` when relevant and Metro/dev build setup is available.
+- Visible UI changes with an available emulator/device: task-scoped Android UI snapshot artifacts:
+  - Confirm whether `npm run ui:snapshot:before -- <task-id>` was captured before implementation.
+  - If no before snapshot exists, do not fake one after implementation; document it as missing.
+  - Capture after state with `npm run ui:snapshot:after -- <task-id>`.
+  - Run `npm run ui:compare -- --task <task-id>` only when both before and after artifacts exist.
+- Always generate an AI-readable validation report before recommending staging or commit: `npm run validate:report -- --all`.
+- For demo or release-candidate validation, run `npm run release:readiness`; if device/emulator E2E is intentionally unavailable, run `npm run release:readiness -- --skip-e2e` and document the gap.
+
+Do not read `docs/AI_AUTOMATED_CODING_WORKFLOW_PLAN.md` by default; it is the implementation plan for the workflow, not the operational validation runbook.
 
 ## E2E Failure Protocol
 
@@ -70,4 +79,6 @@ Return:
 4. Acceptance criteria status
 5. Diff review findings
 6. Risks
-7. Recommended next action
+7. Validation report paths
+8. Release-readiness gate status, when run
+9. Recommended next action

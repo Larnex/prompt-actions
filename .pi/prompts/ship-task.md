@@ -20,6 +20,7 @@ Related split commands:
 - Use `/implement-task <task-file>` to implement an accepted task without staging or committing.
 - Use `/validate-task <task-file>` to validate/review an implementation without broadening scope.
 - Use `/ship-task <task-file>` when you want the combined accepted-task path: implementation, validation, review, intentional staging, and optional commit.
+- Use `/auto-task "<request>"` when you want the full task-request path: generate one task card, get acceptance, implement, validate, stage, and optionally commit.
 
 If `$1` is not an existing task file:
 
@@ -49,6 +50,7 @@ Commit behavior:
 Before editing:
 
 - Read `AGENTS.md`.
+- Do not read `docs/AI_AUTOMATED_CODING_WORKFLOW_PLAN.md` by default; it is the implementation plan for this automation, not the operational workflow. Read it only when modifying the workflow itself.
 - Read the full active task file.
 - Inspect `package.json` scripts.
 - Run `git status --short --branch`.
@@ -103,12 +105,31 @@ Follow the intent of `/validate-task`: validate and review the implementation wi
 
 Default guidance:
 
-- TypeScript changes: `npm run typecheck`.
-- Lint-sensitive changes: `npm run lint`.
-- Pure logic/test changes: `npm run test`.
-- Native Android changes: `cd android && ./gradlew :app:assembleDebug` if available.
+- Most TypeScript/product tasks: `npm run validate`.
+- Native/config/build-sensitive tasks: `npm run validate:all`.
+- Native Android reproducibility tasks: `npm run validate:android:regeneration` when relevant.
 - User-visible mobile behavior: run or add one focused E2E flow when feasible.
-- User-visible UI changes with an available emulator/device: capture and inspect Android UI snapshot artifacts.
+- Native selected-text popup behavior: choose the narrowest relevant `npm run e2e:native:*` command.
+- React Native management behavior: `npm run e2e:rn:smoke` when relevant and Metro/dev build setup is available.
+- User-visible UI changes with an available emulator/device: capture and inspect task-scoped Android UI snapshot artifacts.
+- Always generate an AI-readable validation report before staging: `npm run validate:report -- --all`.
+- For demo or release-candidate tasks, run `npm run release:readiness`; if device/emulator E2E is intentionally unavailable, run `npm run release:readiness -- --skip-e2e` and document the gap.
+
+Visual QA commands for visible UI changes, using a short task ID such as `task-073`:
+
+- Before: `npm run ui:snapshot:before -- <task-id>`
+- After: `npm run ui:snapshot:after -- <task-id>`
+- Compare: `npm run ui:compare -- --task <task-id>`
+
+Release-readiness manual checklist that automation never proves by itself:
+
+- source-app contextual menu exposure
+- cold selected-text launch from a real source app
+- already-running selected-text launch from a real source app
+- copy payload contains the full generated prompt
+- share payload contains the full generated prompt
+- ChatGPT handoff payload, if ChatGPT is installed
+- no backend/API/telemetry/model submission
 
 ### E2E Failure Protocol
 
@@ -192,8 +213,10 @@ Return:
 3. Commands run
 4. E2E/manual testing status
 5. UI snapshot validation status, when user-visible UI changed
-6. Task card reused
-7. Acceptance criteria status
-8. Staging/commit status
-9. Known gaps
-10. Next recommended task
+6. Validation report paths
+7. Release-readiness gate status, when run
+8. Task card reused
+9. Acceptance criteria status
+10. Staging/commit status
+11. Known gaps
+12. Next recommended task
