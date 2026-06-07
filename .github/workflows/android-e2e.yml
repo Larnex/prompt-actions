@@ -1,0 +1,106 @@
+name: Android E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  EXPO_NO_TELEMETRY: 1
+  E2E_DEBUG_OUTPUT: .ai/e2e/android-emulator
+
+jobs:
+  android-e2e:
+    name: Android emulator smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Build Android debug APK
+        run: npm run validate:android
+
+      - name: Run emulator E2E smoke tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+
+            mkdir -p .ai/e2e .ai/ui
+
+            capture_artifacts() {
+              ./scripts/ai-ui-snapshot.sh .ai/ui/android-e2e-final || true
+              adb logcat -d -t 1000 > .ai/e2e/android-emulator-logcat.txt || true
+            }
+            trap capture_artifacts EXIT
+
+            adb wait-for-device
+            adb shell input keyevent 82 || true
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+            npx expo start --dev-client --host localhost > .ai/e2e/metro.log 2>&1 &
+            METRO_PID=$!
+            echo "$METRO_PID" > .ai/e2e/metro.pid
+
+            for attempt in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8081/status | grep -q "running"; then
+                echo "Metro is running."
+                break
+              fi
+
+              if ! kill -0 "$METRO_PID" 2>/dev/null; then
+                echo "Metro exited before becoming ready." >&2
+                exit 1
+              fi
+
+              if [ "$attempt" -eq 60 ]; then
+                echo "Timed out waiting for Metro on 127.0.0.1:8081." >&2
+                exit 1
+              fi
+
+              sleep 2
+            done
+
+            adb reverse tcp:8081 tcp:8081
+
+            npm run e2e:rn:smoke
+            npm run e2e:native:happy
+
+      - name: Upload Android E2E artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e-artifacts
+          if-no-files-found: ignore
+          path: |
+            .ai/e2e/
+            .ai/ui/
