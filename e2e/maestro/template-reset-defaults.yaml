@@ -42,6 +42,10 @@ appId: com.promptactions.app
 - inputText: "Summarize"
 - hideKeyboard
 - assertVisible: "Summarize"
+- tapOn:
+    id: "template-management-card"
+- assertVisible:
+    id: "template-editor-root"
 - scrollUntilVisible:
     element:
       id: "template-management-delete-button"
@@ -53,7 +57,10 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-confirm-delete-button"
 - waitForAnimationToEnd
-- assertVisible: "No managed templates found"
+- scrollUntilVisible:
+    element: "No templates found"
+    direction: UP
+- assertVisible: "No templates found"
 - tapOn: "Settings"
 - assertVisible:
     id: "settings-section-root"

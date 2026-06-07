@@ -51,9 +51,13 @@ appId: com.promptactions.app
 - hideKeyboard
 - assertVisible: "E2E Template"
 - tapOn:
-    id: "template-management-edit-button"
+    id: "template-management-card"
 - assertVisible:
     id: "template-editor-root"
+- scrollUntilVisible:
+    element:
+      id: "template-editor-title-input"
+    direction: UP
 - tapOn:
     id: "template-editor-title-input"
 - eraseText

@@ -1,0 +1,42 @@
+appId: com.promptactions.app
+---
+- runFlow: _shared/open-template-management.yaml
+- assertVisible:
+    id: "template-management-root"
+- assertVisible: "Templates"
+- assertVisible: "+ New template"
+- assertVisible: "Shown in popup"
+- scrollUntilVisible:
+    element: "Hidden templates"
+    direction: DOWN
+- assertVisible: "Hidden templates"
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- assertVisible:
+    id: "template-management-search-input"
+- tapOn:
+    id: "template-management-search-input"
+- inputText: "Explain code"
+- assertVisible: "Explain code"
+- assertVisible: "Explain the selected code or technical text.*"
+- tapOn:
+    id: "template-management-favorite-button"
+- tapOn:
+    id: "template-management-popup-toggle-button"
+- scrollUntilVisible:
+    element: "Off"
+    direction: DOWN
+- assertVisible: "Off"
+- tapOn: "Explain code"
+- assertVisible:
+    id: "template-editor-root"
+- scrollUntilVisible:
+    element:
+      id: "template-management-duplicate-button"
+    direction: DOWN
+- assertVisible:
+    id: "template-management-duplicate-button"
+- assertVisible:
+    id: "template-management-delete-button"

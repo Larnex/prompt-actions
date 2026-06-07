@@ -12,6 +12,10 @@ appId: com.promptactions.app
 - inputText: "E2E Template Edited"
 - hideKeyboard
 - assertVisible: "E2E Template Edited"
+- tapOn:
+    id: "template-management-card"
+- assertVisible:
+    id: "template-editor-root"
 - scrollUntilVisible:
     element:
       id: "template-management-duplicate-button"
@@ -19,7 +23,6 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-duplicate-button"
 - waitForAnimationToEnd
-- assertVisible: "E2E Template Edited Copy"
 - scrollUntilVisible:
     element:
       id: "template-management-search-input"
@@ -30,6 +33,14 @@ appId: com.promptactions.app
 - inputText: "E2E Template Edited Copy"
 - hideKeyboard
 - assertVisible: "E2E Template Edited Copy"
+- tapOn:
+    id: "template-management-card"
+- assertVisible:
+    id: "template-editor-root"
+- scrollUntilVisible:
+    element:
+      id: "template-management-delete-button"
+    direction: DOWN
 - tapOn:
     id: "template-management-delete-button"
 - assertVisible:
@@ -42,4 +53,7 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-confirm-delete-button"
 - waitForAnimationToEnd
-- assertVisible: "No managed templates found"
+- scrollUntilVisible:
+    element: "No templates found"
+    direction: UP
+- assertVisible: "No templates found"

@@ -3,14 +3,14 @@ appId: com.promptactions.app
 - runFlow: _shared/open-template-management.yaml
 - assertVisible:
     id: "template-management-root"
-- assertVisible: "Template management"
+- assertVisible: "Templates"
 - tapOn:
     id: "template-management-search-input"
 - eraseText
 - inputText: "No template should match this empty state smoke"
 - hideKeyboard
-- assertVisible: "No managed templates found"
-- assertVisible: "Try a different search, or clear the search field to show all local templates."
+- assertVisible: "No templates found"
+- assertVisible: "Try a different search, or clear the search field to show every local template."
 - tapOn:
     id: "template-management-search-input"
 - eraseText
