@@ -101,17 +101,29 @@ Build and run the Android development build:
 
 npm run android
 
-Run TypeScript validation:
+Run the standard local validation suite:
+
+npm run validate
+
+Run all non-device checks, including Expo config and Android debug build validation:
+
+npm run validate:all
+
+Run individual validation checks when a narrower loop is useful:
 
 npm run typecheck
 
-Run lint validation:
-
 npm run lint
 
-Run unit tests:
-
 npm run test
+
+npm run validate:config
+
+npm run validate:android
+
+Capture an Android UI snapshot from a connected emulator or device:
+
+npm run ui:snapshot
 
 Run a Maestro flow after installing a development build:
 
@@ -120,10 +132,6 @@ npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 Run a Maestro flow on a specific device:
 
 npm run e2e -- --device emulator-5554 e2e/maestro/template-editor-create-edit.yaml
-
-Useful native Android build check:
-
-cd android && ./gradlew :app:assembleDebug
 
 ## Android validation notes
 

@@ -12,17 +12,29 @@ Start Metro for an Expo development build:
 
 npm run start
 
-Run TypeScript validation:
+Run the standard local validation suite:
+
+npm run validate
+
+Run all non-device checks, including Expo config and Android debug build validation:
+
+npm run validate:all
+
+Run individual validation checks when a narrower loop is useful:
 
 npm run typecheck
 
-Run lint validation:
-
 npm run lint
 
-Run unit tests:
-
 npm run test
+
+npm run validate:config
+
+npm run validate:android
+
+Capture an Android UI snapshot from a connected emulator or device:
+
+npm run ui:snapshot
 
 Run a Maestro flow after installing a development build:
 
