@@ -1,7 +1,7 @@
 appId: com.promptactions.app
 ---
 - assertVisible: "Prompt Actions"
-- assertVisible: "Selected text received"
+- assertVisible: "Prompt Actions smoke test selected text."
 - assertVisible: "Choose a template"
 - assertVisible: "Summarize"
 - assertVisible: "Explain in simple terms"

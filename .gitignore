@@ -62,6 +62,7 @@ reports/
 .pi/mcp.json
 
 # Local tool/cache files
+.ai/
 .cache/
 .tmp/
 temp/

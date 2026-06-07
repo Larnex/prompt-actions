@@ -36,11 +36,27 @@ Capture an Android UI snapshot from a connected emulator or device:
 
 npm run ui:snapshot
 
-Run a Maestro flow after installing a development build:
+Run a React Native Maestro smoke flow after installing a development build and starting Metro:
+
+npm run e2e:rn:smoke
+
+Run native popup Maestro smoke scenarios after installing a development build:
+
+npm run e2e:native:happy
+
+npm run e2e:native:empty
+
+npm run e2e:native:long
+
+npm run e2e:native:polish
+
+npm run e2e:native:extra-long
+
+Run a Maestro flow directly after installing a development build:
 
 npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
-Run a Maestro flow on a specific device:
+Run a Maestro flow directly on a specific device:
 
 npm run e2e -- --device emulator-5554 e2e/maestro/template-editor-create-edit.yaml
 
@@ -105,8 +121,9 @@ Shared template storage notes:
 
 Useful native popup Maestro smoke check:
 
-1. Launch `ProcessTextPopupActivity` with a local `ACTION_PROCESS_TEXT` adb intent.
-2. Run the matching assertion flow with `npm run e2e -- e2e/maestro/process-text-happy.yaml`.
+npm run e2e:native:happy
+
+The native popup wrapper launches `ProcessTextPopupActivity` with a local `ACTION_PROCESS_TEXT` adb intent, then runs the matching Maestro assertion flow. It detects `ANDROID_SERIAL` or requires exactly one connected Android device/emulator, and writes Maestro debug artifacts to `.ai/e2e/latest` by default. Override the artifact path with `E2E_DEBUG_OUTPUT`.
 
 The Maestro smoke check validates popup UI behavior, not source-app text-selection menu exposure. The long selected-text smoke test validates the strongest practical layout signal: a very long process-text payload opens the popup, template selection still works, generated prompt UI appears, and Copy prompt / More apps remain reachable. It does not assert the exact inner native `ScrollView` offset. Keep the target device unlocked before running it; secure physical-device locks may prevent Maestro from seeing the popup.
 

@@ -1,7 +1,7 @@
 appId: com.promptactions.app
 ---
 - assertVisible: "Prompt Actions"
-- assertVisible: "Selected text received"
+- assertVisible: "Choose a prompt template"
 - assertVisible: "Choose a template"
 - tapOn: "Translate"
 - assertVisible: "Generated prompt"

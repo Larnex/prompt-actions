@@ -89,7 +89,25 @@ Install the Android development build on an emulator or physical device first:
 
 npm run android
 
-Run any scenario by passing the flow path after the single npm E2E script:
+Run the default React Native management smoke wrapper after starting Metro:
+
+npm run e2e:rn:smoke
+
+Run native popup wrapper scenarios after installing a development build:
+
+npm run e2e:native:happy
+
+npm run e2e:native:empty
+
+npm run e2e:native:long
+
+npm run e2e:native:polish
+
+npm run e2e:native:extra-long
+
+The wrapper scripts detect `ANDROID_SERIAL` or require exactly one connected Android device/emulator. They write Maestro debug artifacts to `.ai/e2e/latest` by default. Override that path with `E2E_DEBUG_OUTPUT` when needed.
+
+Run any scenario directly by passing the flow path after the single npm E2E script:
 
 npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
@@ -117,6 +135,10 @@ adb reverse tcp:8081 tcp:8081
 
 Then run a React Native scenario flow:
 
+npm run e2e:rn:smoke
+
+Or run a specific flow directly:
+
 npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
 
 The startup subflow uses this deterministic local dev-client URL:
@@ -129,9 +151,13 @@ If a physical device cannot use `adb reverse`, update `_shared/open-template-man
 
 ## Native process-text popup flow setup
 
-Launch the popup with the Android process-text intent, then run the matching Maestro assertion flow. For fallback native popup scenarios (`process-text-happy`, `process-text-empty`, and `process-text-long`), clear app state first so shared SQLite data from React Native scenarios does not replace the fallback template list.
+Launch the popup with the native wrapper scripts, which run the Android process-text intent and then the matching Maestro assertion flow. For fallback native popup scenarios (`process-text-happy`, `process-text-empty`, and `process-text-long`), the wrapper clears app state first so shared SQLite data from React Native scenarios does not replace the fallback template list.
 
 Happy path:
+
+npm run e2e:native:happy
+
+Equivalent direct commands:
 
 adb shell pm clear com.promptactions.app
 
@@ -143,6 +169,10 @@ npm run e2e -- e2e/maestro/process-text-happy.yaml
 
 M16 native popup polish smoke path:
 
+npm run e2e:native:polish
+
+Equivalent direct commands:
+
 adb shell pm clear com.promptactions.app
 
 adb shell am force-stop com.promptactions.app
@@ -153,6 +183,10 @@ npm run e2e -- e2e/maestro/native-popup-m16-polish.yaml
 
 Extra-long selected text action reachability:
 
+npm run e2e:native:extra-long
+
+Equivalent direct commands:
+
 adb shell pm clear com.promptactions.app
 
 adb shell am force-stop com.promptactions.app
@@ -162,6 +196,10 @@ adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain --es 
 npm run e2e -- e2e/maestro/native-popup-extra-long-actions.yaml
 
 Empty selected text:
+
+npm run e2e:native:empty
+
+Equivalent direct commands:
 
 adb shell pm clear com.promptactions.app
 
