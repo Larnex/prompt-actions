@@ -42,7 +42,7 @@ export function TemplateEditor({
       <View style={styles.header}>
         <Text style={styles.heading}>{mode === 'create' ? 'Create template' : 'Edit template'}</Text>
         <Text style={styles.helperText}>
-          Templates are saved locally in shared SQLite storage. Use {SELECTION_VARIABLE} where selected text should be inserted.
+          Templates are saved on this device. Use {SELECTION_VARIABLE} where selected text should be inserted.
         </Text>
       </View>
 

@@ -27,3 +27,10 @@ appId: com.promptactions.app
       - tapOn:
           point: 50%,10%
       - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Reload"
+    commands:
+      - tapOn:
+          point: 90%,45%
+      - waitForAnimationToEnd

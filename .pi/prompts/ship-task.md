@@ -31,7 +31,7 @@ Inspect:
 - `.pi/settings.json` for enabled prompt, skill, extension, session, compaction, and MCP behavior.
 - `.pi/APPEND_SYSTEM.md` for project-specific assistant constraints.
 - `.mcp.json` for available MCP documentation/research servers.
-- `.pi/prompts/` to discover relevant prompt templates, especially `repo-audit`, `implementation-plan`, `review-plan`, `task-card`, `task`, `validate`, `review-diff`, `review-staged`, `add-e2e-test`, `doc-sync`, `adr`, and `next-task`.
+- `.pi/prompts/` to discover relevant prompt templates, especially `repo-audit`, `implementation-plan`, `review-plan`, `task-card`, `task`, `validate`, `ui-debug`, `review-diff`, `review-staged`, `add-e2e-test`, `doc-sync`, `adr`, and `next-task`.
 - `.pi/skills/` and available package skills to discover relevant procedural guidance.
 - `.pi/extensions/` and configured extension locations if present, so extension-provided commands/tools/safety behavior are considered.
 
@@ -42,6 +42,7 @@ Apply relevant helpers:
 - Use the intent of `/task-card` when generating a task card.
 - Use the intent of `/task` when implementing an existing/generated task card.
 - Use the intent of `/validate`, the `task-validation` skill, and `/review-diff` after implementation.
+- Use the intent of `/ui-debug` when the task changes React Native UI, native Android popup UI, visual layout, accessibility labels, `testID`s, touch targets, or other user-visible mobile surfaces.
 - Use the intent of `/add-e2e-test` whenever acceptance/manual behavior can be converted into an automated e2e check, including native Android modules, native Activities, dialog/window popups, and other non-React-Native surfaces that can be launched or asserted with Maestro plus `adb` setup. Treat this as a required workflow step, not an optional enhancement, when the task changes user-visible mobile behavior.
 - Use the intent of `/adr` when a non-trivial technical/product architecture decision is needed.
 - Use the intent of `/spike` when strategy is uncertain and can be proven with a small investigation before implementation.
@@ -114,6 +115,7 @@ Confirm:
 - Whether any manual checklist item is realistically automatable through existing e2e tooling, including Maestro flows for native Android Activities/popups launched by `adb`.
 - Whether allowed/forbidden files permit the focused e2e changes needed for feasible automated validation.
 - Whether the task changes user-visible mobile/native behavior enough that a focused e2e smoke flow is needed even if the task card did not mention one.
+- Whether the task changes visible UI enough that Android UI snapshots should be captured with `./scripts/ai-ui-snapshot.sh .ai/ui/latest` when an emulator/device is available.
 
 Rules:
 
@@ -159,7 +161,8 @@ Default guidance:
 - If the task changes user-visible mobile/native behavior and an e2e check can reasonably assert the changed behavior, add or update a focused e2e flow before staging.
 - If the task has manual checklist items that can reasonably be covered by e2e, add or update a focused e2e flow and run it instead of relying on manual-only validation.
 - If an emulator/device is available, install/launch as needed and run the focused e2e flow; do not stop at static/build checks for feasible e2e-covered behavior.
-- If an emulator/device is unavailable, still add or update the focused e2e flow when feasible, run static/build checks, and clearly report that the e2e flow was added but not executed.
+- For user-visible UI changes, and when an Android emulator/device is available, run `./scripts/ai-ui-snapshot.sh .ai/ui/latest`, inspect `screen.png`, `window.xml`, and `logcat.txt`, patch important visible issues if needed, reload the app, and capture again before final validation.
+- If an emulator/device is unavailable, still add or update the focused e2e flow when feasible, run static/build checks, and clearly report that e2e and/or UI snapshot validation was not executed because no device/emulator was available.
 
 Rules:
 
@@ -248,8 +251,9 @@ Return:
 3. Commands run
 4. E2E/manual testing status
 5. Pi prompts/skills/extensions used
-6. Task card generated or reused
-7. Acceptance criteria status
-8. Staging/commit status
-9. Known gaps
-10. Next recommended task
+6. UI snapshot validation status, when user-visible UI changed
+7. Task card generated or reused
+8. Acceptance criteria status
+9. Staging/commit status
+10. Known gaps
+11. Next recommended task

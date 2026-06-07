@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Clipboard from "expo-clipboard";
+import { NavigationContainer } from "@react-navigation/native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -38,6 +40,7 @@ import {
   createPromptTemplateFromDraft,
   duplicatePromptTemplate,
   generatePromptFromTemplate,
+  getTemplateBodyPreview,
   TemplateEditor,
   TemplateManagementList,
   TemplatePicker,
@@ -48,6 +51,15 @@ import {
   type PromptTemplate,
   type TemplateEditorDraft,
 } from "./src/features/templates";
+import {
+  AppHeader,
+  Card,
+  CompactRow,
+  EmptyState,
+  ScreenContainer,
+  SectionHeader,
+  colors,
+} from "./src/shared/ui";
 
 const MIN_PROMPT_INPUT_HEIGHT = 220;
 const PROMPT_INPUT_VERTICAL_PADDING = 28;
@@ -78,6 +90,15 @@ type SettingsState =
   | { status: "loading"; settings: AppSettings | null }
   | { status: "success"; settings: AppSettings }
   | { status: "failure"; settings: AppSettings | null; message: string };
+
+type ManagementTabParamList = {
+  Templates: undefined;
+  History: undefined;
+  Favorites: undefined;
+  Settings: undefined;
+};
+
+const Tab = createBottomTabNavigator<ManagementTabParamList>();
 
 export default function App() {
   const [localSourceText, setLocalSourceText] = useState("");
@@ -626,362 +647,492 @@ export default function App() {
     }
   }
 
+  const favoriteTemplates =
+    storedTemplatesState.status === "success"
+      ? storedTemplatesState.templates.filter((template) => template.isFavorite)
+      : [];
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
       <StatusBar barStyle="dark-content" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.eyebrow}>Management app</Text>
-        <Text style={styles.title}>Prompt Actions</Text>
-        <Text style={styles.subtitle}>
-          Android selected-text actions open the native popup. Use this full app
-          to manage templates, history, settings, and local prompt drafts.
-        </Text>
-
-        <View style={styles.card}>
-          {storedTemplatesState.status === "loading" ? (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Loading template management</Text>
-              <Text style={styles.emptyText}>Opening local SQLite templates for this device…</Text>
-            </View>
-          ) : null}
-          {storedTemplatesState.status === "failure" ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.emptyTitle}>Template management is unavailable</Text>
-              <Text style={styles.emptyText}>
-                Local SQLite templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setStoredTemplatesState({ status: "loading" });
-                  void refreshStoredTemplates();
-                }}
-                style={({ pressed }) => [
-                  styles.retryButton,
-                  pressed ? styles.handoffButtonPressed : null,
-                ]}
-                testID="template-storage-retry-button"
-              >
-                <Text style={styles.handoffButtonText}>Retry local template storage</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          {storedTemplatesState.status === "success" ? (
-            <>
-              {templateEditorState ? (
-                <View style={styles.editorPanel}>
-                  <TemplateEditor
-                    isSaving={updatingTemplateId !== null}
-                    key={
-                      templateEditorState.mode === "edit"
-                        ? `edit-${templateEditorState.template.id}`
-                        : "create"
-                    }
-                    mode={templateEditorState.mode}
-                    onCancel={() => {
-                      setTemplateEditorState(null);
-                      setTemplateEditorError(null);
-                    }}
-                    onSave={(draft) => {
-                      void handleSaveTemplateEditorDraft(draft);
-                    }}
-                    saveError={templateEditorError}
-                    template={
-                      templateEditorState.mode === "edit"
-                        ? templateEditorState.template
-                        : undefined
-                    }
+      <NavigationContainer>
+        <Tab.Navigator
+          initialRouteName="Templates"
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: colors.primary,
+            tabBarInactiveTintColor: colors.textSubtle,
+            tabBarLabelStyle: styles.tabBarLabel,
+            tabBarStyle: styles.tabBar,
+          }}
+        >
+          <Tab.Screen
+            name="Templates"
+            options={{
+              tabBarIcon: ({ color }) => <AppTabIcon color={color} label="⌘" />,
+              title: "Templates",
+            }}
+          >
+            {() => (
+              <ScreenContainer>
+                <ScrollView
+                  contentContainerStyle={styles.tabContent}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <AppHeader
+                    eyebrow="Management app"
+                    subtitle="Manage templates for the native selected-text popup, then preview drafts locally when needed."
+                    title="Prompt Actions"
                   />
-                </View>
-              ) : null}
-              <TemplateManagementList
-                onCancelDeleteTemplate={() => {
-                  setPendingDeleteTemplateId(null);
-                }}
-                onConfirmDeleteTemplate={(template) => {
-                  void handleConfirmDeleteTemplate(template);
-                }}
-                onCreateTemplate={() => {
-                  setPendingDeleteTemplateId(null);
-                  setTemplateEditorError(null);
-                  setTemplateEditorState({ mode: "create" });
-                }}
-                onDuplicateTemplate={(template) => {
-                  void handleDuplicateTemplate(template);
-                }}
-                onEditTemplate={(template) => {
-                  setPendingDeleteTemplateId(null);
-                  setTemplateEditorError(null);
-                  setTemplateEditorState({ mode: "edit", template });
-                }}
-                onRequestDeleteTemplate={(template) => {
-                  setTemplateEditorState(null);
-                  setTemplateEditorError(null);
-                  setPendingDeleteTemplateId(template.id);
-                  setTemplateStorageStatus(null);
-                }}
-                onToggleFavorite={(template) => {
-                  void handleToggleFavorite(template);
-                }}
-                onTogglePopupEnabled={(template) => {
-                  void handleTogglePopupEnabled(template);
-                }}
-                pendingDeleteTemplateId={pendingDeleteTemplateId}
-                templates={storedTemplatesState.templates}
-                updatingTemplateId={updatingTemplateId}
-              />
-              {templateStorageStatus ? (
-                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-                  {templateStorageStatus}
-                </Text>
-              ) : null}
-            </>
-          ) : null}
-        </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Local prompt draft source</Text>
-          <Text style={styles.emptyText}>
-            Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup.
-          </Text>
-          <TextInput
-            accessibilityLabel="Local source text for prompt generation"
-            multiline
-            onChangeText={setLocalSourceText}
-            placeholder="Paste or type text to use with templates"
-            style={styles.localSourceInput}
-            testID="local-source-text-input"
-            textAlignVertical="top"
-            value={localSourceText}
-          />
-        </View>
+                  <Card>
+                    {storedTemplatesState.status === "loading" ? (
+                      <View style={styles.emptyBox}>
+                        <Text style={styles.emptyTitle}>Loading template management</Text>
+                        <Text style={styles.emptyText}>Opening local templates for this device…</Text>
+                      </View>
+                    ) : null}
+                    {storedTemplatesState.status === "failure" ? (
+                      <View style={styles.errorBox}>
+                        <Text style={styles.emptyTitle}>Template management is unavailable</Text>
+                        <Text style={styles.emptyText}>
+                          Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            setStoredTemplatesState({ status: "loading" });
+                            void refreshStoredTemplates();
+                          }}
+                          style={({ pressed }) => [
+                            styles.retryButton,
+                            pressed ? styles.handoffButtonPressed : null,
+                          ]}
+                          testID="template-storage-retry-button"
+                        >
+                          <Text style={styles.handoffButtonText}>Retry local template storage</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                    {storedTemplatesState.status === "success" ? (
+                      <>
+                        {templateEditorState ? (
+                          <View style={styles.editorPanel}>
+                            <TemplateEditor
+                              isSaving={updatingTemplateId !== null}
+                              key={
+                                templateEditorState.mode === "edit"
+                                  ? `edit-${templateEditorState.template.id}`
+                                  : "create"
+                              }
+                              mode={templateEditorState.mode}
+                              onCancel={() => {
+                                setTemplateEditorState(null);
+                                setTemplateEditorError(null);
+                              }}
+                              onSave={(draft) => {
+                                void handleSaveTemplateEditorDraft(draft);
+                              }}
+                              saveError={templateEditorError}
+                              template={
+                                templateEditorState.mode === "edit"
+                                  ? templateEditorState.template
+                                  : undefined
+                              }
+                            />
+                          </View>
+                        ) : null}
+                        <TemplateManagementList
+                          onCancelDeleteTemplate={() => {
+                            setPendingDeleteTemplateId(null);
+                          }}
+                          onConfirmDeleteTemplate={(template) => {
+                            void handleConfirmDeleteTemplate(template);
+                          }}
+                          onCreateTemplate={() => {
+                            setPendingDeleteTemplateId(null);
+                            setTemplateEditorError(null);
+                            setTemplateEditorState({ mode: "create" });
+                          }}
+                          onDuplicateTemplate={(template) => {
+                            void handleDuplicateTemplate(template);
+                          }}
+                          onEditTemplate={(template) => {
+                            setPendingDeleteTemplateId(null);
+                            setTemplateEditorError(null);
+                            setTemplateEditorState({ mode: "edit", template });
+                          }}
+                          onRequestDeleteTemplate={(template) => {
+                            setTemplateEditorState(null);
+                            setTemplateEditorError(null);
+                            setPendingDeleteTemplateId(template.id);
+                            setTemplateStorageStatus(null);
+                          }}
+                          onToggleFavorite={(template) => {
+                            void handleToggleFavorite(template);
+                          }}
+                          onTogglePopupEnabled={(template) => {
+                            void handleTogglePopupEnabled(template);
+                          }}
+                          pendingDeleteTemplateId={pendingDeleteTemplateId}
+                          templates={storedTemplatesState.templates}
+                          updatingTemplateId={updatingTemplateId}
+                        />
+                        {templateStorageStatus ? (
+                          <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+                            {templateStorageStatus}
+                          </Text>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </Card>
 
-        <View style={styles.card}>
-          {storedTemplatesState.status === "success" ? (
-            <TemplatePicker
-              canGeneratePrompt={hasPromptSourceText}
-              onSelectTemplate={handleSelectTemplate}
-              onToggleFavorite={(template) => {
-                void handleToggleFavorite(template);
-              }}
-              onTogglePopupEnabled={(template) => {
-                void handleTogglePopupEnabled(template);
-              }}
-              templates={storedTemplatesState.templates}
-              updatingTemplateId={updatingTemplateId}
-            />
-          ) : (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Local draft preview unavailable</Text>
-              <Text style={styles.emptyText}>
-                The template picker will appear after local template storage opens.
-              </Text>
-            </View>
-          )}
-        </View>
+                  <Card>
+                    <Text style={styles.sectionTitle}>Local prompt draft source</Text>
+                    <Text style={styles.emptyText}>
+                      Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup.
+                    </Text>
+                    <TextInput
+                      accessibilityLabel="Local source text for prompt generation"
+                      multiline
+                      onChangeText={setLocalSourceText}
+                      placeholder="Paste or type text to use with templates"
+                      style={styles.localSourceInput}
+                      testID="local-source-text-input"
+                      textAlignVertical="top"
+                      value={localSourceText}
+                    />
+                  </Card>
 
-        {visibleGeneratedPrompt ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Prompt preview</Text>
-            <Text style={styles.generatedMeta}>
-              Template: {visibleGeneratedPrompt.templateTitle}
-            </Text>
-            {visibleGeneratedPrompt.result.status === "empty-selection" ? (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>Selected text is required</Text>
-                <Text style={styles.emptyText}>
-                  {visibleGeneratedPrompt.result.message}
-                </Text>
-              </View>
-            ) : null}
-            <TextInput
-              accessibilityLabel="Editable generated prompt"
-              multiline
-              onChangeText={(nextPrompt) => {
-                setHandoffStatus(null);
-                setGeneratedPrompt((currentPrompt) => {
-                  if (
-                    !currentPrompt ||
-                    currentPrompt.selectedText !== selectedText
-                  ) {
-                    return currentPrompt;
-                  }
+                  <Card>
+                    {storedTemplatesState.status === "success" ? (
+                      <TemplatePicker
+                        canGeneratePrompt={hasPromptSourceText}
+                        onSelectTemplate={handleSelectTemplate}
+                        onToggleFavorite={(template) => {
+                          void handleToggleFavorite(template);
+                        }}
+                        onTogglePopupEnabled={(template) => {
+                          void handleTogglePopupEnabled(template);
+                        }}
+                        templates={storedTemplatesState.templates}
+                        updatingTemplateId={updatingTemplateId}
+                      />
+                    ) : (
+                      <View style={styles.emptyBox}>
+                        <Text style={styles.emptyTitle}>Local draft preview unavailable</Text>
+                        <Text style={styles.emptyText}>
+                          The template picker will appear after local template storage opens.
+                        </Text>
+                      </View>
+                    )}
+                  </Card>
 
-                  return {
-                    ...currentPrompt,
-                    editablePrompt: nextPrompt,
-                  };
-                });
-              }}
-              onContentSizeChange={(event) => {
-                setPromptInputHeight(
-                  Math.max(
-                    MIN_PROMPT_INPUT_HEIGHT,
-                    event.nativeEvent.contentSize.height +
-                      PROMPT_INPUT_VERTICAL_PADDING,
-                  ),
-                );
-              }}
-              scrollEnabled={false}
-              style={[
-                styles.generatedPromptInput,
-                { height: promptInputHeight },
-              ]}
-              textAlignVertical="top"
-              value={visibleGeneratedPrompt.editablePrompt}
-            />
-            <View style={styles.handoffActions}>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canHandoffPrompt}
-                onPress={() => {
-                  void handleCopyPrompt();
-                }}
-                style={({ pressed }) => [
-                  styles.handoffButton,
-                  !canHandoffPrompt ? styles.handoffButtonDisabled : null,
-                  pressed ? styles.handoffButtonPressed : null,
-                ]}
-              >
-                <Text
-                  style={
-                    canHandoffPrompt
-                      ? styles.handoffButtonText
-                      : styles.handoffButtonTextDisabled
-                  }
-                >
-                  Copy prompt
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canHandoffPrompt}
-                onPress={() => {
-                  void handleSharePrompt();
-                }}
-                style={({ pressed }) => [
-                  styles.handoffButton,
-                  !canHandoffPrompt ? styles.handoffButtonDisabled : null,
-                  pressed ? styles.handoffButtonPressed : null,
-                ]}
-              >
-                <Text
-                  style={
-                    canHandoffPrompt
-                      ? styles.handoffButtonText
-                      : styles.handoffButtonTextDisabled
-                  }
-                >
-                  Share prompt
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canHandoffPrompt || historyBusy}
-                onPress={() => {
-                  void handleSavePromptToHistory();
-                }}
-                style={({ pressed }) => [
-                  styles.handoffButton,
-                  !canHandoffPrompt || historyBusy || !isHistorySavingEnabled
-                    ? styles.handoffButtonDisabled
-                    : null,
-                  pressed ? styles.handoffButtonPressed : null,
-                ]}
-                testID="prompt-preview-save-history-button"
-              >
-                <Text
-                  style={
-                    canHandoffPrompt && !historyBusy && isHistorySavingEnabled
-                      ? styles.handoffButtonText
-                      : styles.handoffButtonTextDisabled
-                  }
-                >
-                  {isHistorySavingEnabled ? "Save to history" : "History saving off"}
-                </Text>
-              </Pressable>
-            </View>
-            {handoffStatus ? (
-              <Text style={styles.handoffStatus}>{handoffStatus}</Text>
-            ) : null}
-          </View>
-        ) : null}
+                  {visibleGeneratedPrompt ? (
+                    <Card>
+                      <Text style={styles.sectionTitle}>Prompt preview</Text>
+                      <Text style={styles.generatedMeta}>
+                        Template: {visibleGeneratedPrompt.templateTitle}
+                      </Text>
+                      {visibleGeneratedPrompt.result.status === "empty-selection" ? (
+                        <View style={styles.emptyBox}>
+                          <Text style={styles.emptyTitle}>Selected text is required</Text>
+                          <Text style={styles.emptyText}>
+                            {visibleGeneratedPrompt.result.message}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <TextInput
+                        accessibilityLabel="Editable generated prompt"
+                        multiline
+                        onChangeText={(nextPrompt) => {
+                          setHandoffStatus(null);
+                          setGeneratedPrompt((currentPrompt) => {
+                            if (
+                              !currentPrompt ||
+                              currentPrompt.selectedText !== selectedText
+                            ) {
+                              return currentPrompt;
+                            }
 
-        <View style={styles.card}>
-          <SettingsSection
-            aiTargets={aiTargetSettings}
-            historyEnabled={isHistorySavingEnabled}
-            isBusy={settingsBusy || settingsState.status === "loading"}
-            loadError={
-              settingsState.status === "failure" ? settingsState.message : null
-            }
-            onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
-            onConfirmResetDefaultTemplates={() => {
-              void handleConfirmResetDefaultTemplates();
-            }}
-            onRefreshSettings={() => {
-              setSettingsStatus(null);
-              setIsResetDefaultTemplatesPending(false);
-              setSettingsState({ status: "loading", settings: activeSettings });
-              void refreshSettings();
-            }}
-            onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
-            onToggleAiTarget={(target) => {
-              void handleToggleAiTarget(target);
-            }}
-            onToggleHistoryEnabled={() => {
-              void handleToggleHistoryEnabled();
-            }}
-            resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
-            settingsStatus={settingsStatus}
-          />
-        </View>
+                            return {
+                              ...currentPrompt,
+                              editablePrompt: nextPrompt,
+                            };
+                          });
+                        }}
+                        onContentSizeChange={(event) => {
+                          setPromptInputHeight(
+                            Math.max(
+                              MIN_PROMPT_INPUT_HEIGHT,
+                              event.nativeEvent.contentSize.height +
+                                PROMPT_INPUT_VERTICAL_PADDING,
+                            ),
+                          );
+                        }}
+                        scrollEnabled={false}
+                        style={[
+                          styles.generatedPromptInput,
+                          { height: promptInputHeight },
+                        ]}
+                        textAlignVertical="top"
+                        value={visibleGeneratedPrompt.editablePrompt}
+                      />
+                      <View style={styles.handoffActions}>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={!canHandoffPrompt}
+                          onPress={() => {
+                            void handleCopyPrompt();
+                          }}
+                          style={({ pressed }) => [
+                            styles.handoffButton,
+                            !canHandoffPrompt ? styles.handoffButtonDisabled : null,
+                            pressed ? styles.handoffButtonPressed : null,
+                          ]}
+                        >
+                          <Text
+                            style={
+                              canHandoffPrompt
+                                ? styles.handoffButtonText
+                                : styles.handoffButtonTextDisabled
+                            }
+                          >
+                            Copy prompt
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={!canHandoffPrompt}
+                          onPress={() => {
+                            void handleSharePrompt();
+                          }}
+                          style={({ pressed }) => [
+                            styles.handoffButton,
+                            !canHandoffPrompt ? styles.handoffButtonDisabled : null,
+                            pressed ? styles.handoffButtonPressed : null,
+                          ]}
+                        >
+                          <Text
+                            style={
+                              canHandoffPrompt
+                                ? styles.handoffButtonText
+                                : styles.handoffButtonTextDisabled
+                            }
+                          >
+                            Share prompt
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={!canHandoffPrompt || historyBusy}
+                          onPress={() => {
+                            void handleSavePromptToHistory();
+                          }}
+                          style={({ pressed }) => [
+                            styles.handoffButton,
+                            !canHandoffPrompt || historyBusy || !isHistorySavingEnabled
+                              ? styles.handoffButtonDisabled
+                              : null,
+                            pressed ? styles.handoffButtonPressed : null,
+                          ]}
+                          testID="prompt-preview-save-history-button"
+                        >
+                          <Text
+                            style={
+                              canHandoffPrompt && !historyBusy && isHistorySavingEnabled
+                                ? styles.handoffButtonText
+                                : styles.handoffButtonTextDisabled
+                            }
+                          >
+                            {isHistorySavingEnabled ? "Save to history" : "History saving off"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {handoffStatus ? (
+                        <Text style={styles.handoffStatus}>{handoffStatus}</Text>
+                      ) : null}
+                    </Card>
+                  ) : null}
+                </ScrollView>
+              </ScreenContainer>
+            )}
+          </Tab.Screen>
 
-        <View style={styles.card}>
-          <HistorySection
-            clearConfirmationPending={isClearHistoryPending}
-            historyStatus={historyStatus}
-            isBusy={historyBusy || promptHistoryState.status === "loading"}
-            items={promptHistoryState.items}
-            loadError={
-              promptHistoryState.status === "failure"
-                ? promptHistoryState.message
-                : null
-            }
-            onCancelClearHistory={() => {
-              setIsClearHistoryPending(false);
-              setHistoryStatus(null);
+          <Tab.Screen
+            name="History"
+            options={{
+              tabBarIcon: ({ color }) => <AppTabIcon color={color} label="◷" />,
+              title: "History",
             }}
-            onClearHistory={() => {
-              void handleClearHistory();
+          >
+            {() => (
+              <ScreenContainer>
+                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
+                  <AppHeader
+                    eyebrow="Local history"
+                    subtitle="Saved prompts stay on this device and only appear after explicit Save to history actions."
+                    title="History"
+                  />
+                  <Card>
+                    <HistorySection
+                      clearConfirmationPending={isClearHistoryPending}
+                      historyStatus={historyStatus}
+                      isBusy={historyBusy || promptHistoryState.status === "loading"}
+                      items={promptHistoryState.items}
+                      loadError={
+                        promptHistoryState.status === "failure"
+                          ? promptHistoryState.message
+                          : null
+                      }
+                      onCancelClearHistory={() => {
+                        setIsClearHistoryPending(false);
+                        setHistoryStatus(null);
+                      }}
+                      onClearHistory={() => {
+                        void handleClearHistory();
+                      }}
+                      onCopyHistoryItem={(item) => {
+                        void handleCopyHistoryItem(item);
+                      }}
+                      onDeleteHistoryItem={(item) => {
+                        void handleDeleteHistoryItem(item);
+                      }}
+                      onRefreshHistory={() => {
+                        setHistoryStatus(null);
+                        setIsClearHistoryPending(false);
+                        setPromptHistoryState({ status: "loading", items: promptHistoryState.items });
+                        void refreshPromptHistory();
+                      }}
+                      onRequestClearHistory={() => {
+                        setIsClearHistoryPending(true);
+                        setHistoryStatus("Tap Confirm clear all to delete every saved history item.");
+                      }}
+                    />
+                  </Card>
+                </ScrollView>
+              </ScreenContainer>
+            )}
+          </Tab.Screen>
+
+          <Tab.Screen
+            name="Favorites"
+            options={{
+              tabBarIcon: ({ color }) => <AppTabIcon color={color} label="★" />,
+              title: "Favorites",
             }}
-            onCopyHistoryItem={(item) => {
-              void handleCopyHistoryItem(item);
+          >
+            {() => (
+              <ScreenContainer>
+                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
+                  <AppHeader
+                    eyebrow="Quick access"
+                    subtitle="Favorite templates you mark in Templates appear here for the next redesign slice."
+                    title="Favorites"
+                  />
+                  <Card testID="favorites-tab-root">
+                    <SectionHeader
+                      count={favoriteTemplates.length}
+                      helperText="Use Templates to add or remove favorites. Full favorite row actions come in the dedicated Favorites task."
+                      title="Favorite templates"
+                    />
+                    {storedTemplatesState.status === "loading" ? (
+                      <EmptyState
+                        body="Favorites will appear after local templates finish loading."
+                        title="Loading favorites"
+                      />
+                    ) : null}
+                    {storedTemplatesState.status === "failure" ? (
+                      <EmptyState
+                        body="Local templates could not be opened, so favorites are unavailable right now."
+                        title="Favorites unavailable"
+                      />
+                    ) : null}
+                    {storedTemplatesState.status === "success" && favoriteTemplates.length === 0 ? (
+                      <EmptyState
+                        body="Mark templates as favorites in Templates to see them here."
+                        title="No favorites yet"
+                      />
+                    ) : null}
+                    {favoriteTemplates.map((template) => (
+                      <CompactRow
+                        body={getTemplateBodyPreview(template.body)}
+                        key={template.id}
+                        leading={<Text style={styles.favoriteGlyph}>★</Text>}
+                        title={template.title}
+                        trailing={
+                          <Text style={styles.favoriteMeta}>
+                            {template.isEnabledInPopup ? "Shown" : "Hidden"}
+                          </Text>
+                        }
+                      />
+                    ))}
+                  </Card>
+                </ScrollView>
+              </ScreenContainer>
+            )}
+          </Tab.Screen>
+
+          <Tab.Screen
+            name="Settings"
+            options={{
+              tabBarIcon: ({ color }) => <AppTabIcon color={color} label="⚙" />,
+              title: "Settings",
             }}
-            onDeleteHistoryItem={(item) => {
-              void handleDeleteHistoryItem(item);
-            }}
-            onRefreshHistory={() => {
-              setHistoryStatus(null);
-              setIsClearHistoryPending(false);
-              setPromptHistoryState({ status: "loading", items: promptHistoryState.items });
-              void refreshPromptHistory();
-            }}
-            onRequestClearHistory={() => {
-              setIsClearHistoryPending(true);
-              setHistoryStatus("Tap Confirm clear all to delete every saved history item.");
-            }}
-          />
-        </View>
-      </ScrollView>
+          >
+            {() => (
+              <ScreenContainer>
+                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
+                  <AppHeader
+                    eyebrow="Preferences"
+                    subtitle="Adjust local history, AI handoff choices, and bundled template defaults."
+                    title="Settings"
+                  />
+                  <Card>
+                    <SettingsSection
+                      aiTargets={aiTargetSettings}
+                      historyEnabled={isHistorySavingEnabled}
+                      isBusy={settingsBusy || settingsState.status === "loading"}
+                      loadError={
+                        settingsState.status === "failure" ? settingsState.message : null
+                      }
+                      onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
+                      onConfirmResetDefaultTemplates={() => {
+                        void handleConfirmResetDefaultTemplates();
+                      }}
+                      onRefreshSettings={() => {
+                        setSettingsStatus(null);
+                        setIsResetDefaultTemplatesPending(false);
+                        setSettingsState({ status: "loading", settings: activeSettings });
+                        void refreshSettings();
+                      }}
+                      onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
+                      onToggleAiTarget={(target) => {
+                        void handleToggleAiTarget(target);
+                      }}
+                      onToggleHistoryEnabled={() => {
+                        void handleToggleHistoryEnabled();
+                      }}
+                      resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
+                      settingsStatus={settingsStatus}
+                    />
+                  </Card>
+                </ScrollView>
+              </ScreenContainer>
+            )}
+          </Tab.Screen>
+        </Tab.Navigator>
+      </NavigationContainer>
     </KeyboardAvoidingView>
   );
+
+}
+
+function AppTabIcon({ color, label }: { color: string; label: string }) {
+  return <Text style={[styles.tabBarIcon, { color }]}>{label}</Text>;
 }
 
 function getTemplateStorageStatusTextStyle(message: string) {
@@ -1052,6 +1203,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8fafc",
+  },
+  tabContent: {
+    flexGrow: 1,
+    gap: 16,
+    justifyContent: "flex-start",
+    padding: 20,
+    paddingBottom: 36,
+  },
+  tabBar: {
+    borderTopColor: "#dbeafe",
+    height: 68,
+    paddingBottom: 10,
+    paddingTop: 8,
+  },
+  tabBarIcon: {
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  tabBarLabel: {
+    fontSize: 12,
+    fontWeight: "700",
   },
   content: {
     flexGrow: 1,
@@ -1175,6 +1347,16 @@ const styles = StyleSheet.create({
   },
   statusTextFailure: {
     color: "#b91c1c",
+  },
+  favoriteGlyph: {
+    color: colors.primary,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  favoriteMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: "700",
   },
   emptyBox: {
     borderWidth: 1,

@@ -54,10 +54,9 @@ appId: com.promptactions.app
     id: "template-management-confirm-delete-button"
 - waitForAnimationToEnd
 - assertVisible: "No managed templates found"
-- scrollUntilVisible:
-    element:
-      id: "settings-section-root"
-    direction: DOWN
+- tapOn: "Settings"
+- assertVisible:
+    id: "settings-section-root"
 - assertVisible:
     id: "settings-reset-default-templates-button"
 - tapOn:
@@ -88,10 +87,9 @@ appId: com.promptactions.app
 - scrollUntilVisible:
     element: "History saving is disabled. Existing history remains local."
     direction: DOWN
-- scrollUntilVisible:
-    element:
-      id: "template-management-search-input"
-    direction: UP
+- tapOn: "Templates"
+- assertVisible:
+    id: "template-management-search-input"
 - tapOn:
     id: "template-management-search-input"
 - eraseText

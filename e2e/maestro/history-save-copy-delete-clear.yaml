@@ -16,20 +16,20 @@ appId: com.promptactions.app
 - scrollUntilVisible:
     element: "Prompt preview"
     direction: DOWN
+- scrollUntilVisible:
+    element: "Template: Summarize"
+    direction: DOWN
 - assertVisible: "Template: Summarize"
 - scrollUntilVisible:
     element:
       id: "prompt-preview-save-history-button"
     direction: DOWN
-- tapOn:
-    id: "prompt-preview-save-history-button"
-- scrollUntilVisible:
-    element: "Saved prompt to local history."
-    direction: DOWN
-- scrollUntilVisible:
-    element:
-      id: "history-entry-card"
-    direction: DOWN
+- tapOn: "Save to history"
+- waitForAnimationToEnd
+- tapOn: "History"
+- assertVisible: "Saved prompt to local history."
+- assertVisible:
+    id: "history-entry-card"
 - assertVisible: "1 saved prompt."
 - tapOn:
     id: "history-copy-button"
@@ -39,16 +39,16 @@ appId: com.promptactions.app
 - assertVisible: "Deleted Summarize prompt from history."
 - assertVisible:
     id: "history-empty-state"
+- tapOn: "Templates"
 - scrollUntilVisible:
     element:
       id: "prompt-preview-save-history-button"
-    direction: UP
-- tapOn:
-    id: "prompt-preview-save-history-button"
-- scrollUntilVisible:
-    element:
-      id: "history-entry-card"
     direction: DOWN
+- tapOn: "Save to history"
+- waitForAnimationToEnd
+- tapOn: "History"
+- assertVisible:
+    id: "history-entry-card"
 - tapOn:
     id: "history-request-clear-button"
 - assertVisible: "Tap Confirm clear all to delete every saved history item."

@@ -38,7 +38,7 @@ export function SettingsSection({
         <View style={styles.titleColumn}>
           <Text style={styles.heading}>Settings</Text>
           <Text style={styles.helperText}>
-            Settings stay local in SQLite. The native popup reads AI target toggles when available and falls back safely if settings cannot load.
+            Settings stay local on this device. Choose history preferences, AI handoff targets, and default template recovery.
           </Text>
           <Text style={styles.summaryText}>{getSettingsSummary(historyEnabled, aiTargets)}</Text>
         </View>
@@ -60,7 +60,7 @@ export function SettingsSection({
       {loadError ? (
         <View style={styles.errorBox}>
           <Text style={styles.emptyTitle}>Settings are unavailable</Text>
-          <Text style={styles.emptyText}>Local SQLite settings could not be opened. Use Refresh to try again. {loadError}</Text>
+          <Text style={styles.emptyText}>Local settings could not be opened. Use Refresh to try again. {loadError}</Text>
         </View>
       ) : null}
 
@@ -149,14 +149,14 @@ export function SettingsSection({
       <View style={styles.targetsSection}>
         <Text style={styles.subheading}>AI handoff targets</Text>
         <Text style={styles.helperText}>
-          These local settings control which known AI targets the native popup can show when it reads settings successfully.
+          Choose which AI apps appear as handoff options when they are available on this device.
         </Text>
         {aiTargets.map((target) => (
           <View key={target.id} style={styles.settingCard} testID="settings-ai-target-row">
             <View style={styles.settingTextColumn}>
               <Text style={styles.settingTitle}>{target.label}</Text>
               <Text style={styles.settingBody}>
-                {getAiTargetStatusLabel(target)} · {target.packageName ?? 'No package'} · {target.fallbackBehavior}
+                {getAiTargetStatusLabel(target)} · Handoff option
               </Text>
             </View>
             <Pressable
