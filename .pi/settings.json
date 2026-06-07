@@ -20,5 +20,6 @@
   "sessionDir": ".pi/sessions",
   "enableSkillCommands": true,
   "prompts": ["prompts"],
-  "skills": ["skills", "../.agents/skills"]
+  "skills": ["skills", "../.agents/skills"],
+  "extensions": ["extensions"]
 }
