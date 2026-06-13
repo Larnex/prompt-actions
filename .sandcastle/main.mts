@@ -107,6 +107,28 @@ ensureGithubToken();
 const MAX_ITERATIONS = 10;
 const PI_MODEL = "openai-codex/gpt-5.5";
 
+const logsDir = path.join(sandcastleDir, "logs");
+
+const safeLogName = (name: string) => name.replace(/[^a-zA-Z0-9._-]+/g, "-");
+
+const createPiAgent = () => sandcastle.pi(PI_MODEL);
+
+const createLogging = (name: string) => {
+  fs.mkdirSync(logsDir, { recursive: true });
+
+  const safeName = safeLogName(name);
+  const eventLogPath = path.join(logsDir, `${safeName}.events.jsonl`);
+  fs.writeFileSync(eventLogPath, "");
+
+  return {
+    type: "file" as const,
+    path: path.join(logsDir, `${safeName}.log`),
+    onAgentStreamEvent: (event: unknown) => {
+      fs.appendFileSync(eventLogPath, `${JSON.stringify(event)}\n`);
+    },
+  };
+};
+
 // Pi subscription auth lives on the host under ~/.pi, but Docker sandboxes
 // cannot see host-private files unless they are mounted explicitly. Mount the
 // host directory read-only, then copy the agent config into the sandbox user's
@@ -195,7 +217,8 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     // not write code. (Structured output requires maxIterations: 1.)
     maxIterations: 1,
     // Use an explicit provider/model so Docker does not resolve bare model names differently.
-    agent: sandcastle.pi(PI_MODEL),
+    agent: createPiAgent(),
+    logging: createLogging("master-planner"),
     promptFile: "./.sandcastle/plan-prompt.md",
     // Extract and validate the <plan> JSON into a typed object. Throws
     // StructuredOutputError if the tag is missing, the JSON is malformed, or
@@ -242,7 +265,8 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
         const implement = await sandbox.run({
           name: "implementer",
           maxIterations: 100,
-          agent: sandcastle.pi(PI_MODEL),
+          agent: createPiAgent(),
+          logging: createLogging(`${issue.branch}-implementer`),
           promptFile: "./.sandcastle/implement-prompt.md",
           promptArgs: {
             TASK_ID: issue.id,
@@ -256,7 +280,8 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
           const review = await sandbox.run({
             name: "reviewer",
             maxIterations: 1,
-            agent: sandcastle.pi(PI_MODEL),
+            agent: createPiAgent(),
+            logging: createLogging(`${issue.branch}-reviewer`),
             promptFile: "./.sandcastle/review-prompt.md",
             promptArgs: {
               BRANCH: issue.branch,
@@ -327,7 +352,8 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     sandbox: createDockerSandboxProvider(),
     name: "merger",
     maxIterations: 1,
-    agent: sandcastle.pi(PI_MODEL),
+    agent: createPiAgent(),
+    logging: createLogging("master-merger"),
     promptFile: "./.sandcastle/merge-prompt.md",
     promptArgs: {
       // A markdown list of branch names, one per line.
