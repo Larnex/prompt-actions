@@ -147,6 +147,7 @@ const androidToolchainPreflight = [
   "java -version",
   "javac -version",
   "adb version",
+  "test -d \"$ANDROID_SDK_ROOT/ndk/27.1.12297006\"",
   "maestro --version || true",
   // Device availability is intentionally not required: deterministic JVM/Robolectric
   // tests should run in Sandcastle, while emulator/device E2E depends on a host/CI device.

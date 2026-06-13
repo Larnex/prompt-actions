@@ -48,7 +48,9 @@ RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
     "platform-tools" \
     "platforms;android-35" \
     "platforms;android-36" \
-    "build-tools;36.0.0"
+    "build-tools;36.0.0" \
+    "ndk;27.1.12297006" \
+    "cmake;3.22.1"
 
 # Install GitHub CLI
 RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
@@ -66,6 +68,10 @@ ARG AGENT_GID=1000
 
 # Rename the base image's "node" user to "agent" and align UID/GID.
 RUN groupmod -o -g $AGENT_GID node && usermod -o -u $AGENT_UID -g $AGENT_GID -d /home/agent -m -l agent node
+
+# Let sandbox agents write Android SDK metadata/caches if Gradle needs them, while
+# keeping required SDK/NDK packages preinstalled so validation should not mutate SDK state.
+RUN chown -R $AGENT_UID:$AGENT_GID ${ANDROID_SDK_ROOT}
 
 # Install pi coding agent (run as root before USER agent)
 RUN npm install -g @earendil-works/pi-coding-agent
