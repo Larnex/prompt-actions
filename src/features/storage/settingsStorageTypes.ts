@@ -19,12 +19,6 @@ export type AppSettings = {
   aiTargets: AiHandoffTargetSetting[];
 };
 
-export type AppSettingRow = {
-  key: string;
-  value: string;
-  updated_at: string;
-};
-
 export type AiHandoffTargetSettingRow = {
   id: string;
   label: string;

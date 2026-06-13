@@ -13,7 +13,6 @@ export {
   type AiHandoffTargetId,
   type AiHandoffTargetSetting,
   type AiHandoffTargetSettingRow,
-  type AppSettingRow,
   type AppSettings,
 } from './settingsStorageTypes';
 export {
