@@ -30,6 +30,7 @@ export function TemplateManagementList({
   updatingTemplateId = null,
 }: TemplateManagementListProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isOverflowMenuOpen, setIsOverflowMenuOpen] = useState(false);
 
   const listModel = useMemo(
     () => getTemplateManagementListModel(templates, searchQuery),
@@ -49,13 +50,23 @@ export function TemplateManagementList({
             </Text>
           </View>
           <View style={styles.headerActions}>
-            <Button
+            <Pressable
+              accessibilityLabel="Templates menu"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isOverflowMenuOpen }}
               disabled={isUpdating}
-              label="Reset defaults"
-              onPress={onRequestResetDefaultTemplates}
-              testID="template-management-reset-defaults-button"
-              tone="secondary"
-            />
+              onPress={() => {
+                setIsOverflowMenuOpen((isOpen) => !isOpen);
+              }}
+              style={({ pressed }) => [
+                styles.overflowButton,
+                isUpdating ? styles.disabled : null,
+                pressed ? styles.pressed : null,
+              ]}
+              testID="template-management-overflow-menu-button"
+            >
+              <Text style={styles.overflowButtonText}>⋯</Text>
+            </Pressable>
             <Button
               disabled={isUpdating}
               label="+ New template"
@@ -68,6 +79,30 @@ export function TemplateManagementList({
           {listModel.totalTemplateCount} templates · {listModel.popupEnabledCount} shown in popup
         </Text>
       </View>
+
+      {isOverflowMenuOpen ? (
+        <View style={styles.overflowMenu} testID="template-management-overflow-menu">
+          <Pressable
+            accessibilityRole="menuitem"
+            disabled={isUpdating}
+            onPress={() => {
+              setIsOverflowMenuOpen(false);
+              onRequestResetDefaultTemplates();
+            }}
+            style={({ pressed }) => [
+              styles.overflowMenuItem,
+              isUpdating ? styles.disabled : null,
+              pressed ? styles.pressed : null,
+            ]}
+            testID="template-management-reset-defaults-menu-item"
+          >
+            <Text style={styles.overflowMenuItemTitle}>Reset bundled defaults</Text>
+            <Text style={styles.overflowMenuItemText}>
+              Restore bundled default prompt templates. Custom templates will be kept.
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {resetDefaultTemplatesPending ? (
         <View style={styles.resetConfirmation} testID="template-management-reset-defaults-confirmation">
@@ -103,7 +138,7 @@ export function TemplateManagementList({
 
       {listModel.isEmpty ? (
         <EmptyState
-          body="Create a reusable prompt template, or use Reset defaults to restore bundled templates."
+          body="Create a reusable prompt template, or use Templates menu > Reset bundled defaults to restore bundled templates."
           title="No templates yet"
         />
       ) : null}
@@ -229,8 +264,54 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   headerActions: {
-    alignItems: 'stretch',
+    alignItems: 'flex-end',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
+    justifyContent: 'flex-end',
+  },
+  overflowButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 46,
+    minWidth: 46,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  overflowButtonText: {
+    color: colors.primaryDark,
+    fontSize: 22,
+    fontWeight: '900',
+    lineHeight: 22,
+  },
+  overflowMenu: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    maxWidth: 340,
+    padding: spacing.xs,
+  },
+  overflowMenuItem: {
+    borderRadius: radii.sm,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  overflowMenuItemTitle: {
+    color: colors.text,
+    fontSize: typography.body,
+    fontWeight: '800',
+  },
+  overflowMenuItemText: {
+    color: colors.textMuted,
+    fontSize: typography.small,
+    lineHeight: 18,
   },
   resetConfirmation: {
     backgroundColor: '#eff6ff',

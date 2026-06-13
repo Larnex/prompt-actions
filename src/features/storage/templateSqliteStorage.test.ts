@@ -1,8 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { describe, expect, it, vi } from 'vitest';
 
-import { initializeTemplateStorage } from './templateSqliteStorage';
-import { PROMPT_TEMPLATES_TABLE_NAME } from './templateStorageTypes';
+import { DEFAULT_PROMPT_TEMPLATES } from '../templates/defaultTemplates';
+import { initializeTemplateStorage, resetDefaultStoredTemplates } from './templateSqliteStorage';
+import { PROMPT_TEMPLATES_TABLE_NAME, type PromptTemplateRow } from './templateStorageTypes';
 
 vi.mock('expo-sqlite', () => ({
   openDatabaseAsync: vi.fn(),
@@ -58,6 +59,28 @@ type CountRow = {
 type MetadataRow = {
   value: string;
 };
+
+const customTemplateRow = {
+  id: 'custom-template',
+  title: 'Custom Template',
+  body: 'Custom prompt for {{selection}}',
+  is_default: 0,
+  is_enabled_in_popup: 0,
+  sort_order: 999,
+  created_at: '2026-06-10T00:00:00.000Z',
+  updated_at: '2026-06-10T00:00:00.000Z',
+} satisfies PromptTemplateRow;
+
+const modifiedDefaultTemplateRow = {
+  id: DEFAULT_PROMPT_TEMPLATES[0].id,
+  title: 'User-edited default title',
+  body: 'User-edited default body',
+  is_default: 1,
+  is_enabled_in_popup: 0,
+  sort_order: 123,
+  created_at: DEFAULT_PROMPT_TEMPLATES[0].createdAt,
+  updated_at: '2026-06-11T00:00:00.000Z',
+} satisfies PromptTemplateRow;
 
 class FakeTemplateDatabase {
   rows: LegacyPromptTemplateRow[] = [legacyTemplateRow];
@@ -123,6 +146,76 @@ class FakeTemplateDatabase {
   }
 }
 
+class FakeResetTemplateDatabase {
+  rows: PromptTemplateRow[] = [customTemplateRow, modifiedDefaultTemplateRow];
+  hasSeededDefaults = true;
+
+  async execAsync(_sql: string): Promise<void> {}
+
+  async getAllAsync<T>(sql: string): Promise<T[]> {
+    if (sql.includes(`PRAGMA table_info(${PROMPT_TEMPLATES_TABLE_NAME})`)) {
+      return [
+        'id',
+        'title',
+        'body',
+        'is_default',
+        'is_enabled_in_popup',
+        'sort_order',
+        'created_at',
+        'updated_at',
+      ].map((name) => ({ name }) satisfies TableInfoRow) as T[];
+    }
+
+    return [];
+  }
+
+  async getFirstAsync<T>(sql: string): Promise<T | null> {
+    if (sql.includes(`COUNT(*) AS template_count FROM ${PROMPT_TEMPLATES_TABLE_NAME}`)) {
+      return { template_count: this.rows.length } satisfies CountRow as T;
+    }
+
+    if (sql.includes('template_storage_metadata')) {
+      return { value: 'true' } satisfies MetadataRow as T;
+    }
+
+    return null;
+  }
+
+  async runAsync(sql: string, ...params: unknown[]): Promise<void> {
+    if (!sql.includes(`INSERT INTO ${PROMPT_TEMPLATES_TABLE_NAME}`)) {
+      return;
+    }
+
+    const row = {
+      id: String(params[0]),
+      title: String(params[1]),
+      body: String(params[2]),
+      is_default: Number(params[3]),
+      is_enabled_in_popup: Number(params[4]),
+      sort_order: Number(params[5]),
+      created_at: String(params[6]),
+      updated_at: String(params[7]),
+    } satisfies PromptTemplateRow;
+
+    const existingRowIndex = this.rows.findIndex((existingRow) => existingRow.id === row.id);
+
+    if (existingRowIndex === -1) {
+      this.rows.push(row);
+      return;
+    }
+
+    this.rows[existingRowIndex] = {
+      ...this.rows[existingRowIndex],
+      title: row.title,
+      body: row.body,
+      is_default: row.is_default,
+      is_enabled_in_popup: row.is_enabled_in_popup,
+      sort_order: row.sort_order,
+      updated_at: row.updated_at,
+    };
+  }
+}
+
 describe('template SQLite storage initialization', () => {
   it('removes legacy category and favorite columns while preserving existing template fields', async () => {
     const database = new FakeTemplateDatabase();
@@ -133,5 +226,22 @@ describe('template SQLite storage initialization', () => {
     expect(database.hasFavoriteColumn).toBe(false);
     expect(database.rows).toEqual([expectedMigratedTemplateRow]);
     expect(database.hasSeededDefaults).toBe(true);
+  });
+
+  it('resets bundled default templates without deleting custom templates', async () => {
+    const database = new FakeResetTemplateDatabase();
+
+    await resetDefaultStoredTemplates(database as unknown as SQLiteDatabase);
+
+    expect(database.rows).toContainEqual(customTemplateRow);
+    expect(database.rows).toHaveLength(DEFAULT_PROMPT_TEMPLATES.length + 1);
+    expect(database.rows.find((row) => row.id === DEFAULT_PROMPT_TEMPLATES[0].id)).toMatchObject({
+      title: DEFAULT_PROMPT_TEMPLATES[0].title,
+      body: DEFAULT_PROMPT_TEMPLATES[0].body,
+      is_default: 1,
+      is_enabled_in_popup: 1,
+      sort_order: DEFAULT_PROMPT_TEMPLATES[0].sortOrder,
+      updated_at: DEFAULT_PROMPT_TEMPLATES[0].updatedAt,
+    });
   });
 });
