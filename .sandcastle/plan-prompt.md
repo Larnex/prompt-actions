@@ -23,7 +23,7 @@ Use these planner statuses:
 
 Do not assign `sandbox-validation-blocked`, `human-device-validation-needed`, or `ready-for-test` issues to implementers. They need validation/human follow-up, not another coding pass.
 
-Then build a dependency graph for `implementation-ready` and `dependency-blocked` issues. For each issue, determine whether it **blocks** or **is blocked by** any other open issue.
+Then build a dependency graph for `implementation-ready` and `dependency-blocked` issues. For each issue, determine whether it **blocks** or **is blocked by** any other open issue. A textual `Blocked by #N` note is only an active blocker when #N is still an open issue that needs implementation or an unresolved product/API decision; closed issues and issues whose landed implementation is only awaiting final QA must not block later coding slices.
 
 An issue B is **blocked by** issue A if:
 
