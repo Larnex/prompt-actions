@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Button, Card, SectionHeader, ToggleRow, colors, radii, spacing, typography } from '../../shared/ui';
 import {
   createEmptyTemplateDraft,
   draftFromTemplate,
@@ -13,18 +14,28 @@ import { TEMPLATE_CATEGORIES, type PromptTemplate } from './templateTypes';
 type TemplateEditorProps = {
   mode: 'create' | 'edit';
   template?: PromptTemplate;
+  isDeleteConfirmationVisible?: boolean;
   isSaving?: boolean;
   saveError?: string | null;
   onCancel: () => void;
+  onCancelDelete?: () => void;
+  onConfirmDelete?: () => void;
+  onDuplicate?: () => void;
+  onRequestDelete?: () => void;
   onSave: (draft: TemplateEditorDraft) => void;
 };
 
 export function TemplateEditor({
   mode,
   template,
+  isDeleteConfirmationVisible = false,
   isSaving = false,
   saveError = null,
   onCancel,
+  onCancelDelete,
+  onConfirmDelete,
+  onDuplicate,
+  onRequestDelete,
   onSave,
 }: TemplateEditorProps) {
   const [draft, setDraft] = useState<TemplateEditorDraft>(() =>
@@ -36,13 +47,15 @@ export function TemplateEditor({
   const hasBlockingError = validation.titleError !== null || validation.bodyError !== null;
   const shouldShowTitleError = hasAttemptedSave && validation.titleError !== null;
   const shouldShowBodyError = hasAttemptedSave && validation.bodyError !== null;
+  const isEditMode = mode === 'edit';
 
   return (
-    <View style={styles.container} testID="template-editor-root">
+    <Card style={styles.container} testID="template-editor-root">
       <View style={styles.header}>
-        <Text style={styles.heading}>{mode === 'create' ? 'Create template' : 'Edit template'}</Text>
+        <Text style={styles.eyebrow}>{isEditMode ? 'Template detail' : 'New template'}</Text>
+        <Text style={styles.heading}>{isEditMode ? 'Edit template' : 'Create template'}</Text>
         <Text style={styles.helperText}>
-          Templates are saved on this device. Use {SELECTION_VARIABLE} where selected text should be inserted.
+          Keep reusable instructions local to this device. Add {SELECTION_VARIABLE} where selected text should appear.
         </Text>
       </View>
 
@@ -56,6 +69,7 @@ export function TemplateEditor({
             setDraft((currentDraft) => ({ ...currentDraft, title }));
           }}
           placeholder="Summarize for study"
+          placeholderTextColor={colors.textSubtle}
           style={[styles.textInput, shouldShowTitleError ? styles.inputError : null]}
           value={draft.title}
         />
@@ -87,8 +101,32 @@ export function TemplateEditor({
         </View>
       </View>
 
+      <View style={styles.toggleGroup}>
+        <ToggleRow
+          body="Pin this template in Favorites."
+          isOn={draft.isFavorite}
+          onPress={() => {
+            setDraft((currentDraft) => ({ ...currentDraft, isFavorite: !currentDraft.isFavorite }));
+          }}
+          title={draft.isFavorite ? 'Favorite on' : 'Favorite off'}
+          testID="template-editor-favorite-toggle"
+        />
+        <ToggleRow
+          body="Control whether this template appears in the selected-text popup."
+          isOn={draft.isEnabledInPopup}
+          onPress={() => {
+            setDraft((currentDraft) => ({
+              ...currentDraft,
+              isEnabledInPopup: !currentDraft.isEnabledInPopup,
+            }));
+          }}
+          title={draft.isEnabledInPopup ? 'Shown in popup' : 'Hidden from popup'}
+          testID="template-editor-popup-toggle"
+        />
+      </View>
+
       <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Template body</Text>
+        <Text style={styles.label}>Prompt body</Text>
         <TextInput
           accessibilityLabel="Template body"
           multiline
@@ -97,6 +135,7 @@ export function TemplateEditor({
             setDraft((currentDraft) => ({ ...currentDraft, body }));
           }}
           placeholder={`Explain the selected text clearly.\n\nSelected text:\n${SELECTION_VARIABLE}`}
+          placeholderTextColor={colors.textSubtle}
           scrollEnabled
           style={[styles.bodyInput, shouldShowBodyError ? styles.inputError : null]}
           textAlignVertical="top"
@@ -110,63 +149,13 @@ export function TemplateEditor({
         ) : null}
       </View>
 
-      <View style={styles.toggleGroup}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setDraft((currentDraft) => ({ ...currentDraft, isFavorite: !currentDraft.isFavorite }));
-          }}
-          testID="template-editor-favorite-toggle"
-          style={({ pressed }) => [
-            styles.toggleButton,
-            draft.isFavorite ? styles.favoriteButtonActive : null,
-            pressed ? styles.buttonPressed : null,
-          ]}
-        >
-          <Text style={draft.isFavorite ? styles.favoriteButtonTextActive : styles.toggleButtonText}>
-            {draft.isFavorite ? 'Favorite on' : 'Favorite off'}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setDraft((currentDraft) => ({
-              ...currentDraft,
-              isEnabledInPopup: !currentDraft.isEnabledInPopup,
-            }));
-          }}
-          testID="template-editor-popup-toggle"
-          style={({ pressed }) => [
-            styles.toggleButton,
-            draft.isEnabledInPopup ? styles.popupButtonActive : null,
-            pressed ? styles.buttonPressed : null,
-          ]}
-        >
-          <Text style={draft.isEnabledInPopup ? styles.popupButtonTextActive : styles.toggleButtonText}>
-            {draft.isEnabledInPopup ? 'Popup enabled' : 'Popup disabled'}
-          </Text>
-        </Pressable>
-      </View>
-
       {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
 
       <View style={styles.actionsRow}>
-        <Pressable
-          accessibilityRole="button"
+        <Button disabled={isSaving} label="Cancel" onPress={onCancel} testID="template-editor-cancel-button" tone="secondary" />
+        <Button
           disabled={isSaving}
-          onPress={onCancel}
-          testID="template-editor-cancel-button"
-          style={({ pressed }) => [
-            styles.secondaryButton,
-            isSaving ? styles.buttonDisabled : null,
-            pressed ? styles.buttonPressed : null,
-          ]}
-        >
-          <Text style={styles.secondaryButtonText}>Cancel</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isSaving}
+          label={isSaving ? 'Saving…' : 'Save template'}
           onPress={() => {
             setHasAttemptedSave(true);
 
@@ -175,175 +164,188 @@ export function TemplateEditor({
             }
           }}
           testID="template-editor-save-button"
-          style={({ pressed }) => [
-            styles.primaryButton,
-            isSaving ? styles.buttonDisabled : null,
-            pressed ? styles.buttonPressed : null,
-          ]}
-        >
-          <Text style={styles.primaryButtonText}>{isSaving ? 'Saving…' : 'Save template'}</Text>
-        </Pressable>
+        />
       </View>
-    </View>
+
+      {isEditMode ? (
+        <View style={styles.detailActions}>
+          <SectionHeader
+            helperText="Duplicate this template for a variation, or delete it from local templates."
+            title="Template actions"
+          />
+          <View style={styles.actionsRow}>
+            <Button
+              disabled={isSaving}
+              label="Duplicate template"
+              onPress={onDuplicate}
+              testID="template-management-duplicate-button"
+              tone="secondary"
+            />
+            <Button
+              disabled={isSaving}
+              label="Delete template"
+              onPress={onRequestDelete}
+              testID="template-management-delete-button"
+              tone="danger"
+            />
+          </View>
+          {isDeleteConfirmationVisible ? (
+            <View style={styles.deleteConfirmation} testID="template-management-delete-confirmation">
+              <Text style={styles.confirmationTitle}>Delete this template?</Text>
+              <Text style={styles.helperText}>This removes only the local template. History and selected text stay unchanged.</Text>
+              <View style={styles.actionsRow}>
+                <Button
+                  disabled={isSaving}
+                  label="Cancel delete"
+                  onPress={onCancelDelete}
+                  testID="template-management-cancel-delete-button"
+                  tone="secondary"
+                />
+                <Button
+                  disabled={isSaving}
+                  label="Confirm delete"
+                  onPress={onConfirmDelete}
+                  testID="template-management-confirm-delete-button"
+                  tone="danger"
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 16,
+    gap: spacing.lg,
   },
   header: {
-    gap: 8,
+    gap: spacing.xs,
+  },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: typography.eyebrow,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   heading: {
-    color: '#0f172a',
-    fontSize: 18,
-    fontWeight: '700',
+    color: colors.text,
+    fontSize: typography.heading,
+    fontWeight: '800',
   },
   helperText: {
-    color: '#475569',
-    fontSize: 14,
+    color: colors.textMuted,
+    fontSize: typography.body,
     lineHeight: 20,
   },
   fieldGroup: {
-    gap: 8,
+    gap: spacing.sm,
   },
   label: {
-    color: '#334155',
-    fontSize: 13,
-    fontWeight: '700',
+    color: colors.textMuted,
+    fontSize: typography.small,
+    fontWeight: '800',
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   textInput: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: '#0f172a',
-    backgroundColor: '#ffffff',
-    fontSize: 15,
+    color: colors.text,
+    fontSize: typography.subheading,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   bodyInput: {
-    minHeight: 180,
-    maxHeight: 320,
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    padding: 12,
-    color: '#0f172a',
-    backgroundColor: '#ffffff',
-    fontSize: 15,
+    color: colors.text,
+    fontSize: typography.body,
     lineHeight: 22,
+    maxHeight: 340,
+    minHeight: 200,
+    padding: spacing.md,
   },
   inputError: {
-    borderColor: '#ef4444',
     backgroundColor: '#fef2f2',
+    borderColor: '#ef4444',
   },
   errorText: {
     color: '#b91c1c',
-    fontSize: 13,
+    fontSize: typography.small,
     lineHeight: 18,
   },
   warningText: {
+    backgroundColor: '#fffbeb',
+    borderColor: '#fde68a',
+    borderRadius: radii.md,
+    borderWidth: 1,
     color: '#92400e',
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: typography.body,
+    lineHeight: 20,
+    padding: spacing.md,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   categoryButton: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   categoryButtonActive: {
-    borderColor: '#2563eb',
-    backgroundColor: '#eff6ff',
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
   },
   categoryButtonText: {
-    color: '#475569',
-    fontSize: 13,
-    fontWeight: '700',
+    color: colors.textMuted,
+    fontSize: typography.small,
+    fontWeight: '800',
   },
   categoryButtonTextActive: {
-    color: '#1d4ed8',
-    fontSize: 13,
-    fontWeight: '700',
+    color: colors.primaryDark,
+    fontSize: typography.small,
+    fontWeight: '800',
   },
   toggleGroup: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  toggleButton: {
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    backgroundColor: '#ffffff',
-  },
-  favoriteButtonActive: {
-    borderColor: '#f59e0b',
-    backgroundColor: '#fffbeb',
-  },
-  favoriteButtonTextActive: {
-    color: '#d97706',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  popupButtonActive: {
-    borderColor: '#2563eb',
-    backgroundColor: '#eff6ff',
-  },
-  popupButtonTextActive: {
-    color: '#1d4ed8',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  toggleButtonText: {
-    color: '#334155',
-    fontSize: 13,
-    fontWeight: '700',
+    gap: spacing.sm,
   },
   actionsRow: {
+    alignItems: 'flex-start',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing.sm,
   },
-  primaryButton: {
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#2563eb',
+  detailActions: {
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    gap: spacing.md,
+    paddingTop: spacing.lg,
   },
-  primaryButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  secondaryButton: {
+  deleteConfirmation: {
+    backgroundColor: '#fef2f2',
+    borderColor: colors.dangerSoft,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#ffffff',
+    gap: spacing.sm,
+    padding: spacing.md,
   },
-  secondaryButtonText: {
-    color: '#334155',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  buttonDisabled: {
-    opacity: 0.55,
+  confirmationTitle: {
+    color: colors.danger,
+    fontSize: typography.subheading,
+    fontWeight: '800',
   },
   buttonPressed: {
     opacity: 0.8,

@@ -84,4 +84,14 @@ appId: com.promptactions.app
     direction: DOWN
 - tapOn:
     id: "template-editor-save-button"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "template-management-search-input"
+    direction: UP
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "E2E Template Edited"
+- hideKeyboard
 - assertVisible: "E2E Template Edited"

@@ -531,6 +531,7 @@ export default function App() {
       const refreshedState = await refreshStoredTemplates();
 
       if (refreshedState.status === "success") {
+        setTemplateEditorState(null);
         setTemplateStorageStatus(
           `${duplicatedTemplate.title} duplicated locally.`,
         );
@@ -722,6 +723,10 @@ export default function App() {
                         {templateEditorState ? (
                           <View style={styles.editorPanel}>
                             <TemplateEditor
+                              isDeleteConfirmationVisible={
+                                templateEditorState.mode === "edit" &&
+                                pendingDeleteTemplateId === templateEditorState.template.id
+                              }
                               isSaving={updatingTemplateId !== null}
                               key={
                                 templateEditorState.mode === "edit"
@@ -733,6 +738,31 @@ export default function App() {
                                 setTemplateEditorState(null);
                                 setTemplateEditorError(null);
                               }}
+                              onCancelDelete={() => {
+                                setPendingDeleteTemplateId(null);
+                              }}
+                              onConfirmDelete={
+                                templateEditorState.mode === "edit"
+                                  ? () => {
+                                      void handleConfirmDeleteTemplate(templateEditorState.template);
+                                    }
+                                  : undefined
+                              }
+                              onDuplicate={
+                                templateEditorState.mode === "edit"
+                                  ? () => {
+                                      void handleDuplicateTemplate(templateEditorState.template);
+                                    }
+                                  : undefined
+                              }
+                              onRequestDelete={
+                                templateEditorState.mode === "edit"
+                                  ? () => {
+                                      setPendingDeleteTemplateId(templateEditorState.template.id);
+                                      setTemplateStorageStatus(null);
+                                    }
+                                  : undefined
+                              }
                               onSave={(draft) => {
                                 void handleSaveTemplateEditorDraft(draft);
                               }}
@@ -743,92 +773,6 @@ export default function App() {
                                   : undefined
                               }
                             />
-                            {templateEditorState.mode === "edit" ? (
-                              <View style={styles.editorActionsPanel}>
-                                <Text style={styles.editorActionsTitle}>Template actions</Text>
-                                <Text style={styles.emptyText}>
-                                  Duplicate or delete this local template from its editor.
-                                </Text>
-                                <View style={styles.editorActionsRow}>
-                                  <Pressable
-                                    accessibilityLabel={`Duplicate ${templateEditorState.template.title}`}
-                                    accessibilityRole="button"
-                                    disabled={updatingTemplateId !== null}
-                                    onPress={() => {
-                                      void handleDuplicateTemplate(templateEditorState.template);
-                                    }}
-                                    style={({ pressed }) => [
-                                      styles.secondaryUtilityButton,
-                                      updatingTemplateId !== null ? styles.actionButtonDisabled : null,
-                                      pressed ? styles.handoffButtonPressed : null,
-                                    ]}
-                                    testID="template-management-duplicate-button"
-                                  >
-                                    <Text style={styles.secondaryUtilityButtonText}>Duplicate template</Text>
-                                  </Pressable>
-                                  <Pressable
-                                    accessibilityLabel={`Delete ${templateEditorState.template.title}`}
-                                    accessibilityRole="button"
-                                    disabled={updatingTemplateId !== null}
-                                    onPress={() => {
-                                      setPendingDeleteTemplateId(templateEditorState.template.id);
-                                      setTemplateStorageStatus(null);
-                                    }}
-                                    style={({ pressed }) => [
-                                      styles.destructiveUtilityButton,
-                                      updatingTemplateId !== null ? styles.actionButtonDisabled : null,
-                                      pressed ? styles.handoffButtonPressed : null,
-                                    ]}
-                                    testID="template-management-delete-button"
-                                  >
-                                    <Text style={styles.destructiveUtilityButtonText}>Delete template</Text>
-                                  </Pressable>
-                                </View>
-                                {pendingDeleteTemplateId === templateEditorState.template.id ? (
-                                  <View
-                                    style={styles.editorDeleteConfirmation}
-                                    testID="template-management-delete-confirmation"
-                                  >
-                                    <Text style={styles.editorActionsTitle}>Delete this template?</Text>
-                                    <Text style={styles.emptyText}>
-                                      This removes only the local template. History and selected text are not deleted.
-                                    </Text>
-                                    <View style={styles.editorActionsRow}>
-                                      <Pressable
-                                        accessibilityRole="button"
-                                        disabled={updatingTemplateId !== null}
-                                        onPress={() => {
-                                          setPendingDeleteTemplateId(null);
-                                        }}
-                                        style={({ pressed }) => [
-                                          styles.secondaryUtilityButton,
-                                          updatingTemplateId !== null ? styles.actionButtonDisabled : null,
-                                          pressed ? styles.handoffButtonPressed : null,
-                                        ]}
-                                        testID="template-management-cancel-delete-button"
-                                      >
-                                        <Text style={styles.secondaryUtilityButtonText}>Cancel delete</Text>
-                                      </Pressable>
-                                      <Pressable
-                                        accessibilityRole="button"
-                                        disabled={updatingTemplateId !== null}
-                                        onPress={() => {
-                                          void handleConfirmDeleteTemplate(templateEditorState.template);
-                                        }}
-                                        style={({ pressed }) => [
-                                          styles.destructiveUtilityButton,
-                                          updatingTemplateId !== null ? styles.actionButtonDisabled : null,
-                                          pressed ? styles.handoffButtonPressed : null,
-                                        ]}
-                                        testID="template-management-confirm-delete-button"
-                                      >
-                                        <Text style={styles.destructiveUtilityButtonText}>Confirm delete</Text>
-                                      </Pressable>
-                                    </View>
-                                  </View>
-                                ) : null}
-                              </View>
-                            ) : null}
                           </View>
                         ) : null}
                         <TemplateManagementList

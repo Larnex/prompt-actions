@@ -153,12 +153,19 @@ type ToggleRowProps = {
   body?: string;
   isOn: boolean;
   onPress: () => void;
+  testID?: string;
   title: string;
 };
 
-export function ToggleRow({ body, isOn, onPress, title }: ToggleRowProps) {
+export function ToggleRow({ body, isOn, onPress, testID, title }: ToggleRowProps) {
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: isOn }} onPress={onPress} style={styles.toggleRow}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: isOn }}
+      onPress={onPress}
+      style={styles.toggleRow}
+      testID={testID}
+    >
       <View style={styles.rowTextColumn}>
         <Text style={styles.rowTitle}>{title}</Text>
         {body ? <Text style={styles.rowBody}>{body}</Text> : null}
