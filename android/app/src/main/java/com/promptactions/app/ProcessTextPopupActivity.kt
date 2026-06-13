@@ -374,6 +374,18 @@ class ProcessTextPopupActivity : Activity() {
         shareGeneratedPrompt(currentGeneratedPrompt)
       }
 
+      fun markCurrentPromptUnsaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = false
+        savePromptButton.isEnabled = true
+        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
+      }
+
+      fun markCurrentPromptSaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = true
+        savePromptButton.isEnabled = false
+        savePromptButton.text = getString(R.string.process_text_saved_prompt_action)
+      }
+
       lateinit var savePromptButton: Button
       savePromptButton = createBottomActionButton(
         label = getString(R.string.process_text_save_prompt_action),
@@ -401,18 +413,6 @@ class ProcessTextPopupActivity : Activity() {
             Toast.makeText(this, R.string.process_text_save_prompt_error_feedback, Toast.LENGTH_SHORT).show()
           }
         }
-      }
-
-      fun markCurrentPromptUnsaved(savePromptButton: Button) {
-        isCurrentGeneratedPromptSaved = false
-        savePromptButton.isEnabled = true
-        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
-      }
-
-      fun markCurrentPromptSaved(savePromptButton: Button) {
-        isCurrentGeneratedPromptSaved = true
-        savePromptButton.isEnabled = false
-        savePromptButton.text = getString(R.string.process_text_saved_prompt_action)
       }
 
       val bottomActionBar = LinearLayout(this).apply {
