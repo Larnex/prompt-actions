@@ -390,7 +390,33 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
+      val popupTemplateLoadResult = SharedTemplateStorage(this).loadPopupEnabledTemplates()
+      val popupTemplates = when (popupTemplateLoadResult) {
+        is PopupTemplateLoadResult.Available -> popupTemplateLoadResult.templates
+        PopupTemplateLoadResult.BootstrapFallback,
+        is PopupTemplateLoadResult.Unavailable -> DefaultPopupTemplates.templates
+      }
+      val shouldShowTemplateStorageNotice = popupTemplateLoadResult is PopupTemplateLoadResult.Unavailable
+
+      val templateStorageNotice = TextView(this).apply {
+        text = getString(R.string.process_text_template_storage_unavailable_notice)
+        textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+        setTextColor(NativePopupDesign.Colors.subtitleText)
+        gravity = Gravity.START
+        visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
+      }
+
+      if (shouldShowTemplateStorageNotice) {
+        container.addView(
+          templateStorageNotice,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffMessageTopMarginDp, density)
+          }
+        )
+      }
 
       val templateListContent = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -421,6 +447,7 @@ class ProcessTextPopupActivity : Activity() {
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
         templateHeading.visibility = View.VISIBLE
+        templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
         templateListScrollContainer.visibility = View.VISIBLE
         generatedPromptBackButton.visibility = View.GONE
         generatedPromptHeading.visibility = View.GONE
@@ -447,6 +474,7 @@ class ProcessTextPopupActivity : Activity() {
         subtitle.text = getString(R.string.process_text_handoff_heading)
         previewScrollContainer.visibility = View.GONE
         templateHeading.visibility = View.GONE
+        templateStorageNotice.visibility = View.GONE
         templateListScrollContainer.visibility = View.GONE
         generatedPromptBackButton.visibility = View.VISIBLE
         generatedPromptPreview.text = generatedPrompt
