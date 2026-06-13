@@ -159,7 +159,7 @@ export function TemplateEditor({
           {isDeleteConfirmationVisible ? (
             <View style={styles.deleteConfirmation} testID="template-management-delete-confirmation">
               <Text style={styles.confirmationTitle}>Delete this template?</Text>
-              <Text style={styles.helperText}>This removes only the local template. History and selected text stay unchanged.</Text>
+              <Text style={styles.helperText}>This removes only the local template. Selected text stays unchanged.</Text>
               <View style={styles.actionsRow}>
                 <Button
                   disabled={isSaving}

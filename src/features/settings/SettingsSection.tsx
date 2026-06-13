@@ -65,7 +65,7 @@ export function SettingsSection({
           <Text style={styles.settingTitle}>Default templates</Text>
           <Text style={styles.settingBody}>
             {resetDefaultTemplatesPending
-              ? 'Confirm reset to restore bundled default templates. Custom templates, history, and settings will be kept.'
+              ? 'Confirm reset to restore bundled default templates. Custom templates and settings will be kept.'
               : 'Restore bundled default templates if defaults were edited or deleted. Custom templates are kept.'}
           </Text>
         </View>

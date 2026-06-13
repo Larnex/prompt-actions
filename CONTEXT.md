@@ -20,8 +20,8 @@ Prompt Actions has two surfaces:
 ## Important modules
 
 - `src/features/templates/` — template types, defaults, interpolation, grouping/filtering, editor helpers, management UI.
-- `src/features/storage/` — SQLite-backed template/history/settings storage contracts and adapters.
-- `src/features/history/` — local history display helpers and UI.
+- `src/features/storage/` — SQLite-backed template/settings storage contracts and adapters.
+- History / saved generated prompts are deferred from the MVP and should not have user-facing storage or UI workflows.
 - `src/features/settings/` — settings display helpers and UI, including AI target settings.
 - `android/app/src/main/java/com/promptactions/app/` — native popup, template rendering, shared storage readers, AI target detection, fallback templates.
 - `e2e/maestro/` — Maestro smoke flows; treat as behavioral contracts.

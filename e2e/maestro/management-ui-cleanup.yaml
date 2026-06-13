@@ -5,7 +5,7 @@ appId: com.promptactions.app
     id: "template-management-root"
 - assertVisible: "Prompt Actions"
 - assertVisible: "Templates"
-- assertVisible: "History"
+- assertNotVisible: "History"
 - assertVisible: "Settings"
 - assertNotVisible: "Favorites"
 - assertVisible: "Manage templates for the native selected-text popup.*"
@@ -15,10 +15,6 @@ appId: com.promptactions.app
 - assertNotVisible: "Local prompt draft source"
 - assertNotVisible: "Preview a local draft"
 - assertNotVisible: "Prompt preview"
-- tapOn: "History"
-- assertVisible:
-    id: "history-section-root"
-- assertVisible: "Saved prompts stay on this device.*"
 - tapOn: "Settings"
 - assertVisible:
     id: "settings-section-root"

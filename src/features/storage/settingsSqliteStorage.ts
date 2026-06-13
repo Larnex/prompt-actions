@@ -5,10 +5,8 @@ import {
   AI_HANDOFF_TARGETS_TABLE_NAME,
   APP_SETTINGS_TABLE_NAME,
   DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
-  HISTORY_ENABLED_SETTING_KEY,
   aiHandoffTargetSettingFromRow,
   aiHandoffTargetSettingToRow,
-  booleanToSettingsValue,
   type AiHandoffTargetId,
   type AiHandoffTargetSetting,
   type AiHandoffTargetSettingRow,
@@ -48,14 +46,6 @@ FROM ${AI_HANDOFF_TARGETS_TABLE_NAME}
 ORDER BY sort_order ASC, label COLLATE NOCASE ASC
 `;
 
-const UPSERT_APP_SETTING_SQL = `
-INSERT INTO ${APP_SETTINGS_TABLE_NAME} (key, value, updated_at)
-VALUES (?, ?, ?)
-ON CONFLICT(key) DO UPDATE SET
-  value = excluded.value,
-  updated_at = excluded.updated_at;
-`;
-
 const UPSERT_AI_TARGET_ENABLED_SQL = `
 UPDATE ${AI_HANDOFF_TARGETS_TABLE_NAME}
 SET is_enabled = ?, updated_at = ?
@@ -85,23 +75,6 @@ export async function getAppSettings(database?: SQLiteDatabase): Promise<AppSett
   });
 }
 
-export async function setHistoryEnabledSetting(
-  isEnabled: boolean,
-  updatedAt: string,
-  database?: SQLiteDatabase,
-): Promise<void> {
-  if (database) {
-    await initializeSettingsStorageWithDatabase(database);
-    await setHistoryEnabledSettingWithDatabase(isEnabled, updatedAt, database);
-    return;
-  }
-
-  await runQueuedStorageOperation(async (activeDatabase) => {
-    await initializeSettingsStorageWithDatabase(activeDatabase);
-    await setHistoryEnabledSettingWithDatabase(isEnabled, updatedAt, activeDatabase);
-  });
-}
-
 export async function setAiHandoffTargetEnabled(
   targetId: AiHandoffTargetId,
   isEnabled: boolean,
@@ -123,15 +96,6 @@ export async function setAiHandoffTargetEnabled(
 async function initializeSettingsStorageWithDatabase(database: SQLiteDatabase): Promise<void> {
   await database.execAsync(CREATE_APP_SETTINGS_TABLE_SQL);
   await database.execAsync(CREATE_AI_HANDOFF_TARGETS_TABLE_SQL);
-
-  const now = new Date().toISOString();
-
-  await database.runAsync(
-    `INSERT OR IGNORE INTO ${APP_SETTINGS_TABLE_NAME} (key, value, updated_at) VALUES (?, ?, ?)`,
-    HISTORY_ENABLED_SETTING_KEY,
-    booleanToSettingsValue(true),
-    now,
-  );
 
   for (const target of DEFAULT_AI_HANDOFF_TARGET_SETTINGS) {
     const row = aiHandoffTargetSettingToRow(target);
@@ -165,19 +129,6 @@ async function getAppSettingsWithDatabase(database: SQLiteDatabase): Promise<App
   return {
     aiTargets: normalizeAiTargetRows(aiTargetRows),
   };
-}
-
-async function setHistoryEnabledSettingWithDatabase(
-  isEnabled: boolean,
-  updatedAt: string,
-  database: SQLiteDatabase,
-): Promise<void> {
-  await database.runAsync(
-    UPSERT_APP_SETTING_SQL,
-    HISTORY_ENABLED_SETTING_KEY,
-    booleanToSettingsValue(isEnabled),
-    updatedAt,
-  );
 }
 
 async function setAiHandoffTargetEnabledWithDatabase(

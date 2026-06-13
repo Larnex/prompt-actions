@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   aiHandoffTargetSettingFromRow,
   aiHandoffTargetSettingToRow,
-  booleanToSettingsValue,
-  settingsValueToBoolean,
   type AiHandoffTargetSetting,
 } from './settingsStorageTypes';
 
@@ -17,19 +15,6 @@ const target: AiHandoffTargetSetting = {
   sortOrder: 10,
   updatedAt: '2026-06-04T00:00:00.000Z',
 };
-
-describe('settings boolean values', () => {
-  it('converts booleans to setting string values', () => {
-    expect(booleanToSettingsValue(true)).toBe('true');
-    expect(booleanToSettingsValue(false)).toBe('false');
-  });
-
-  it('parses setting values with fallback for unknown values', () => {
-    expect(settingsValueToBoolean('true', false)).toBe(true);
-    expect(settingsValueToBoolean('false', true)).toBe(false);
-    expect(settingsValueToBoolean('unexpected', true)).toBe(true);
-  });
-});
 
 describe('ai handoff target row conversion', () => {
   it('converts target settings to SQLite rows and back', () => {

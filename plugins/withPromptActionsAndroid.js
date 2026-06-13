@@ -50,12 +50,6 @@ const PROCESS_TEXT_STRINGS = {
   process_text_share_prompt_chooser_title: 'Share prompt',
   process_text_share_prompt_empty_feedback: 'Generate a prompt first',
   process_text_share_prompt_unavailable_feedback: 'No apps available to share',
-  process_text_save_prompt_action: 'Save',
-  process_text_saved_prompt_action: 'Saved',
-  process_text_save_prompt_success_feedback: 'Saved to history',
-  process_text_save_prompt_error_feedback: 'Could not save to history',
-  process_text_save_prompt_empty_feedback: 'Generate a prompt first',
-  process_text_save_prompt_duplicate_feedback: 'Already saved',
   process_text_ai_target_empty_feedback: 'Generate a prompt first',
   process_text_ai_target_coming_soon_feedback: 'AI target handoff coming soon',
   process_text_chatgpt_copied_direct_feedback: 'Prompt copied. Continue in ChatGPT.',
@@ -72,7 +66,6 @@ const KOTLIN_SOURCE_TEMPLATES = [
   'ProcessTextState.kt',
   'PromptTemplateRenderer.kt',
   'SharedAiTargetSettingsStorage.kt',
-  'SharedPromptHistoryStorage.kt',
   'SharedTemplateStorage.kt',
 ];
 

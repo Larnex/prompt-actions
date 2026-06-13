@@ -80,7 +80,7 @@ appId: com.promptactions.app
     id: "settings-reset-default-templates-confirm-button"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Bundled default templates restored. Custom templates, history, and settings were kept."
+    element: "Bundled default templates restored. Custom templates and settings were kept."
     direction: DOWN
 - assertNotVisible:
     id: "settings-history-toggle-button"

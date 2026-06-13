@@ -1,6 +1,5 @@
 export const APP_SETTINGS_TABLE_NAME = 'app_settings';
 export const AI_HANDOFF_TARGETS_TABLE_NAME = 'ai_handoff_targets';
-export const HISTORY_ENABLED_SETTING_KEY = 'history_enabled';
 
 export type AiHandoffTargetId = 'chatgpt' | 'claude' | 'gemini';
 
@@ -65,22 +64,6 @@ export const DEFAULT_AI_HANDOFF_TARGET_SETTINGS: AiHandoffTargetSetting[] = [
     updatedAt: '2026-06-04T00:00:00.000Z',
   },
 ];
-
-export function booleanToSettingsValue(value: boolean): string {
-  return value ? 'true' : 'false';
-}
-
-export function settingsValueToBoolean(value: string | null | undefined, fallback: boolean): boolean {
-  if (value === 'true') {
-    return true;
-  }
-
-  if (value === 'false') {
-    return false;
-  }
-
-  return fallback;
-}
 
 export function aiHandoffTargetSettingToRow(
   target: AiHandoffTargetSetting,
