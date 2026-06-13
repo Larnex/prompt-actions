@@ -23,16 +23,19 @@ For each merged issue:
 
 `gh issue close <ID> --comment "Completed by Sandcastle. Validation: <brief exact checks passed>. Manual testing: <status>."`
 
-2. If code merged but closure is blocked, leave it open and add a comment summarizing:
+2. If code merged but native/manual/device testing remains, leave it open and add a comment summarizing:
    - what branch/commit merged
    - which acceptance/validation evidence is missing
-   - exact blocked command or manual testing gap
+   - exact test commands or manual flows the user should run later
+   - what evidence should be recorded to close the issue
 
-   Then move it away from autonomous-agent pickup:
+   Then move it to the testing queue and away from autonomous-agent pickup:
 
-`gh issue edit <ID> --remove-label ready-for-agent --add-label ready-for-human`
+`gh issue edit <ID> --remove-label ready-for-agent --add-label ready-for-test`
 
-3. If the issue cannot be closed because it needs more product information rather than human validation, use `needs-info` instead of `ready-for-human`.
+3. If code merged but closure is blocked for human product review rather than testing, use `ready-for-human` instead of `ready-for-test`.
+
+4. If the issue cannot be closed because it needs more product information rather than human validation/testing, use `needs-info` instead.
 
 Here are all the issues:
 

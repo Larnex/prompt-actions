@@ -53,7 +53,7 @@ If you find improvements to make:
 
 If the code is already clean and well-structured, do not make unnecessary changes. Still verify that the implementer left concrete acceptance/validation evidence for the issue.
 
-Only output `status: "complete"` after review is complete. If you discover correctness problems, missing acceptance coverage, or missing required validation, comment on the issue with the blocker, output `status: "blocked"`, and stop so Sandcastle does not start another iteration.
+Only output `status: "complete"` after review is complete and no validation is deferred. If the implementation is good but native/manual/device validation remains, verify that the implementer left a concrete testing comment and moved the issue to `ready-for-test`, then output `status: "ready-for-test"`. If you discover correctness problems, missing acceptance coverage, or missing local TypeScript/unit validation that requires more coding before testing, comment on the issue with the blocker, output `status: "blocked"`, and stop.
 
 Your final response must include exactly one JSON object wrapped in `<task-result>` tags. Use this shape:
 
@@ -64,5 +64,11 @@ Your final response must include exactly one JSON object wrapped in `<task-resul
 or:
 
 <task-result>
-{"status":"blocked","summary":"Review found missing required validation.","reason":"Native/manual validation evidence is missing."}
+{"status":"ready-for-test","summary":"Review complete; branch can merge but native/manual validation remains queued.","reason":"Issue has a concrete ready-for-test comment and label."}
+</task-result>
+
+or:
+
+<task-result>
+{"status":"blocked","summary":"Review found a code or local validation blocker.","reason":"Acceptance coverage or local checks are missing before testing can proceed."}
 </task-result>

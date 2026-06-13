@@ -105,6 +105,22 @@ const ensureGithubToken = () => {
 loadDotEnv(path.join(sandcastleDir, ".env"));
 ensureGithubToken();
 
+const ensureGithubLabel = (name: string, color: string, description: string) => {
+  try {
+    execFileSync("gh", ["label", "view", name], { stdio: "ignore" });
+  } catch {
+    execFileSync("gh", ["label", "create", name, "--color", color, "--description", description], {
+      stdio: "ignore",
+    });
+  }
+};
+
+ensureGithubLabel(
+  "ready-for-test",
+  "fbca04",
+  "Implementation is merged or ready, but human/native/device validation is still required",
+);
+
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
@@ -121,7 +137,7 @@ const AGENT_RESULT_END_SIGNAL = `</${AGENT_RESULT_TAG}>`;
 const IMPLEMENTER_MAX_ITERATIONS = 1;
 
 const agentResultSchema = z.object({
-  status: z.enum(["complete", "blocked"]),
+  status: z.enum(["complete", "ready-for-test", "blocked"]),
   summary: z.string(),
   reason: z.string().optional(),
 });
@@ -592,7 +608,8 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
         });
 
         const implementResult = parseAgentResult(implement.stdout);
-        const implementationComplete = implementResult?.status === "complete";
+        const implementationComplete =
+          implementResult?.status === "complete" || implementResult?.status === "ready-for-test";
         const implementationBlocked = implementResult?.status === "blocked";
         const implementationUnpromised = !implementResult;
 
@@ -626,8 +643,9 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
           return {
             ...review,
             commits: [...implement.commits, ...review.commits],
-            implementationComplete: reviewResult?.status === "complete",
-            implementationBlocked: reviewResult?.status !== "complete",
+            implementationComplete:
+              reviewResult?.status === "complete" || reviewResult?.status === "ready-for-test",
+            implementationBlocked: reviewResult?.status === "blocked" || !reviewResult,
             implementationUnpromised: !reviewResult,
           };
         }

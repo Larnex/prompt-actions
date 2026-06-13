@@ -4,7 +4,7 @@ Here are the open issues in the repo:
 
 <issues-json>
 
-!`gh issue list --state open --label ready-for-agent --limit 100 --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]} | select(.labels | index("prd") | not)]'`
+!`gh issue list --state open --label ready-for-agent --limit 100 --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]} | select((.labels | index("prd") | not) and (.labels | index("ready-for-test") | not))]'`
 
 </issues-json>
 
@@ -18,10 +18,10 @@ Use these planner statuses:
 
 - `implementation-ready`: the issue still needs code/docs/tests that an AFK implementer can do in the sandbox.
 - `dependency-blocked`: the issue depends on another open implementation issue or unresolved product/API decision.
-- `sandbox-validation-blocked`: implementation appears complete, but completion is blocked only by validation the AFK sandbox must not or cannot run, such as Gradle/native Android/adb/Maestro/Expo prebuild/device checks.
-- `human-device-validation-needed`: implementation appears complete, but completion needs manual real-device/source-app validation or another human-only check.
+- `sandbox-validation-blocked`: implementation appears complete, but completion is blocked only by validation the AFK sandbox must not or cannot run, such as Gradle/native Android/adb/Maestro/Expo prebuild/device checks. Prefer issues with this state to be labeled `ready-for-test` and removed from `ready-for-agent`.
+- `human-device-validation-needed`: implementation appears complete, but completion needs manual real-device/source-app validation or another human-only check. Prefer issues with this state to be labeled `ready-for-test` and removed from `ready-for-agent` when the remaining work is testing.
 
-Do not assign `sandbox-validation-blocked` or `human-device-validation-needed` issues to implementers. They need validation/human follow-up, not another coding pass.
+Do not assign `sandbox-validation-blocked`, `human-device-validation-needed`, or `ready-for-test` issues to implementers. They need validation/human follow-up, not another coding pass.
 
 Then build a dependency graph for `implementation-ready` and `dependency-blocked` issues. For each issue, determine whether it **blocks** or **is blocked by** any other open issue.
 

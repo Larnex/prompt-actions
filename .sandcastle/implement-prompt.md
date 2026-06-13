@@ -66,7 +66,13 @@ Keep it concise.
 
 # THE ISSUE
 
-If the task is not complete, leave a comment on the issue with what was done and what remains blocked. Then output a structured `<task-result>` with `status: "blocked"` and stop so Sandcastle does not start another iteration. Do not output `status: "complete"` for a partially complete task, even if useful commits were made.
+If implementation is complete but native/manual/device validation remains, do not keep coding and do not mark the task blocked. Instead:
+
+1. Leave a GitHub issue comment titled/testing-scoped in plain text that lists exactly what to test, including commands/manual flows and expected evidence.
+2. Move the issue out of autonomous pickup: `gh issue edit {{TASK_ID}} --remove-label ready-for-agent --add-label ready-for-test`.
+3. Output a structured `<task-result>` with `status: "ready-for-test"` so Sandcastle can review/merge the implementation and continue to the next issue. The user will run all testing later in one batch.
+
+If the task is not implementable because of missing product decisions, failing TypeScript/unit validation, unresolved code correctness problems, or another issue that needs more coding rather than testing, leave a blocker comment, output `status: "blocked"`, and stop. Do not output `status: "complete"` for a partially complete task, even if useful commits were made.
 
 Do not close the issue - this will be done later.
 
@@ -76,9 +82,9 @@ Only output `status: "complete"` when all of these are true:
 2. Every acceptance checklist item is checked off in code, issue comment, or a validation note.
 3. Required validation for the touched area has actually run and passed, or the issue explicitly scopes it out.
 4. Any manual/source-app/device testing status is stated honestly.
-5. No required check is merely "blocked" by environment/tooling.
+5. No required check is merely deferred to the later human/native testing batch.
 
-If Android unit tests, adb/Maestro smoke tests, or any other required issue-specific check is blocked, leave a blocker comment, output `status: "blocked"`, and stop even if all code changes are committed.
+If Android unit tests, adb/Maestro smoke tests, UI snapshots, real source-app selected-text checks, or any other native/manual/device validation is still required, output `status: "ready-for-test"` after adding the issue comment and `ready-for-test` label. Use `status: "blocked"` only for problems that require more implementation or product input before testing can proceed.
 
 Your final response must include exactly one JSON object wrapped in `<task-result>` tags. Use this shape:
 
@@ -89,7 +95,13 @@ Your final response must include exactly one JSON object wrapped in `<task-resul
 or:
 
 <task-result>
-{"status":"blocked","summary":"Committed implementation but native validation is still required.","reason":"Gradle/Maestro validation is not allowed in the AFK sandbox."}
+{"status":"ready-for-test","summary":"Implemented and committed issue 42; native/manual validation is queued for the user's testing batch.","reason":"Requires Android popup smoke and UI snapshot outside the AFK sandbox."}
+</task-result>
+
+or:
+
+<task-result>
+{"status":"blocked","summary":"Could not implement issue 42 safely.","reason":"Missing product decision or failing local TypeScript/unit validation."}
 </task-result>
 
 # FINAL RULES
