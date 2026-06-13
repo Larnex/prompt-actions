@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
 import android.database.sqlite.SQLiteDatabase
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -146,6 +149,54 @@ class ProcessTextPopupActivityTest {
     assertFalse(generatedPromptTexts.contains("Saved"))
   }
 
+  @Test
+  fun generatedPromptStateShowsOnlyInstalledFunctionalAiTargets() {
+    markPackageLaunchable(AiTargetPackages.CHATGPT)
+    markPackageLaunchable("com.anthropic.claude")
+    markPackageLaunchable("com.google.android.apps.bard")
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Custom popup template",
+      body = "Custom {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val activity = launchPopupActivity()
+    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
+
+    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
+
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+    assertFalse(generatedPromptTexts.contains("Send to Claude"))
+    assertFalse(generatedPromptTexts.contains("Send to Gemini"))
+    assertFalse(generatedPromptTexts.contains("Coming soon"))
+    assertFalse(generatedPromptTexts.contains("Handoff support is not enabled yet"))
+  }
+
+  @Test
+  fun generatedPromptStateHidesChatGptWhenNotInstalledAndKeepsUniversalActions() {
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Custom popup template",
+      body = "Custom {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val activity = launchPopupActivity()
+    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
+
+    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
+
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+  }
+
   private fun assertBundledTemplateTitlesVisible(texts: List<String>) {
     DefaultPopupTemplates.templates.forEach { template ->
       assertTrue(texts.contains(template.title))
@@ -228,6 +279,26 @@ class ProcessTextPopupActivityTest {
     }
 
     return (parent as? View)?.clickableAncestorOrSelf()
+  }
+
+  private fun markPackageLaunchable(packageName: String) {
+    val launchIntent = Intent(Intent.ACTION_MAIN).apply {
+      addCategory(Intent.CATEGORY_LAUNCHER)
+      setPackage(packageName)
+    }
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      setPackage(packageName)
+    }
+    val resolveInfo = ResolveInfo().apply {
+      activityInfo = ActivityInfo().apply {
+        this.packageName = packageName
+        name = "$packageName.MainActivity"
+      }
+    }
+
+    shadowOf(context.packageManager).addResolveInfoForIntent(launchIntent, resolveInfo)
+    shadowOf(context.packageManager).addResolveInfoForIntent(shareIntent, resolveInfo)
   }
 
   private fun createPromptTemplatesTable() {

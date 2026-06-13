@@ -4,20 +4,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 
 internal enum class AiTargetId {
-  CHATGPT,
-  CLAUDE,
-  GEMINI
+  CHATGPT
 }
 
 internal object AiTargetPackages {
   const val CHATGPT = "com.openai.chatgpt"
-  private const val CLAUDE = "com.anthropic.claude"
-  private const val GEMINI = "com.google.android.apps.bard"
 
-  val supportedTargets = listOf(
-    AiTarget(AiTargetId.CHATGPT, CHATGPT),
-    AiTarget(AiTargetId.CLAUDE, CLAUDE),
-    AiTarget(AiTargetId.GEMINI, GEMINI)
+  val functionalTargets = listOf(
+    AiTarget(AiTargetId.CHATGPT, CHATGPT)
   )
 }
 
@@ -29,9 +23,8 @@ internal data class AiTarget(
 internal class AiTargetDetector(
   private val packageManager: PackageManager
 ) {
-  fun detectAvailableAiTargets(enabledTargetIds: Set<AiTargetId>? = null): Set<AiTargetId> {
-    return AiTargetPackages.supportedTargets
-      .filter { aiTarget -> enabledTargetIds?.contains(aiTarget.id) ?: true }
+  fun detectAvailableAiTargets(): Set<AiTargetId> {
+    return AiTargetPackages.functionalTargets
       .filter { aiTarget -> isAiTargetAvailable(aiTarget) }
       .map { aiTarget -> aiTarget.id }
       .toSet()

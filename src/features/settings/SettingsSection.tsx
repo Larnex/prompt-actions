@@ -1,30 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { AiHandoffTargetSetting } from '../storage';
-import { getAiTargetStatusLabel, getSettingsSummary } from './settingsDisplay';
-
 type SettingsSectionProps = {
-  aiTargets: AiHandoffTargetSetting[];
   isBusy?: boolean;
   loadError?: string | null;
   onCancelResetDefaultTemplates: () => void;
   onConfirmResetDefaultTemplates: () => void;
   onRefreshSettings: () => void;
   onRequestResetDefaultTemplates: () => void;
-  onToggleAiTarget: (target: AiHandoffTargetSetting) => void;
   resetDefaultTemplatesPending: boolean;
   settingsStatus: string | null;
 };
 
 export function SettingsSection({
-  aiTargets,
   isBusy = false,
   loadError = null,
   onCancelResetDefaultTemplates,
   onConfirmResetDefaultTemplates,
   onRefreshSettings,
   onRequestResetDefaultTemplates,
-  onToggleAiTarget,
   resetDefaultTemplatesPending,
   settingsStatus,
 }: SettingsSectionProps) {
@@ -34,9 +27,8 @@ export function SettingsSection({
         <View style={styles.titleColumn}>
           <Text style={styles.heading}>Settings</Text>
           <Text style={styles.helperText}>
-            Settings stay local on this device. Choose AI handoff targets and recover bundled default templates.
+            Settings stay local on this device. Recover bundled default templates.
           </Text>
-          <Text style={styles.summaryText}>{getSettingsSummary(aiTargets)}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -115,42 +107,6 @@ export function SettingsSection({
         )}
       </View>
 
-      <View style={styles.targetsSection}>
-        <Text style={styles.subheading}>AI handoff targets</Text>
-        <Text style={styles.helperText}>
-          Choose which AI apps appear as handoff options when they are available on this device.
-        </Text>
-        {aiTargets.map((target) => (
-          <View key={target.id} style={styles.settingCard} testID="settings-ai-target-row">
-            <View style={styles.settingTextColumn}>
-              <Text style={styles.settingTitle}>{target.label}</Text>
-              <Text style={styles.settingBody}>
-                {getAiTargetStatusLabel(target)} · Handoff option
-              </Text>
-            </View>
-            <Pressable
-              accessibilityLabel={`${target.isEnabled ? 'Disable' : 'Enable'} ${target.label}`}
-              accessibilityRole="button"
-              disabled={isBusy}
-              onPress={() => {
-                onToggleAiTarget(target);
-              }}
-              testID="settings-ai-target-toggle-button"
-              style={({ pressed }) => [
-                styles.primaryButton,
-                target.isEnabled ? styles.enabledButton : styles.disabledButton,
-                isBusy ? styles.buttonDisabled : null,
-                pressed ? styles.buttonPressed : null,
-              ]}
-            >
-              <Text style={target.isEnabled ? styles.enabledButtonText : styles.disabledButtonText}>
-                {target.isEnabled ? 'Disable' : 'Enable'}
-              </Text>
-            </Pressable>
-          </View>
-        ))}
-      </View>
-
       {settingsStatus ? <Text style={styles.statusText}>{settingsStatus}</Text> : null}
     </View>
   );
@@ -177,21 +133,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
   },
-  subheading: {
-    color: '#0f172a',
-    fontSize: 16,
-    fontWeight: '700',
-  },
   helperText: {
     color: '#475569',
     fontSize: 14,
     lineHeight: 20,
-  },
-  summaryText: {
-    color: '#334155',
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
   },
   emptyTitle: {
     marginBottom: 4,
@@ -210,9 +155,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     backgroundColor: '#fef2f2',
-  },
-  targetsSection: {
-    gap: 10,
   },
   settingCard: {
     flexDirection: 'row',
@@ -240,30 +182,6 @@ const styles = StyleSheet.create({
     color: '#475569',
     fontSize: 13,
     lineHeight: 18,
-  },
-  primaryButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  enabledButton: {
-    borderColor: '#bfdbfe',
-    backgroundColor: '#dbeafe',
-  },
-  enabledButtonText: {
-    color: '#1d4ed8',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  disabledButton: {
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
-  },
-  disabledButtonText: {
-    color: '#334155',
-    fontSize: 13,
-    fontWeight: '700',
   },
   secondaryButton: {
     borderWidth: 1,
