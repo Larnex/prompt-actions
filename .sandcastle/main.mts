@@ -23,8 +23,11 @@
 // Or add to package.json:
 //   "scripts": { "sandcastle": "npx tsx .sandcastle/main.mts" }
 
+import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
@@ -40,6 +43,61 @@ const planSchema = z.object({
   ),
 });
 
+const sandcastleDir = path.dirname(fileURLToPath(import.meta.url));
+
+const loadDotEnv = (filePath: string) => {
+  if (!fs.existsSync(filePath)) {
+    return;
+  }
+
+  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) {
+      continue;
+    }
+
+    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+    if (!match) {
+      continue;
+    }
+
+    const [, key, rawValue] = match;
+    if (process.env[key] !== undefined) {
+      continue;
+    }
+
+    const value = rawValue.replace(/^(["'])(.*)\1$/, "$2");
+    process.env[key] = value;
+  }
+};
+
+const ensureGithubToken = () => {
+  if (process.env.GH_TOKEN || process.env.GITHUB_TOKEN) {
+    return;
+  }
+
+  try {
+    const token = execFileSync("gh", ["auth", "token"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+
+    if (token) {
+      process.env.GH_TOKEN = token;
+      return;
+    }
+  } catch {
+    // Fall through to the actionable error below.
+  }
+
+  throw new Error(
+    "Sandcastle needs GitHub auth before it can read/manage issues. Run `gh auth login`, or copy `.sandcastle/.env.example` to `.sandcastle/.env` and set `GH_TOKEN`.",
+  );
+};
+
+loadDotEnv(path.join(sandcastleDir, ".env"));
+ensureGithubToken();
+
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
@@ -54,6 +112,7 @@ const MAX_ITERATIONS = 10;
 // writable home so Pi can read auth.json and still write sessions where
 // Sandcastle expects to capture/resume/fork them.
 const hostPiDir = path.join(os.homedir(), ".pi");
+const githubToken = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 const hostPiMountInSandbox = "/mnt/host-pi";
 const sandboxPiAgentDir = "/home/agent/.pi/agent";
 const sandboxPiSessionsDir = `${sandboxPiAgentDir}/sessions`;
@@ -77,6 +136,7 @@ const createDockerSandboxProvider = () =>
     env: {
       PI_CODING_AGENT_DIR: sandboxPiAgentDir,
       PI_CODING_AGENT_SESSION_DIR: sandboxPiSessionsDir,
+      ...(githubToken ? { GH_TOKEN: githubToken } : {}),
     },
   });
 
