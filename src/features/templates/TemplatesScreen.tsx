@@ -40,6 +40,13 @@ const templateStorage = {
   getAllStoredTemplates,
 };
 
+const RESET_DEFAULT_TEMPLATES_UPDATING_ID = 'reset-default-templates';
+const RESET_DEFAULT_TEMPLATES_PROMPT_MESSAGE =
+  'Tap Confirm reset to restore bundled defaults. Custom templates will be kept.';
+const RESET_DEFAULT_TEMPLATES_CANCEL_MESSAGE = 'Reset default templates canceled.';
+const RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE =
+  'Bundled default templates restored locally. Custom templates were kept.';
+
 export function TemplatesScreen({
   contentContainerStyle,
   reloadToken = 0,
@@ -62,10 +69,7 @@ export function TemplatesScreen({
 
     setStoredTemplatesState({ status: 'loading' });
     setUpdatingTemplateId(null);
-    setTemplateEditorState(null);
-    setTemplateEditorError(null);
-    setPendingDeleteTemplateId(null);
-    setIsResetDefaultTemplatesPending(false);
+    clearTemplateInteractionState();
     setTemplateStorageStatus(externalStatusMessage);
 
     async function loadTemplates() {
@@ -87,6 +91,13 @@ export function TemplatesScreen({
     const nextState = await loadStoredTemplatesState(templateStorage);
     setStoredTemplatesState(nextState);
     return nextState;
+  }
+
+  function clearTemplateInteractionState() {
+    setTemplateEditorState(null);
+    setTemplateEditorError(null);
+    setPendingDeleteTemplateId(null);
+    setIsResetDefaultTemplatesPending(false);
   }
 
   async function handleTogglePopupEnabled(template: PromptTemplate) {
@@ -213,11 +224,9 @@ export function TemplatesScreen({
       return;
     }
 
-    setTemplateEditorState(null);
-    setPendingDeleteTemplateId(null);
-    setTemplateEditorError(null);
+    clearTemplateInteractionState();
     setIsResetDefaultTemplatesPending(true);
-    setTemplateStorageStatus('Tap Confirm reset to restore bundled defaults. Custom templates will be kept.');
+    setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_PROMPT_MESSAGE);
   }
 
   function handleCancelResetDefaultTemplates() {
@@ -226,7 +235,7 @@ export function TemplatesScreen({
     }
 
     setIsResetDefaultTemplatesPending(false);
-    setTemplateStorageStatus('Reset default templates canceled.');
+    setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_CANCEL_MESSAGE);
   }
 
   async function handleConfirmResetDefaultTemplates() {
@@ -234,7 +243,7 @@ export function TemplatesScreen({
       return;
     }
 
-    setUpdatingTemplateId('reset-default-templates');
+    setUpdatingTemplateId(RESET_DEFAULT_TEMPLATES_UPDATING_ID);
     setTemplateStorageStatus(null);
 
     try {
@@ -243,7 +252,7 @@ export function TemplatesScreen({
 
       if (refreshedState.status === 'success') {
         setIsResetDefaultTemplatesPending(false);
-        setTemplateStorageStatus('Bundled default templates restored locally. Custom templates were kept.');
+        setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE);
       }
     } catch (error) {
       setTemplateStorageStatus(`Could not reset default templates. ${getTemplateManagementErrorMessage(error)}`);
@@ -377,15 +386,11 @@ export function TemplatesScreen({
                   void handleConfirmResetDefaultTemplates();
                 }}
                 onCreateTemplate={() => {
-                  setPendingDeleteTemplateId(null);
-                  setIsResetDefaultTemplatesPending(false);
-                  setTemplateEditorError(null);
+                  clearTemplateInteractionState();
                   setTemplateEditorState({ mode: 'create' });
                 }}
                 onEditTemplate={(template) => {
-                  setPendingDeleteTemplateId(null);
-                  setIsResetDefaultTemplatesPending(false);
-                  setTemplateEditorError(null);
+                  clearTemplateInteractionState();
                   setTemplateEditorState({ mode: 'edit', template });
                 }}
                 onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}

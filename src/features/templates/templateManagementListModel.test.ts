@@ -30,4 +30,18 @@ describe('getTemplateManagementListModel', () => {
 
     expect(model.filteredTemplates).toEqual([hiddenTemplate]);
   });
+
+  it('distinguishes an empty template list from an empty search result', () => {
+    expect(getTemplateManagementListModel([], '')).toMatchObject({
+      filteredTemplates: [],
+      isEmpty: true,
+      hasNoSearchResults: false,
+    });
+
+    expect(getTemplateManagementListModel([shownTemplate], 'no-match')).toMatchObject({
+      filteredTemplates: [],
+      isEmpty: false,
+      hasNoSearchResults: true,
+    });
+  });
 });
