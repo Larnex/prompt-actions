@@ -44,8 +44,8 @@ class ProcessTextPopupActivityTest {
     val texts = launchPopupTexts()
 
     assertBundledTemplateTitlesVisible(texts)
-    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
-    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
+    assertStorageUnavailableNoticeHidden(texts)
+    assertEmptyTemplateStateHidden(texts)
   }
 
   @Test
@@ -66,7 +66,7 @@ class ProcessTextPopupActivityTest {
     val noticeText = string(R.string.process_text_template_storage_unavailable_notice)
     val firstBundledTemplateTitle = DefaultPopupTemplates.templates.first().title
 
-    assertTrue(texts.contains(noticeText))
+    assertStorageUnavailableNoticeVisible(texts)
     assertTrue(texts.indexOf(noticeText) < texts.indexOf(firstBundledTemplateTitle))
     assertBundledTemplateTitlesVisible(texts)
     assertFalse(noticeText.contains("SQLite", ignoreCase = true))
@@ -83,22 +83,29 @@ class ProcessTextPopupActivityTest {
 
     val texts = launchPopupTexts()
 
-    assertTrue(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+    assertStorageUnavailableNoticeVisible(texts)
     assertBundledTemplateTitlesVisible(texts)
-    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
+    assertEmptyTemplateStateHidden(texts)
   }
 
   @Test
-  fun readablePopupRowsShowSavedTemplatesWithoutBundledFallbackRowsOrNotice() {
+  fun savedPopupRowsShowSavedTemplatesWithoutBundledFallbackRowsOrNotice() {
+    val savedTemplateTitle = "Custom popup template"
     createPromptTemplatesTable()
-    insertTemplate(id = "custom", title = "Custom popup template", body = "Custom {{selection}}", popupEnabled = true, sortOrder = 1)
+    insertTemplate(
+      id = "custom",
+      title = savedTemplateTitle,
+      body = "Custom {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
 
     val texts = launchPopupTexts()
 
-    assertTrue(texts.contains("Custom popup template"))
+    assertTrue(texts.contains(savedTemplateTitle))
     assertBundledTemplateTitlesHidden(texts)
-    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
-    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
+    assertStorageUnavailableNoticeHidden(texts)
+    assertEmptyTemplateStateHidden(texts)
   }
 
   @Test
@@ -111,13 +118,25 @@ class ProcessTextPopupActivityTest {
     assertTrue(texts.contains(string(R.string.process_text_template_empty_message)))
     assertTrue(texts.contains(string(R.string.process_text_manage_templates_action)))
     assertBundledTemplateTitlesHidden(texts)
-    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+    assertStorageUnavailableNoticeHidden(texts)
   }
 
   private fun assertBundledTemplateTitlesVisible(texts: List<String>) {
     DefaultPopupTemplates.templates.forEach { template ->
       assertTrue(texts.contains(template.title))
     }
+  }
+
+  private fun assertStorageUnavailableNoticeVisible(texts: List<String>) {
+    assertTrue(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+  }
+
+  private fun assertStorageUnavailableNoticeHidden(texts: List<String>) {
+    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+  }
+
+  private fun assertEmptyTemplateStateHidden(texts: List<String>) {
+    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
   }
 
   private fun assertBundledTemplateTitlesHidden(texts: List<String>) {
