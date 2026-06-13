@@ -1,9 +1,8 @@
 import { SELECTION_VARIABLE } from './templateInterpolation';
-import type { PromptTemplate, TemplateCategory } from './templateTypes';
+import type { PromptTemplate } from './templateTypes';
 
 export type TemplateEditorDraft = {
   title: string;
-  category: TemplateCategory;
   body: string;
   isEnabledInPopup: boolean;
 };
@@ -17,7 +16,6 @@ export type TemplateEditorValidation = {
 export function draftFromTemplate(template: PromptTemplate): TemplateEditorDraft {
   return {
     title: template.title,
-    category: template.category,
     body: template.body,
     isEnabledInPopup: template.isEnabledInPopup,
   };
@@ -26,7 +24,6 @@ export function draftFromTemplate(template: PromptTemplate): TemplateEditorDraft
 export function createEmptyTemplateDraft(): TemplateEditorDraft {
   return {
     title: '',
-    category: 'Reading',
     body: '',
     isEnabledInPopup: true,
   };
@@ -50,7 +47,6 @@ export function createPromptTemplateFromDraft(
   return {
     id: createLocalTemplateId(timestamp, existingTemplates.map((template) => template.id)),
     title: draft.title.trim(),
-    category: draft.category,
     body: draft.body,
     isDefault: false,
     isEnabledInPopup: draft.isEnabledInPopup,
@@ -68,7 +64,6 @@ export function updatePromptTemplateFromDraft(
   return {
     ...template,
     title: draft.title.trim(),
-    category: draft.category,
     body: draft.body,
     isEnabledInPopup: draft.isEnabledInPopup,
     updatedAt: timestamp,

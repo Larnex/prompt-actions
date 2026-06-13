@@ -9,8 +9,6 @@ appId: com.promptactions.app
     id: "template-editor-title-input"
 - inputText: "E2E Reset Custom"
 - hideKeyboard
-- tapOn:
-    id: "template-editor-category-study"
 - scrollUntilVisible:
     element:
       id: "template-editor-body-input"

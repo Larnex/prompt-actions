@@ -64,7 +64,7 @@ describe('template storage mapping', () => {
     ]);
   });
 
-  it('maps prompt template booleans to SQLite integer flags without a favorite column', () => {
+  it('maps prompt template booleans to SQLite integer flags without favorite or category columns', () => {
     const row = promptTemplateToRow({
       ...DEFAULT_PROMPT_TEMPLATES[0],
       isDefault: true,
@@ -72,6 +72,7 @@ describe('template storage mapping', () => {
     });
 
     expect(row).not.toHaveProperty('is_favorite');
+    expect(row).not.toHaveProperty('category');
     expect(row.is_default).toBe(1);
     expect(row.is_enabled_in_popup).toBe(0);
   });
@@ -80,7 +81,6 @@ describe('template storage mapping', () => {
     const row: PromptTemplateRow = {
       id: 'stored-template',
       title: 'Stored Template',
-      category: 'Coding',
       body: 'Explain this:\n{{selection}}',
       is_default: 1,
       is_enabled_in_popup: 1,
@@ -92,7 +92,6 @@ describe('template storage mapping', () => {
     expect(promptTemplateFromRow(row)).toEqual({
       id: 'stored-template',
       title: 'Stored Template',
-      category: 'Coding',
       body: 'Explain this:\n{{selection}}',
       isDefault: true,
       isEnabledInPopup: true,
@@ -102,7 +101,7 @@ describe('template storage mapping', () => {
     });
   });
 
-  it('ignores a legacy favorite column while preserving current template fields', () => {
+  it('ignores legacy favorite and category columns while preserving current template fields', () => {
     const legacyRow = {
       id: 'legacy-template',
       title: 'Legacy Template',
@@ -119,7 +118,6 @@ describe('template storage mapping', () => {
     expect(promptTemplateFromRow(legacyRow)).toEqual({
       id: 'legacy-template',
       title: 'Legacy Template',
-      category: 'Writing',
       body: 'Rewrite {{selection}}',
       isDefault: false,
       isEnabledInPopup: false,
@@ -127,22 +125,6 @@ describe('template storage mapping', () => {
       createdAt: '2026-06-01T00:00:00.000Z',
       updatedAt: '2026-06-02T00:00:00.000Z',
     });
-  });
-
-  it('falls back to Reading for unknown persisted categories', () => {
-    expect(
-      promptTemplateFromRow({
-        id: 'unknown-category',
-        title: 'Unknown Category',
-        category: 'Unexpected',
-        body: '{{selection}}',
-        is_default: 0,
-        is_enabled_in_popup: 1,
-        sort_order: 0,
-        created_at: '2026-06-04T00:00:00.000Z',
-        updated_at: '2026-06-04T00:00:00.000Z',
-      }).category,
-    ).toBe('Reading');
   });
 
   it('builds reset rows from bundled default template values', () => {

@@ -13,7 +13,7 @@ export function filterTemplates(templates: PromptTemplate[], searchQuery: string
 }
 
 function templateMatchesSearchQuery(template: PromptTemplate, normalizedQuery: string): boolean {
-  return [template.title, template.category, template.body].some((value) =>
+  return [template.title, template.body].some((value) =>
     value.toLocaleLowerCase().includes(normalizedQuery),
   );
 }

@@ -18,7 +18,6 @@ const CREATE_PROMPT_TEMPLATES_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS ${PROMPT_TEMPLATES_TABLE_NAME} (
   id TEXT PRIMARY KEY NOT NULL,
   title TEXT NOT NULL,
-  category TEXT NOT NULL,
   body TEXT NOT NULL,
   is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
   is_enabled_in_popup INTEGER NOT NULL DEFAULT 1 CHECK (is_enabled_in_popup IN (0, 1)),
@@ -39,7 +38,6 @@ const SELECT_TEMPLATE_ROWS_SQL = `
 SELECT
   id,
   title,
-  category,
   body,
   is_default,
   is_enabled_in_popup,
@@ -53,17 +51,15 @@ const UPSERT_TEMPLATE_SQL = `
 INSERT INTO ${PROMPT_TEMPLATES_TABLE_NAME} (
   id,
   title,
-  category,
   body,
   is_default,
   is_enabled_in_popup,
   sort_order,
   created_at,
   updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
   title = excluded.title,
-  category = excluded.category,
   body = excluded.body,
   is_default = excluded.is_default,
   is_enabled_in_popup = excluded.is_enabled_in_popup,
@@ -189,7 +185,7 @@ export async function runQueuedStorageOperation<T>(
 
 async function initializeTemplateStorageWithDatabase(database: SQLiteDatabase): Promise<void> {
   await database.execAsync(CREATE_PROMPT_TEMPLATES_TABLE_SQL);
-  await migrateFavoriteColumnIfPresent(database);
+  await migrateLegacyTemplateColumnsIfPresent(database);
   await database.execAsync(CREATE_TEMPLATE_STORAGE_METADATA_TABLE_SQL);
 
   const row = await database.getFirstAsync<CountRow>(
@@ -218,24 +214,23 @@ async function initializeTemplateStorageWithDatabase(database: SQLiteDatabase): 
   await setHasSeededDefaultTemplates(database);
 }
 
-async function migrateFavoriteColumnIfPresent(database: SQLiteDatabase): Promise<void> {
+async function migrateLegacyTemplateColumnsIfPresent(database: SQLiteDatabase): Promise<void> {
   const tableInfoRows = await database.getAllAsync<TableInfoRow>(
     `PRAGMA table_info(${PROMPT_TEMPLATES_TABLE_NAME})`,
   );
   const columnNames = new Set(tableInfoRows.map((row) => row.name));
 
-  if (!columnNames.has('is_favorite')) {
+  if (!columnNames.has('is_favorite') && !columnNames.has('category')) {
     return;
   }
 
   await database.execAsync(`
 BEGIN TRANSACTION;
-ALTER TABLE ${PROMPT_TEMPLATES_TABLE_NAME} RENAME TO ${PROMPT_TEMPLATES_TABLE_NAME}_legacy_favorites;
+ALTER TABLE ${PROMPT_TEMPLATES_TABLE_NAME} RENAME TO ${PROMPT_TEMPLATES_TABLE_NAME}_legacy;
 ${CREATE_PROMPT_TEMPLATES_TABLE_SQL}
 INSERT INTO ${PROMPT_TEMPLATES_TABLE_NAME} (
   id,
   title,
-  category,
   body,
   is_default,
   is_enabled_in_popup,
@@ -246,18 +241,18 @@ INSERT INTO ${PROMPT_TEMPLATES_TABLE_NAME} (
 SELECT
   id,
   title,
-  category,
   body,
   is_default,
   is_enabled_in_popup,
   sort_order,
   created_at,
   updated_at
-FROM ${PROMPT_TEMPLATES_TABLE_NAME}_legacy_favorites;
-DROP TABLE ${PROMPT_TEMPLATES_TABLE_NAME}_legacy_favorites;
+FROM ${PROMPT_TEMPLATES_TABLE_NAME}_legacy;
+DROP TABLE ${PROMPT_TEMPLATES_TABLE_NAME}_legacy;
 COMMIT;
 `);
 }
+
 
 async function getHasSeededDefaultTemplates(database: SQLiteDatabase): Promise<boolean> {
   const row = await database.getFirstAsync<MetadataRow>(
@@ -302,7 +297,6 @@ async function upsertStoredTemplateWithDatabase(
     UPSERT_TEMPLATE_SQL,
     row.id,
     row.title,
-    row.category,
     row.body,
     row.is_default,
     row.is_enabled_in_popup,
@@ -328,7 +322,6 @@ async function resetDefaultStoredTemplatesWithDatabase(database: SQLiteDatabase)
       UPSERT_TEMPLATE_SQL,
       row.id,
       row.title,
-      row.category,
       row.body,
       row.is_default,
       row.is_enabled_in_popup,

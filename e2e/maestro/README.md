@@ -68,7 +68,7 @@ Prefer small flows such as:
 
 - Validation-only: open editor, save blank, assert title/body errors.
 - Create-only: start from clean management state, create one deterministic template, assert management root and searchable result.
-- Edit-only: seed one deterministic template through a shared helper, edit fields, save, reopen/assert persisted title/category/body/popup visibility state.
+- Edit-only: seed one deterministic template through a shared helper, edit fields, save, reopen/assert persisted title/body/popup visibility state.
 
 Avoid using one flow to create data and then edit the same data unless the task specifically validates persistence across that create/edit journey.
 

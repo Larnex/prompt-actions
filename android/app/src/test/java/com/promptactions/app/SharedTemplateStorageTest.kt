@@ -58,8 +58,8 @@ class SharedTemplateStorageTest {
   }
 
   @Test
-  fun ignoresLegacyFavoriteColumnWhenReadablePopupRowsExist() {
-    createLegacyPromptTemplatesTableWithFavoriteColumn()
+  fun ignoresLegacyFavoriteAndCategoryColumnsWhenReadablePopupRowsExist() {
+    createLegacyPromptTemplatesTableWithFavoriteAndCategoryColumns()
     insertTemplate(id = "legacy", title = "Legacy", body = "Legacy {{selection}}", popupEnabled = true, sortOrder = 1)
 
     val result = SharedTemplateStorage(context).loadPopupEnabledTemplates()
@@ -178,13 +178,14 @@ class SharedTemplateStorageTest {
     }
   }
 
-  private fun createLegacyPromptTemplatesTableWithFavoriteColumn() {
+  private fun createLegacyPromptTemplatesTableWithFavoriteAndCategoryColumns() {
     SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { database ->
       database.execSQL(
         """
         CREATE TABLE ${NativePopupTemplateContract.tableName} (
           ${NativePopupTemplateContract.idColumn} TEXT PRIMARY KEY,
           ${NativePopupTemplateContract.titleColumn} TEXT,
+          category TEXT,
           is_favorite INTEGER,
           ${NativePopupTemplateContract.bodyColumn} TEXT,
           ${NativePopupTemplateContract.popupEnabledColumn} INTEGER,

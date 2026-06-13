@@ -1,13 +1,22 @@
-import { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from './templateTypes';
+import type { PromptTemplate } from './templateTypes';
 
-export type TemplateCategoryGroup = {
-  category: TemplateCategory;
+export type TemplatePopupVisibilityGroup = {
+  key: 'shown' | 'hidden';
+  title: string;
   templates: PromptTemplate[];
 };
 
-export function groupTemplatesByCategory(templates: PromptTemplate[]): TemplateCategoryGroup[] {
-  return TEMPLATE_CATEGORIES.map((category) => ({
-    category,
-    templates: templates.filter((template) => template.category === category),
-  })).filter((group) => group.templates.length > 0);
+export function groupTemplatesByPopupVisibility(templates: PromptTemplate[]): TemplatePopupVisibilityGroup[] {
+  return [
+    {
+      key: 'shown' as const,
+      title: 'Shown in popup',
+      templates: templates.filter((template) => template.isEnabledInPopup),
+    },
+    {
+      key: 'hidden' as const,
+      title: 'Hidden from popup',
+      templates: templates.filter((template) => !template.isEnabledInPopup),
+    },
+  ].filter((group) => group.templates.length > 0);
 }

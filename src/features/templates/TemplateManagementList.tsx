@@ -45,7 +45,7 @@ export function TemplateManagementList({
       },
       {
         key: 'hidden',
-        title: 'Hidden templates',
+        title: 'Hidden from popup',
         helperText: 'Saved locally but not shown in the popup.',
         templates: filteredTemplates.filter((template) => !template.isEnabledInPopup),
       },
@@ -158,10 +158,6 @@ function TemplateCompactRow({
       ]}
       testID="template-management-card"
     >
-      <View style={styles.categoryIcon}>
-        <Text style={styles.categoryIconText}>{getCategoryIcon(template.category)}</Text>
-      </View>
-
       <View style={styles.rowTextColumn}>
         <Text numberOfLines={1} style={styles.templateTitle}>
           {template.title}
@@ -194,23 +190,6 @@ function TemplateCompactRow({
       </Pressable>
     </Pressable>
   );
-}
-
-function getCategoryIcon(category: PromptTemplate['category']): string {
-  switch (category) {
-    case 'Reading':
-      return 'R';
-    case 'Study':
-      return 'S';
-    case 'Writing':
-      return 'W';
-    case 'Thinking':
-      return 'T';
-    case 'Coding':
-      return 'C';
-    case 'Translation':
-      return 'Tr';
-  }
 }
 
 const styles = StyleSheet.create({
@@ -273,19 +252,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
-  },
-  categoryIcon: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  categoryIconText: {
-    color: colors.primaryDark,
-    fontSize: typography.subheading,
-    fontWeight: '800',
   },
   rowTextColumn: {
     flex: 1,
