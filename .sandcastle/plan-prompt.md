@@ -31,7 +31,9 @@ An issue B is **blocked by** issue A if:
 - B and A modify overlapping files or modules, making concurrent work likely to produce merge conflicts
 - B's requirements depend on a decision or API shape that A will establish
 
-An issue is **unblocked** if it is `implementation-ready` and has zero blocking dependencies on other open issues.
+An issue B is **not** dependency-blocked by open issue A when A is labeled `ready-for-test` and A's implementation/code has landed or is documented as merged. Remaining manual QA, native/device validation, or human testing for A does not block later implementation slices unless B specifically requires the QA result or validation finding rather than the landed code/API shape.
+
+An issue is **unblocked** if it is `implementation-ready` and has zero blocking dependencies on other open issues after applying the `ready-for-test` exception above.
 
 For each unblocked implementation-ready issue, assign a branch name using the exact format `sandcastle/issue-{id}` (no slug or other suffix). This must be deterministic so that re-planning the same issue always produces the same branch name and accumulated progress is preserved.
 
