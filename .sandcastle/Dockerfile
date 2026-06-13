@@ -1,11 +1,54 @@
-FROM node:22-bookworm
+# Android command-line tools and platform-tools are published as Linux x86_64 binaries,
+# so keep the Sandcastle image on amd64 even when built from Apple Silicon hosts.
+ARG SANDCASTLE_IMAGE_PLATFORM=linux/amd64
+FROM --platform=${SANDCASTLE_IMAGE_PLATFORM} node:22-bookworm
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-  git \
+  ca-certificates \
   curl \
+  git \
+  gnupg \
   jq \
+  unzip \
+  wget \
   && rm -rf /var/lib/apt/lists/*
+
+# Install Java 21 for Android Gradle/Robolectric validation and Java 17 for
+# Gradle/Android plugin toolchains that still request a 17 compiler.
+RUN mkdir -p /etc/apt/keyrings \
+  && wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public \
+    | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
+  && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb bookworm main" \
+    > /etc/apt/sources.list.d/adoptium.list \
+  && apt-get update \
+  && apt-get install -y temurin-17-jdk temurin-21-jdk \
+  && mkdir -p /opt/java \
+  && ln -s /usr/lib/jvm/temurin-21-jdk-* /opt/java/openjdk \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/opt/java/openjdk
+ENV ANDROID_HOME=/opt/android-sdk
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV GRADLE_OPTS=-Dorg.gradle.vfs.watch=false
+ENV MAESTRO_CLI_NO_ANALYTICS=1
+ENV MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+ENV PATH=${JAVA_HOME}/bin:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools:${PATH}
+
+# Install Android command-line tools and SDK packages needed by this Expo/RN app.
+ARG ANDROID_CMDLINE_TOOLS_VERSION=13114758
+RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
+  && curl -fsSL -o /tmp/android-commandlinetools.zip \
+    https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_VERSION}_latest.zip \
+  && unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools \
+  && mv /tmp/android-commandlinetools/cmdline-tools ${ANDROID_SDK_ROOT}/cmdline-tools/latest \
+  && rm -rf /tmp/android-commandlinetools /tmp/android-commandlinetools.zip \
+  && yes | sdkmanager --licenses >/dev/null \
+  && sdkmanager \
+    "platform-tools" \
+    "platforms;android-35" \
+    "platforms;android-36" \
+    "build-tools;36.0.0"
 
 # Install GitHub CLI
 RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
@@ -28,6 +71,12 @@ RUN groupmod -o -g $AGENT_GID node && usermod -o -u $AGENT_UID -g $AGENT_GID -d 
 RUN npm install -g @earendil-works/pi-coding-agent
 
 USER ${AGENT_UID}:${AGENT_GID}
+
+ENV ANDROID_USER_HOME=/home/agent/.android
+
+# Install Maestro CLI so agents can run native smoke commands when an adb device is exposed.
+RUN curl -Ls "https://get.maestro.mobile.dev" | bash
+ENV PATH=/home/agent/.maestro/bin:${PATH}
 
 WORKDIR /home/agent
 

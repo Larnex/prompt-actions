@@ -58,3 +58,13 @@ E2E/UI checks:
 - `npm run ui:snapshot`
 
 Automated checks never prove real source-app manual Android validation unless that test was actually performed and recorded.
+
+## Language
+
+**Prompt template**:
+A reusable prompt pattern that the user manages and can choose to show in the selected-text popup.
+_Avoid_: Prompt, favorite
+
+**Prompt history item**:
+A generated prompt the user has explicitly saved for later reference.
+_Avoid_: Archived template, prompt template

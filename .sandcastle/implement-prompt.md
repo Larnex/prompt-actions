@@ -50,11 +50,11 @@ Keep it concise.
 
 # THE ISSUE
 
-If the task is not complete, leave a comment on the issue with what was done.
+If the task is not complete, leave a comment on the issue with what was done and what remains blocked. Do not output `<promise>COMPLETE</promise>` for a partially complete task, even if useful commits were made.
 
 Do not close the issue - this will be done later.
 
-Once complete, output <promise>COMPLETE</promise>.
+Once all acceptance criteria are complete and required checks have passed or been explicitly scoped out by the issue, output <promise>COMPLETE</promise>.
 
 # FINAL RULES
 

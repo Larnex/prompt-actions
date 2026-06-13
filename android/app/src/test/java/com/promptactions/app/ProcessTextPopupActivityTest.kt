@@ -1,5 +1,6 @@
 package com.promptactions.app
 
+import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -17,8 +18,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class ProcessTextPopupActivityTest {
   private lateinit var context: Context
   private lateinit var databaseFile: File

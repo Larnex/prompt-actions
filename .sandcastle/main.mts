@@ -114,6 +114,7 @@ const PI_MODEL = "openai-codex/gpt-5.5";
 // Sandcastle expects to capture/resume/fork them.
 const hostPiDir = path.join(os.homedir(), ".pi");
 const githubToken = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
+const adbServerSocket = process.env.ADB_SERVER_SOCKET;
 const hostPiMountInSandbox = "/mnt/host-pi";
 const sandboxPiAgentDir = "/home/agent/.pi/agent";
 const sandboxPiSessionsDir = `${sandboxPiAgentDir}/sessions`;
@@ -138,14 +139,29 @@ const createDockerSandboxProvider = () =>
       PI_CODING_AGENT_DIR: sandboxPiAgentDir,
       PI_CODING_AGENT_SESSION_DIR: sandboxPiSessionsDir,
       ...(githubToken ? { GH_TOKEN: githubToken } : {}),
+      ...(adbServerSocket ? { ADB_SERVER_SOCKET: adbServerSocket } : {}),
     },
   });
+
+const androidToolchainPreflight = [
+  "java -version",
+  "javac -version",
+  "adb version",
+  "maestro --version || true",
+  // Device availability is intentionally not required: deterministic JVM/Robolectric
+  // tests should run in Sandcastle, while emulator/device E2E depends on a host/CI device.
+  "adb devices || true",
+].join(" && ");
 
 // Hooks run inside the sandbox before the agent starts each iteration.
 // npm install ensures the sandbox always has fresh dependencies.
 const hooks = {
   sandbox: {
-    onSandboxReady: [{ command: copyPiAuthIntoWritableHome }, { command: "npm install" }],
+    onSandboxReady: [
+      { command: copyPiAuthIntoWritableHome },
+      { command: androidToolchainPreflight },
+      { command: "npm install" },
+    ],
   },
 };
 

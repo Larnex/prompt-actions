@@ -15,9 +15,15 @@ After all branches are merged, make a single commit summarizing the merge.
 
 # CLOSE ISSUES
 
-For each branch that was merged, close its issue using the following command:
+Before closing any issue, verify that the branch and issue comments indicate all acceptance criteria are complete. Do not close an issue when required checks are blocked, manual/source-app testing is explicitly not performed, or follow-up validation gaps remain.
+
+For each merged issue:
+
+1. If complete, close it using:
 
 `gh issue close <ID> --comment "Completed by Sandcastle"`
+
+2. If incomplete or validation is blocked, leave it open and add a comment summarizing what merged and what still blocks closure.
 
 Here are all the issues:
 
