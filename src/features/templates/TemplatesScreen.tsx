@@ -290,13 +290,23 @@ export function TemplatesScreen({
     }
   }
 
-  const editingTemplate =
-    templateEditorState?.mode === 'edit' ? templateEditorState.template : null;
-
-  function renderTemplateEditorScreen(template: PromptTemplate | null) {
-    if (!templateEditorState) {
+  function renderTemplateStorageStatus() {
+    if (!templateStorageStatus) {
       return null;
     }
+
+    return (
+      <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+        {templateStorageStatus}
+      </Text>
+    );
+  }
+
+  function renderTemplateEditorScreen(editorState: TemplateEditorState) {
+    const isEditingTemplate = editorState.mode === 'edit';
+    const template = isEditingTemplate ? editorState.template : undefined;
+    const editorKey = template ? `edit-${template.id}` : 'create';
+    const editorTitle = isEditingTemplate ? 'Edit template' : 'Create template';
 
     return (
       <ScreenContainer testID="template-editor-screen">
@@ -304,16 +314,16 @@ export function TemplatesScreen({
           <AppHeader
             eyebrow="Template editor"
             subtitle="Manage the title, prompt body, and selected-text popup visibility."
-            title={templateEditorState.mode === 'edit' ? 'Edit template' : 'Create template'}
+            title={editorTitle}
           />
 
           <TemplateEditor
             isDeleteConfirmationVisible={
-              template !== null && pendingDeleteTemplateId === template.id
+              template !== undefined && pendingDeleteTemplateId === template.id
             }
             isSaving={updatingTemplateId !== null}
-            key={template === null ? 'create' : `edit-${template.id}`}
-            mode={templateEditorState.mode}
+            key={editorKey}
+            mode={editorState.mode}
             onCancel={() => {
               setTemplateEditorState(null);
               setTemplateEditorError(null);
@@ -322,45 +332,41 @@ export function TemplatesScreen({
               setPendingDeleteTemplateId(null);
             }}
             onConfirmDelete={
-              template === null
-                ? undefined
-                : () => {
+              template
+                ? () => {
                     void handleConfirmDeleteTemplate(template);
                   }
+                : undefined
             }
             onDuplicate={
-              template === null
-                ? undefined
-                : () => {
+              template
+                ? () => {
                     void handleDuplicateTemplate(template);
                   }
+                : undefined
             }
             onRequestDelete={
-              template === null
-                ? undefined
-                : () => {
+              template
+                ? () => {
                     setPendingDeleteTemplateId(template.id);
                     setTemplateStorageStatus(null);
                   }
+                : undefined
             }
             onSave={(draft) => {
               void handleSaveTemplateEditorDraft(draft);
             }}
             saveError={templateEditorError}
-            template={template ?? undefined}
+            template={template}
           />
-          {templateStorageStatus ? (
-            <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-              {templateStorageStatus}
-            </Text>
-          ) : null}
+          {renderTemplateStorageStatus()}
         </ScrollView>
       </ScreenContainer>
     );
   }
 
   if (storedTemplatesState.status === 'success' && templateEditorState) {
-    return renderTemplateEditorScreen(editingTemplate);
+    return renderTemplateEditorScreen(templateEditorState);
   }
 
   return (
