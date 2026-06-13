@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -54,6 +55,8 @@ import {
   Card,
   ScreenContainer,
   colors,
+  getManagementTabBarStyle,
+  getManagementTabContentStyle,
 } from "./src/shared/ui";
 
 const MIN_PROMPT_INPUT_HEIGHT = 220;
@@ -629,20 +632,28 @@ export default function App() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <StatusBar barStyle="dark-content" />
-      <NavigationContainer>
-        <Tab.Navigator
+    <SafeAreaProvider>
+      <SafeAreaInsetsContext.Consumer>
+        {(insets) => {
+          const safeAreaInsets = insets ?? { bottom: 0, left: 0, right: 0, top: 0 };
+          const tabContentStyle = getManagementTabContentStyle(safeAreaInsets);
+
+          return (
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              style={styles.container}
+            >
+              <StatusBar backgroundColor={colors.background} barStyle="dark-content" />
+              <NavigationContainer>
+                <Tab.Navigator
           initialRouteName="Templates"
           screenOptions={{
             headerShown: false,
             tabBarActiveTintColor: colors.primary,
             tabBarInactiveTintColor: colors.textSubtle,
+            sceneStyle: styles.scene,
             tabBarLabelStyle: styles.tabBarLabel,
-            tabBarStyle: styles.tabBar,
+            tabBarStyle: getManagementTabBarStyle(safeAreaInsets),
           }}
         >
           <Tab.Screen
@@ -655,7 +666,7 @@ export default function App() {
             {() => (
               <ScreenContainer>
                 <ScrollView
-                  contentContainerStyle={styles.tabContent}
+                  contentContainerStyle={tabContentStyle}
                   keyboardShouldPersistTaps="handled"
                 >
                   <AppHeader
@@ -954,7 +965,7 @@ export default function App() {
           >
             {() => (
               <ScreenContainer>
-                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
+                <ScrollView contentContainerStyle={tabContentStyle} keyboardShouldPersistTaps="handled">
                   <AppHeader
                     eyebrow="Local history"
                     subtitle="Saved prompts stay on this device and only appear after explicit Save to history actions."
@@ -1010,7 +1021,7 @@ export default function App() {
           >
             {() => (
               <ScreenContainer>
-                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
+                <ScrollView contentContainerStyle={tabContentStyle} keyboardShouldPersistTaps="handled">
                   <AppHeader
                     eyebrow="Preferences"
                     subtitle="Adjust local history, AI handoff choices, and bundled template defaults."
@@ -1049,11 +1060,14 @@ export default function App() {
               </ScreenContainer>
             )}
           </Tab.Screen>
-        </Tab.Navigator>
-      </NavigationContainer>
-    </KeyboardAvoidingView>
+                </Tab.Navigator>
+              </NavigationContainer>
+            </KeyboardAvoidingView>
+          );
+        }}
+      </SafeAreaInsetsContext.Consumer>
+    </SafeAreaProvider>
   );
-
 }
 
 function AppTabIcon({ color, label }: { color: string; label: string }) {
@@ -1129,18 +1143,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f8fafc",
   },
-  tabContent: {
-    flexGrow: 1,
-    gap: 16,
-    justifyContent: "flex-start",
-    padding: 20,
-    paddingBottom: 36,
-  },
-  tabBar: {
-    borderTopColor: "#dbeafe",
-    height: 68,
-    paddingBottom: 10,
-    paddingTop: 8,
+  scene: {
+    backgroundColor: colors.background,
   },
   tabBarIcon: {
     fontSize: 18,
