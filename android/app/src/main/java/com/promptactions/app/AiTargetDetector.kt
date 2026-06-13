@@ -5,16 +5,19 @@ import android.content.pm.PackageManager
 
 internal enum class AiTargetId {
   CHATGPT,
-  CLAUDE
+  CLAUDE,
+  GEMINI
 }
 
 internal object AiTargetPackages {
   const val CHATGPT = "com.openai.chatgpt"
   const val CLAUDE = "com.anthropic.claude"
+  const val GEMINI = "com.google.android.apps.bard"
 
   val functionalTargets = listOf(
     AiTarget(AiTargetId.CHATGPT, CHATGPT),
-    AiTarget(AiTargetId.CLAUDE, CLAUDE)
+    AiTarget(AiTargetId.CLAUDE, CLAUDE),
+    AiTarget(AiTargetId.GEMINI, GEMINI)
   )
 }
 

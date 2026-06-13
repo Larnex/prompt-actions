@@ -152,8 +152,8 @@ class ProcessTextPopupActivityTest {
   @Test
   fun generatedPromptStateShowsOnlyInstalledFunctionalAiTargets() {
     markPackageLaunchable(AiTargetPackages.CHATGPT)
-    markPackageLaunchable("com.anthropic.claude")
-    markPackageLaunchable("com.google.android.apps.bard")
+    markPackageLaunchable(AiTargetPackages.CLAUDE)
+    markPackageLaunchable(AiTargetPackages.GEMINI)
     createPromptTemplatesTable()
     insertTemplate(
       id = "custom",
@@ -169,10 +169,35 @@ class ProcessTextPopupActivityTest {
     val generatedPromptTexts = activity.window.decorView.visibleTextValues()
 
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
-    assertFalse(generatedPromptTexts.contains("Send to Claude"))
-    assertFalse(generatedPromptTexts.contains("Send to Gemini"))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
     assertFalse(generatedPromptTexts.contains("Coming soon"))
     assertFalse(generatedPromptTexts.contains("Handoff support is not enabled yet"))
+  }
+
+  @Test
+  fun generatedPromptStateShowsGeminiWithoutOtherAiTargetsWhenOnlyGeminiInstalled() {
+    markPackageLaunchable(AiTargetPackages.GEMINI)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Custom popup template",
+      body = "Custom {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val activity = launchPopupActivity()
+    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
+
+    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
+
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
+    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
   }
 
   @Test
@@ -195,6 +220,8 @@ class ProcessTextPopupActivityTest {
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
   }
 
   private fun assertBundledTemplateTitlesVisible(texts: List<String>) {
