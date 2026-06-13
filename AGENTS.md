@@ -4,9 +4,11 @@
 
 This repository contains an Android-first React Native app for contextual prompt templates.
 
-Core product flow:
+Core product seed:
 
-Selected text on Android → contextual menu action → app receives selected text → user chooses template → prompt preview → copy/share/open ChatGPT.
+Selected Android text → `Prompt Actions` contextual action → app receives selected text → user applies a prompt template → user explicitly copies/shares/opens a handoff target.
+
+Use `docs/PRODUCT_SEED.md` as the human-controlled product seed. Older detailed PRD/technical docs were largely AI-generated and are archived under `docs/archive/legacy-ai-docs/`; treat them as historical reference only, not authoritative product direction, unless the user explicitly asks to revive a detail.
 
 ## Current MVP Scope
 
@@ -40,10 +42,11 @@ Out of scope unless a task explicitly says otherwise:
 
 Before editing code:
 
-1. Read the relevant task file in `tasks/`.
-2. Read `docs/PRD.md` if product behavior is unclear.
-3. Read `docs/TECHNICAL_DESIGN.md` before architecture, storage, or native Android changes.
-4. Inspect existing files before modifying them.
+1. Read `CONTEXT.md`, `docs/PRODUCT_SEED.md`, and the relevant task file in `tasks/`.
+2. For new product direction, ask focused grill-style questions before writing a new PRD/spec or task card.
+3. Inspect current code before architecture, storage, or native Android changes.
+4. Use archived docs only as historical reference when helpful or explicitly requested.
+5. Inspect existing files before modifying them.
 
 Implementation rules:
 
@@ -67,8 +70,7 @@ React Native rules:
 
 Android rules:
 
-- The selected-text spike is the first technical priority.
-- Do not build template CRUD before proving Android selected-text entry works.
+- Android selected-text behavior is core product context.
 - When touching native Android files, explain the manifest/activity changes.
 - Do not rely on undocumented ChatGPT deep links as a core feature.
 

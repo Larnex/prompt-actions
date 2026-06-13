@@ -66,7 +66,7 @@ Current contract:
 - integer `0`/`1` flags for native-readable booleans
 - native popup reads enabled templates ordered by sort order/title and falls back safely when unavailable
 
-See `docs/TECHNICAL_DESIGN.md` and `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md` for details.
+See current code for the authoritative implementation contract. Archived historical notes live under `docs/archive/legacy-ai-docs/`.
 
 ## Local-first privacy
 
@@ -139,15 +139,15 @@ Expo Go cannot validate this app's selected-text behavior because the core workf
 
 Android source-app support for `ACTION_PROCESS_TEXT` is app-dependent. Recorded manual testing found `Prompt Actions` appears in some browsers and plain text editors, while apps such as Gmail, Google Keep, Google Docs, PDF readers, Messages, and Reddit may not expose the standard selected-text process-text menu in the tested flows.
 
-Current Milestone 18 validation includes a direct `ACTION_PROCESS_TEXT` launch plus Maestro smoke pass for the polished native popup on an Android emulator. That pass validated the native popup states and reachability of user-mediated actions, but it did not rerun third-party source-app context-menu checks, clipboard/share payload checks, or AI handoff payload checks. See `docs/MANUAL_TEST_RESULTS.md` for the authoritative validation record.
+Historical Milestone 18 validation included a direct `ACTION_PROCESS_TEXT` launch plus Maestro smoke pass for the polished native popup on an Android emulator. That pass validated the native popup states and reachability of user-mediated actions, but it did not rerun third-party source-app context-menu checks, clipboard/share payload checks, or AI handoff payload checks. The archived validation record is at `docs/archive/legacy-ai-docs/MANUAL_TEST_RESULTS.md`.
 
 Maestro flows cover direct native popup launches through local adb `ACTION_PROCESS_TEXT` intents and React Native product flows, but they do not automate selecting text inside third-party source apps. See `e2e/maestro/README.md` for exact commands and limitations.
 
 ## Demo notes and screenshots
 
-Polished native popup demo notes and screenshot references live in `docs/DEMO_NOTES.md`.
+Polished native popup demo notes and screenshot references are archived at `docs/archive/legacy-ai-docs/DEMO_NOTES.md`.
 
-Those screenshots were captured from a direct emulator `ACTION_PROCESS_TEXT` launch. They are useful for README/portfolio review, but they do not prove third-party source-app context-menu exposure. Use `docs/MANUAL_TEST_RESULTS.md` for what has actually been manually or automatically validated.
+Those screenshots were captured from a direct emulator `ACTION_PROCESS_TEXT` launch. They are useful for README/portfolio review, but they do not prove third-party source-app context-menu exposure. Use archived manual-test notes only as historical reference.
 
 ## Current status
 
@@ -183,14 +183,10 @@ Known limitations:
 
 ## Documentation map
 
-- Product requirements: `docs/PRD.md`
-- Implementation plan and milestones: `docs/IMPLEMENTATION_PLAN.md`
-- Technical design and current architecture: `docs/TECHNICAL_DESIGN.md`
-- Development/debugging commands: `docs/DEBUGGING.md`
-- Manual Android validation record: `docs/MANUAL_TEST_RESULTS.md`
-- Demo notes and polished popup screenshots: `docs/DEMO_NOTES.md`
-- Release readiness and native reproducibility: `docs/RELEASE_READINESS.md`
+- Human-controlled product seed: `docs/PRODUCT_SEED.md`
+- Compact AI/context orientation: `CONTEXT.md`
 - Maestro E2E flows: `e2e/maestro/README.md`
-- Expo Android development-build ADR: `docs/adr/2026-06-03-use-expo-development-build-android-mvp.md`
-- Native contextual popup ADR: `docs/adr/2026-06-04-use-native-kotlin-contextual-popup.md`
-- Shared SQLite storage ADR: `docs/adr/2026-06-04-use-sqlite-for-shared-local-storage.md`
+- Archived AI-generated PRD, technical design, ADRs, audits, demo notes, manual-test notes, release docs, and old implementation plans: `docs/archive/legacy-ai-docs/`
+- Archived AI workflow implementation plan: `docs/archive/AI_AUTOMATED_CODING_WORKFLOW_PLAN.md`
+
+Archived docs are historical reference only. Future PRD/spec/task direction should come from a new user-controlled grill/planning session.

@@ -77,7 +77,7 @@ Avoid using one flow to create data and then edit the same data unless the task 
 - React Native reset-default-template history preservation is not fully automated in the reset flow itself. History save/copy/delete/clear behavior is covered by `history-save-copy-delete-clear.yaml`; reset-specific history preservation remains covered by storage/unit tests and manual development-build validation.
 - `management-ui-cleanup.yaml` uses positive assertions for the management shell tabs and replacement management/draft/settings copy plus negative assertions for the old storage-smoke labels at launch. It does not prove those labels are absent from every possible offscreen state.
 
-These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item in `docs/MANUAL_TEST_RESULTS.md`.
+These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item. Archived historical manual-test notes live at `docs/archive/legacy-ai-docs/MANUAL_TEST_RESULTS.md`.
 
 Maestro `openLink` opens Android links with `ACTION_VIEW`; it cannot express this app's custom `ACTION_PROCESS_TEXT` intent extras. For native popup flows, launch the popup with `adb shell am start ...` first, then run the relevant Maestro assertion flow.
 
