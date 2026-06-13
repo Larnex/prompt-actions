@@ -9,7 +9,6 @@ appId: com.promptactions.app
 - tapOn: "Summarize"
 - assertVisible: "Generated prompt"
 - assertVisible: "Choose a handoff target"
-- assertVisible: "No installed AI apps detected. Use Copy prompt or Share."
 - assertVisible: "Copy prompt"
 - assertVisible: "Share"
 - assertNotVisible: "Save"

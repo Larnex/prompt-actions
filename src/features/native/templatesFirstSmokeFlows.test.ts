@@ -14,6 +14,11 @@ if (!readFileSync || !join) {
 }
 
 const readRepoFile = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+const expectContentToInclude = (content: string, expectedValues: string[]) => {
+  for (const expectedValue of expectedValues) {
+    expect(content).toContain(expectedValue);
+  }
+};
 
 const managementSmokeFlow = readRepoFile('e2e/maestro/management-ui-cleanup.yaml');
 const nativeHappyFlow = readRepoFile('e2e/maestro/process-text-happy.yaml');
@@ -22,16 +27,28 @@ const nativePolishFlow = readRepoFile('e2e/maestro/native-popup-m16-polish.yaml'
 const nativeExtraLongFlow = readRepoFile('e2e/maestro/native-popup-extra-long-actions.yaml');
 const releaseReadinessScript = readRepoFile('scripts/release-readiness-check.sh');
 const e2eReadme = readRepoFile('e2e/maestro/README.md');
+const nativeStrings = readRepoFile('android/app/src/main/res/values/strings.xml');
 
 const nativeGeneratedPromptFlows = [nativeHappyFlow, nativeLongFlow, nativePolishFlow, nativeExtraLongFlow];
+const nativeGeneratedPromptContract = [
+  'Choose a template',
+  'Generated prompt',
+  'Choose a handoff target',
+  'Copy prompt',
+  'Share',
+  'assertNotVisible: "Save"',
+];
+const noInstalledAiAppsMessage = 'No installed AI apps detected. Use Copy prompt or Share.';
 
 describe('templates-first smoke flow contracts', () => {
   it('keeps the React Native smoke flow on Templates home without History or standalone Settings navigation', () => {
-    expect(managementSmokeFlow).toContain('id: "template-management-root"');
-    expect(managementSmokeFlow).toContain('Search templates');
-    expect(managementSmokeFlow).toContain('id: "template-management-reset-defaults-button"');
-    expect(managementSmokeFlow).toContain('assertNotVisible: "History"');
-    expect(managementSmokeFlow).toContain('assertNotVisible: "Settings"');
+    expectContentToInclude(managementSmokeFlow, [
+      'id: "template-management-root"',
+      'Search templates',
+      'id: "template-management-reset-defaults-button"',
+      'assertNotVisible: "History"',
+      'assertNotVisible: "Settings"',
+    ]);
     expect(e2eReadme).toContain('Templates home');
     expect(e2eReadme).not.toContain('Templates/Settings tabs');
     expect(e2eReadme).not.toContain('React Native settings section');
@@ -39,24 +56,28 @@ describe('templates-first smoke flow contracts', () => {
 
   it('keeps native selected-text smokes on template selection and generated-prompt preview actions', () => {
     for (const flow of nativeGeneratedPromptFlows) {
-      expect(flow).toContain('Choose a template');
-      expect(flow).toContain('Generated prompt');
-      expect(flow).toContain('Choose a handoff target');
-      expect(flow).toContain('Copy prompt');
-      expect(flow).toContain('Share');
-      expect(flow).toContain('assertNotVisible: "Save"');
+      expectContentToInclude(flow, nativeGeneratedPromptContract);
     }
 
-    expect(nativeHappyFlow).toContain('No installed AI apps detected. Use Copy prompt or Share.');
     expect(nativeHappyFlow).toContain('assertNotVisible: "Saved"');
   });
 
+  it('keeps the no-installed-AI-apps fallback documented without making native smokes device-dependent', () => {
+    expect(nativeStrings).toContain(noInstalledAiAppsMessage);
+    expect(e2eReadme).toContain(
+      'installed functional AI targets may appear, a no-installed-AI-apps message appears when none are detected'
+    );
+    expect(nativeHappyFlow).not.toContain(noInstalledAiAppsMessage);
+  });
+
   it('makes release readiness distinguish automation from manual source-app and AI-app handoff validation', () => {
-    expect(releaseReadinessScript).toContain('Automated checks this script can run:');
-    expect(releaseReadinessScript).toContain('Manual Android/source-app checks this script does not run:');
-    expect(releaseReadinessScript).toContain('ChatGPT handoff payload, if ChatGPT is installed');
-    expect(releaseReadinessScript).toContain('Claude handoff payload, if Claude is installed');
-    expect(releaseReadinessScript).toContain('Gemini handoff payload, if Gemini is installed');
-    expect(releaseReadinessScript).toContain('automated checks from manual Android/source-app validation');
+    expectContentToInclude(releaseReadinessScript, [
+      'Automated checks this script can run:',
+      'Manual Android/source-app checks this script does not run:',
+      'ChatGPT handoff payload, if ChatGPT is installed',
+      'Claude handoff payload, if Claude is installed',
+      'Gemini handoff payload, if Gemini is installed',
+      'automated checks from manual Android/source-app validation',
+    ]);
   });
 });
