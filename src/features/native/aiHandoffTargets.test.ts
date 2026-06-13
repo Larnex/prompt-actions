@@ -32,19 +32,16 @@ describe('native AI handoff targets', () => {
   });
 
   it('shows Claude and Gemini only from generated-prompt state while preserving universal Copy and Share actions', () => {
-    expect(processTextPopupSource).toContain('handOffToClaude(currentGeneratedPrompt)');
-    expect(processTextPopupSource).toContain('handOffToGemini(currentGeneratedPrompt)');
-    expect(processTextPopupSource).toContain('detectedAiTargets.contains(AiTargetId.CLAUDE)');
-    expect(processTextPopupSource).toContain('detectedAiTargets.contains(AiTargetId.GEMINI)');
-    expect(processTextPopupSource).toContain('claudeRow.visibility = View.GONE');
-    expect(processTextPopupSource).toContain('geminiRow.visibility = View.GONE');
+    expect(processTextPopupSource).toContain('id = AiTargetId.CLAUDE');
+    expect(processTextPopupSource).toContain('id = AiTargetId.GEMINI');
+    expect(processTextPopupSource).toContain('aiTargetRows.forEach { (targetId, row) ->');
+    expect(processTextPopupSource).toContain('row.visibility = if (detectedAiTargets.contains(targetId)) View.VISIBLE else View.GONE');
     expect(processTextPopupSource).toContain('copyGeneratedPrompt(currentGeneratedPrompt)');
     expect(processTextPopupSource).toContain('shareGeneratedPrompt(currentGeneratedPrompt)');
   });
 
   it('hands off to Claude and Gemini through explicit copy/share/open fallback without auto-submit automation', () => {
-    expect(processTextPopupSource).toContain('private fun handOffToClaude(generatedPrompt: String?)');
-    expect(processTextPopupSource).toContain('private fun handOffToGemini(generatedPrompt: String?)');
+    expect(processTextPopupSource).toContain('handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget)');
     expect(processTextPopupSource).toContain('packageName = AiTargetPackages.CLAUDE');
     expect(processTextPopupSource).toContain('packageName = AiTargetPackages.GEMINI');
     expect(processTextPopupSource).toContain('shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)');

@@ -35,6 +35,14 @@ class ProcessTextPopupActivity : Activity() {
     val unavailableFeedbackResId: Int
   )
 
+  private data class AiHandoffUiTarget(
+    val id: AiTargetId,
+    val labelResId: Int,
+    val descriptionResId: Int,
+    val iconText: String,
+    val handoffTarget: AiHandoffTarget
+  )
+
   private var isGeneratedPromptState = false
   private var navigateBackFromGeneratedPrompt: (() -> Unit)? = null
 
@@ -321,37 +329,17 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val chatGptRow = createAiTargetRow(
-        label = getString(R.string.process_text_handoff_chatgpt_action),
-        description = getString(R.string.process_text_handoff_chatgpt_description),
-        iconText = "C",
-        density = density
-      ) {
-        handOffToChatGpt(currentGeneratedPrompt)
-      }.apply {
-        visibility = View.GONE
-      }
-
-      val claudeRow = createAiTargetRow(
-        label = getString(R.string.process_text_handoff_claude_action),
-        description = getString(R.string.process_text_handoff_claude_description),
-        iconText = "A",
-        density = density
-      ) {
-        handOffToClaude(currentGeneratedPrompt)
-      }.apply {
-        visibility = View.GONE
-      }
-
-      val geminiRow = createAiTargetRow(
-        label = getString(R.string.process_text_handoff_gemini_action),
-        description = getString(R.string.process_text_handoff_gemini_description),
-        iconText = "G",
-        density = density
-      ) {
-        handOffToGemini(currentGeneratedPrompt)
-      }.apply {
-        visibility = View.GONE
+      val aiTargetRows = createAiHandoffTargets().map { target ->
+        target.id to createAiTargetRow(
+          label = getString(target.labelResId),
+          description = getString(target.descriptionResId),
+          iconText = target.iconText,
+          density = density
+        ) {
+          handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget)
+        }.apply {
+          visibility = View.GONE
+        }
       }
 
       val copyPromptButton = createBottomActionButton(
@@ -472,9 +460,9 @@ class ProcessTextPopupActivity : Activity() {
         generatedPromptPreviewScrollContainer.visibility = View.GONE
         handoffHeading.visibility = View.GONE
         noAiTargetsMessage.visibility = View.GONE
-        chatGptRow.visibility = View.GONE
-        claudeRow.visibility = View.GONE
-        geminiRow.visibility = View.GONE
+        aiTargetRows.forEach { (_, row) ->
+          row.visibility = View.GONE
+        }
         bottomActionBar.visibility = View.GONE
         manageTemplatesButton.visibility = View.VISIBLE
         previewScrollContainer.post {
@@ -501,9 +489,9 @@ class ProcessTextPopupActivity : Activity() {
         generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
         handoffHeading.visibility = View.VISIBLE
         noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
-        chatGptRow.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
-        claudeRow.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
-        geminiRow.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
+        aiTargetRows.forEach { (targetId, row) ->
+          row.visibility = if (detectedAiTargets.contains(targetId)) View.VISIBLE else View.GONE
+        }
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.GONE
         generatedPromptPreviewScrollContainer.post {
@@ -608,35 +596,17 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
 
-      container.addView(
-        chatGptRow,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
-        }
-      )
-
-      container.addView(
-        claudeRow,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
-        }
-      )
-
-      container.addView(
-        geminiRow,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
-        }
-      )
+      aiTargetRows.forEach { (_, row) ->
+        container.addView(
+          row,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
+          }
+        )
+      }
 
       container.addView(
         bottomActionBar,
@@ -720,38 +690,43 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
-  private fun handOffToChatGpt(generatedPrompt: String?) {
-    handOffToAiTarget(
-      generatedPrompt = generatedPrompt,
-      aiHandoffTarget = AiHandoffTarget(
-        packageName = AiTargetPackages.CHATGPT,
-        directFeedbackResId = R.string.process_text_chatgpt_copied_direct_feedback,
-        openedFeedbackResId = R.string.process_text_chatgpt_copied_opened_feedback,
-        unavailableFeedbackResId = R.string.process_text_chatgpt_unavailable_feedback
-      )
-    )
-  }
-
-  private fun handOffToClaude(generatedPrompt: String?) {
-    handOffToAiTarget(
-      generatedPrompt = generatedPrompt,
-      aiHandoffTarget = AiHandoffTarget(
-        packageName = AiTargetPackages.CLAUDE,
-        directFeedbackResId = R.string.process_text_claude_copied_direct_feedback,
-        openedFeedbackResId = R.string.process_text_claude_copied_opened_feedback,
-        unavailableFeedbackResId = R.string.process_text_claude_unavailable_feedback
-      )
-    )
-  }
-
-  private fun handOffToGemini(generatedPrompt: String?) {
-    handOffToAiTarget(
-      generatedPrompt = generatedPrompt,
-      aiHandoffTarget = AiHandoffTarget(
-        packageName = AiTargetPackages.GEMINI,
-        directFeedbackResId = R.string.process_text_gemini_copied_direct_feedback,
-        openedFeedbackResId = R.string.process_text_gemini_copied_opened_feedback,
-        unavailableFeedbackResId = R.string.process_text_gemini_unavailable_feedback
+  private fun createAiHandoffTargets(): List<AiHandoffUiTarget> {
+    return listOf(
+      AiHandoffUiTarget(
+        id = AiTargetId.CHATGPT,
+        labelResId = R.string.process_text_handoff_chatgpt_action,
+        descriptionResId = R.string.process_text_handoff_chatgpt_description,
+        iconText = "C",
+        handoffTarget = AiHandoffTarget(
+          packageName = AiTargetPackages.CHATGPT,
+          directFeedbackResId = R.string.process_text_chatgpt_copied_direct_feedback,
+          openedFeedbackResId = R.string.process_text_chatgpt_copied_opened_feedback,
+          unavailableFeedbackResId = R.string.process_text_chatgpt_unavailable_feedback
+        )
+      ),
+      AiHandoffUiTarget(
+        id = AiTargetId.CLAUDE,
+        labelResId = R.string.process_text_handoff_claude_action,
+        descriptionResId = R.string.process_text_handoff_claude_description,
+        iconText = "A",
+        handoffTarget = AiHandoffTarget(
+          packageName = AiTargetPackages.CLAUDE,
+          directFeedbackResId = R.string.process_text_claude_copied_direct_feedback,
+          openedFeedbackResId = R.string.process_text_claude_copied_opened_feedback,
+          unavailableFeedbackResId = R.string.process_text_claude_unavailable_feedback
+        )
+      ),
+      AiHandoffUiTarget(
+        id = AiTargetId.GEMINI,
+        labelResId = R.string.process_text_handoff_gemini_action,
+        descriptionResId = R.string.process_text_handoff_gemini_description,
+        iconText = "G",
+        handoffTarget = AiHandoffTarget(
+          packageName = AiTargetPackages.GEMINI,
+          directFeedbackResId = R.string.process_text_gemini_copied_direct_feedback,
+          openedFeedbackResId = R.string.process_text_gemini_copied_opened_feedback,
+          unavailableFeedbackResId = R.string.process_text_gemini_unavailable_feedback
+        )
       )
     )
   }
