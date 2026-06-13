@@ -1,65 +1,29 @@
 # Project Instructions
 
-## Project
+## Source-of-truth map
 
-This repository contains an Android-first React Native app for contextual prompt templates.
+- Product direction: `docs/PRODUCT_SEED.md`.
+- Codebase orientation: `CONTEXT.md`.
+- Historical AI-generated docs: `docs/archive/legacy-ai-docs/` are reference only.
 
-Core product seed:
-
-Selected Android text → `Prompt Actions` contextual action → app receives selected text → user applies a prompt template → user explicitly copies/shares/opens a handoff target.
-
-Use `docs/PRODUCT_SEED.md` as the human-controlled product seed. Older detailed PRD/technical docs were largely AI-generated and are archived under `docs/archive/legacy-ai-docs/`; treat them as historical reference only, not authoritative product direction, unless the user explicitly asks to revive a detail.
-
-## Current MVP Scope
-
-Build Android first.
-
-In scope:
-
-- Android selected-text entry using `ACTION_PROCESS_TEXT`.
-- Receive selected text in the app.
-- Local prompt templates.
-- Template picker.
-- Prompt preview and editing.
-- Copy generated prompt.
-- Share generated prompt.
-- Open ChatGPT only as a handoff action.
-- Local history.
-- Local-first storage.
-
-Out of scope unless a task explicitly says otherwise:
-
-- iOS support.
-- Backend.
-- User accounts.
-- Cloud sync.
-- OpenAI API execution.
-- Direct ChatGPT automation.
-- Auto-submit into ChatGPT.
-- Public prompt marketplace.
-
-## Working Rules
+## Working rules
 
 Before editing code:
 
-1. Read `CONTEXT.md`, `docs/PRODUCT_SEED.md`, and the relevant task file in `tasks/`.
-2. For new product direction, ask focused grill-style questions before writing a new PRD/spec or task card.
-3. Inspect current code before architecture, storage, or native Android changes.
-4. Use archived docs only as historical reference when helpful or explicitly requested.
-5. Inspect existing files before modifying them.
+1. For new product direction, ask focused grill-style questions before writing a PRD/spec/task card.
+2. Inspect current code before architecture, storage, or native Android changes.
+3. Inspect existing files before modifying them.
+4. Use archived docs only when explicitly useful or requested.
 
 Implementation rules:
 
+- Follow `docs/PRODUCT_SEED.md` constraints.
 - Use TypeScript.
 - Avoid `any` unless there is a clear reason.
 - Keep changes small and task-scoped.
 - Do not introduce new dependencies without explaining why.
 - Do not silently change architecture.
 - Do not remove functionality to fix type errors.
-- Prefer local-first behavior.
-- Preserve privacy: selected text must not leave the device unless the user explicitly shares/copies it into another app.
-- Do not add a backend unless a task explicitly asks for it.
-- Do not implement iOS behavior during Android MVP tasks.
 
 React Native rules:
 
@@ -70,7 +34,6 @@ React Native rules:
 
 Android rules:
 
-- Android selected-text behavior is core product context.
 - When touching native Android files, explain the manifest/activity changes.
 - Do not rely on undocumented ChatGPT deep links as a core feature.
 
@@ -101,7 +64,7 @@ Triage uses the default five-label vocabulary: `needs-triage`, `needs-info`, `re
 
 This repo uses a single-context domain-doc layout: root `CONTEXT.md` and root `docs/adr/` when ADRs exist. See `docs/agents/domain.md`.
 
-Response format after implementation:
+## Response format after implementation
 
 1. Summary
 2. Changed files

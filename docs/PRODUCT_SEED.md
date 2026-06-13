@@ -1,8 +1,6 @@
 # Product Seed: Prompt Actions
 
-This is the lightweight human-controlled seed for future `/grill` / planning sessions.
-
-Treat archived docs as historical reference only. Do not use them as authoritative PRD/specs unless the user explicitly asks to revive a specific detail.
+Lightweight human-controlled product seed.
 
 ## Core idea
 
@@ -29,19 +27,9 @@ Basic flow:
 - No auto-submit into ChatGPT/Claude/Gemini/other AI apps.
 - User remains in control of final prompt and handoff.
 
-## Current implementation reality
+## Decisions to re-open before new product work
 
-- This repo currently contains an Expo React Native Android app with checked-in native Android code.
-- Selected-text entry is implemented through Android `ACTION_PROCESS_TEXT`.
-- A native Kotlin popup currently owns the fast selected-text flow.
-- React Native currently owns template/history/settings management surfaces.
-- Local validation, Android build scripts, and Maestro smoke tests exist.
-
-These implementation facts are useful context, not permanent product decisions.
-
-## Decisions to re-open in future grill sessions
-
-Future PRD/spec work should ask the user before assuming:
+Ask the user before assuming:
 
 - Whether the fast selected-text flow should remain a native popup or change shape.
 - Which templates are default and how opinionated they should be.
@@ -51,13 +39,3 @@ Future PRD/spec work should ask the user before assuming:
 - Whether favorites/categories/search are important for MVP.
 - How polished the UX must be before shipping/demo.
 - Whether any current React Native screens should be kept, redesigned, or removed.
-
-## Workflow rule
-
-For any new product direction:
-
-1. Start from this seed.
-2. Grill the user with focused questions.
-3. Produce a new user-approved PRD/spec.
-4. Break it into small accepted vertical task cards.
-5. Implement only accepted tasks.
