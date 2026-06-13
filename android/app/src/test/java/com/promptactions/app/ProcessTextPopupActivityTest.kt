@@ -76,6 +76,32 @@ class ProcessTextPopupActivityTest {
   }
 
   @Test
+  fun malformedPopupRowsShowUnavailableNoticeWithBundledFallbackRows() {
+    createPromptTemplatesTable()
+    insertTemplate(id = "blank-title", title = " ", body = "Body", popupEnabled = true, sortOrder = 1)
+    insertTemplate(id = "blank-body", title = "Blank Body", body = " ", popupEnabled = true, sortOrder = 2)
+
+    val texts = launchPopupTexts()
+
+    assertTrue(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+    assertBundledTemplateTitlesVisible(texts)
+    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
+  }
+
+  @Test
+  fun readablePopupRowsShowSavedTemplatesWithoutBundledFallbackRowsOrNotice() {
+    createPromptTemplatesTable()
+    insertTemplate(id = "custom", title = "Custom popup template", body = "Custom {{selection}}", popupEnabled = true, sortOrder = 1)
+
+    val texts = launchPopupTexts()
+
+    assertTrue(texts.contains("Custom popup template"))
+    assertBundledTemplateTitlesHidden(texts)
+    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
+  }
+
+  @Test
   fun availableEmptyStorageShowsEmptyTemplateStateWithoutBundledFallbackRows() {
     createPromptTemplatesTable()
     insertTemplate(id = "hidden", title = "Hidden", body = "Hidden {{selection}}", popupEnabled = false, sortOrder = 1)
