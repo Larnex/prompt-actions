@@ -8,6 +8,10 @@ const TAB_BAR_PADDING_TOP = 8;
 const TAB_CONTENT_BASE_PADDING = 20;
 const TAB_CONTENT_BASE_PADDING_BOTTOM = 36;
 
+export function getManagementKeyboardAvoidingBehavior(os: string): 'height' | 'position' | 'padding' | undefined {
+  return os === 'ios' ? 'padding' : undefined;
+}
+
 export function getManagementTabBarStyle(insets: Pick<EdgeInsets, 'bottom'>) {
   return {
     backgroundColor: colors.surface,

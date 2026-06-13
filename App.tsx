@@ -55,6 +55,7 @@ import {
   Card,
   ScreenContainer,
   colors,
+  getManagementKeyboardAvoidingBehavior,
   getManagementTabBarStyle,
   getManagementTabContentStyle,
 } from "./src/shared/ui";
@@ -636,7 +637,7 @@ function ManagementApp() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={getManagementKeyboardAvoidingBehavior(Platform.OS)}
       style={styles.container}
     >
       <StatusBar backgroundColor={colors.background} barStyle="dark-content" />
