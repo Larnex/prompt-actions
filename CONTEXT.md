@@ -62,9 +62,13 @@ Automated checks never prove real source-app manual Android validation unless th
 ## Language
 
 **Prompt template**:
-A reusable prompt pattern that the user manages and can choose to show in the selected-text popup.
+A reusable prompt pattern that the user manages and can choose to show in the selected-text popup. Bundled defaults and user-created templates behave as normal local templates.
 _Avoid_: Prompt, favorite
 
 **Prompt history item**:
-A generated prompt the user has explicitly saved for later reference.
-_Avoid_: Archived template, prompt template
+A generated prompt the user has explicitly saved for later reference. Deferred from the MVP unless the user re-opens saved-prompt workflows.
+_Avoid_: Archived template, prompt template, recent activity
+
+**AI handoff target**:
+An installed AI app destination that can receive a generated prompt through an explicit user action. MVP should show all installed functional targets, without per-target enable/disable settings.
+_Avoid_: Auto-submit target, model integration, placeholder target

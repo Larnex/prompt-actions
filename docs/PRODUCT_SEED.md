@@ -27,15 +27,46 @@ Basic flow:
 - No auto-submit into ChatGPT/Claude/Gemini/other AI apps.
 - User remains in control of final prompt and handoff.
 
-## Decisions to re-open before new product work
+## MVP direction
+
+Prompt Actions should be templates-first.
+
+The MVP has two surfaces:
+
+1. Native Android selected-text popup
+   - Remains the fast selected-text flow.
+   - User chooses a prompt template.
+   - App shows a generated-prompt preview before any handoff.
+   - User can explicitly Copy, Share, or hand off to a functional installed AI app target.
+   - Visible AI targets must work; do not show placeholder targets.
+   - MVP targets: ChatGPT, Claude, and Gemini when functional handoff is implemented and the apps are installed.
+
+2. React Native template management app
+   - Opens to Templates as the home screen.
+   - No bottom-tab shell for MVP.
+   - Shows a single searchable template list.
+   - Each template row has an inline popup visibility toggle.
+   - Add/edit template opens a separate full-screen flow, not an inline editor.
+   - Template editor fields: title, prompt body, and popup visibility only.
+   - Bundled defaults and user-created templates behave as normal local templates.
+   - Reset bundled defaults belongs in a Templates overflow/menu action and restores bundled defaults while keeping custom templates.
+
+Deferred from MVP:
+
+- History / saved generated prompts.
+- Settings screen as a standalone surface.
+- Per-target AI handoff enable/disable settings.
+- Favorites and categories.
+- Placeholder AI targets.
+
+## Decisions to re-open before future product work
 
 Ask the user before assuming:
 
-- Whether the fast selected-text flow should remain a native popup or change shape.
-- Which templates are default and how opinionated they should be.
-- Whether history exists, when prompts are saved, and whether saving is automatic or explicit.
-- Whether template management is simple or advanced.
-- Which AI handoff targets matter.
-- Whether favorites/categories/search are important for MVP.
-- How polished the UX must be before shipping/demo.
-- Whether any current React Native screens should be kept, redesigned, or removed.
+- Whether History should return, what job it serves, and whether saving is explicit or automatic.
+- Whether Settings needs a standalone screen again.
+- Whether per-target AI handoff settings are needed.
+- Whether favorites/categories or richer template organization are important.
+- Whether default templates should be changed, trimmed, or made more opinionated.
+- Whether the fast selected-text flow should change away from the native popup.
+- Whether any handoff should go beyond explicit user-controlled copy/share/open behavior.
