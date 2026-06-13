@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -97,7 +97,7 @@ type ManagementTabParamList = {
 
 const Tab = createBottomTabNavigator<ManagementTabParamList>();
 
-export default function App() {
+function ManagementApp() {
   const [localSourceText, setLocalSourceText] = useState("");
   const selectedText = localSourceText;
   const hasPromptSourceText = selectedText.trim().length > 0;
@@ -631,21 +631,17 @@ export default function App() {
     }
   }
 
-  return (
-    <SafeAreaProvider>
-      <SafeAreaInsetsContext.Consumer>
-        {(insets) => {
-          const safeAreaInsets = insets ?? { bottom: 0, left: 0, right: 0, top: 0 };
-          const tabContentStyle = getManagementTabContentStyle(safeAreaInsets);
+  const safeAreaInsets = useSafeAreaInsets();
+  const tabContentStyle = getManagementTabContentStyle(safeAreaInsets);
 
-          return (
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={styles.container}
-            >
-              <StatusBar backgroundColor={colors.background} barStyle="dark-content" />
-              <NavigationContainer>
-                <Tab.Navigator
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <StatusBar backgroundColor={colors.background} barStyle="dark-content" />
+      <NavigationContainer>
+        <Tab.Navigator
           initialRouteName="Templates"
           screenOptions={{
             headerShown: false,
@@ -1060,12 +1056,16 @@ export default function App() {
               </ScreenContainer>
             )}
           </Tab.Screen>
-                </Tab.Navigator>
-              </NavigationContainer>
-            </KeyboardAvoidingView>
-          );
-        }}
-      </SafeAreaInsetsContext.Consumer>
+        </Tab.Navigator>
+      </NavigationContainer>
+    </KeyboardAvoidingView>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ManagementApp />
     </SafeAreaProvider>
   );
 }
