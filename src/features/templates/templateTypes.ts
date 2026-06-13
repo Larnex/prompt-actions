@@ -14,7 +14,6 @@ export type PromptTemplate = {
   title: string;
   category: TemplateCategory;
   body: string;
-  isFavorite: boolean;
   isDefault: boolean;
   isEnabledInPopup: boolean;
   sortOrder: number;

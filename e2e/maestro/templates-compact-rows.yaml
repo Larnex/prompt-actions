@@ -22,8 +22,6 @@ appId: com.promptactions.app
 - assertVisible: "Explain code"
 - assertVisible: "Explain the selected code or technical text.*"
 - tapOn:
-    id: "template-management-favorite-button"
-- tapOn:
     id: "template-management-popup-toggle-button"
 - scrollUntilVisible:
     element: "Off"

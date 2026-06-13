@@ -5,7 +5,6 @@ export type TemplateEditorDraft = {
   title: string;
   category: TemplateCategory;
   body: string;
-  isFavorite: boolean;
   isEnabledInPopup: boolean;
 };
 
@@ -20,7 +19,6 @@ export function draftFromTemplate(template: PromptTemplate): TemplateEditorDraft
     title: template.title,
     category: template.category,
     body: template.body,
-    isFavorite: template.isFavorite,
     isEnabledInPopup: template.isEnabledInPopup,
   };
 }
@@ -30,7 +28,6 @@ export function createEmptyTemplateDraft(): TemplateEditorDraft {
     title: '',
     category: 'Reading',
     body: '',
-    isFavorite: false,
     isEnabledInPopup: true,
   };
 }
@@ -55,7 +52,6 @@ export function createPromptTemplateFromDraft(
     title: draft.title.trim(),
     category: draft.category,
     body: draft.body,
-    isFavorite: draft.isFavorite,
     isDefault: false,
     isEnabledInPopup: draft.isEnabledInPopup,
     sortOrder: getNextTemplateSortOrder(existingTemplates),
@@ -74,7 +70,6 @@ export function updatePromptTemplateFromDraft(
     title: draft.title.trim(),
     category: draft.category,
     body: draft.body,
-    isFavorite: draft.isFavorite,
     isEnabledInPopup: draft.isEnabledInPopup,
     updatedAt: timestamp,
   };

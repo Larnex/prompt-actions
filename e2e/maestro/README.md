@@ -33,7 +33,7 @@ Top-level scenario flows:
 - `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the settings reset action, then verifies the default returns and the custom template remains.
 - `history-save-copy-delete-clear.yaml` uses the visible React Native local source-text input to generate a prompt, then validates explicit save, copy, delete, cancel-clear, and confirm-clear history behavior.
-- `management-ui-cleanup.yaml` validates the React Native management app shell, bottom tabs for Templates/History/Favorites/Settings, local draft preview copy, settings AI-target helper copy, and absence of the removed storage-smoke debug UI.
+- `management-ui-cleanup.yaml` validates the React Native management app shell, bottom tabs for Templates/History/Settings, local draft preview copy, settings AI-target helper copy, and absence of removed Favorites and storage-smoke surfaces.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
 - `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row reaches generated-prompt handoff actions, visible-back and Android Back return from generated state to template selection, and bottom actions remain reachable with long selected text.
 - `native-popup-extra-long-actions.yaml` asserts the focused extra-long selected-text reachability path after local adb process-text launch: selecting a template reaches generated-prompt state and repeated scroll gestures reveal `Copy prompt` and `Share` without tapping handoff actions.
@@ -57,7 +57,7 @@ Shared subflows:
 - Template duplicate/delete flows in the React Native full app.
 - Reset-default-template behavior from the React Native settings section, including explicit confirmation, cancel, local success status, restored bundled defaults, preserved custom templates, and continued settings toggle usability.
 - React Native history behavior through visible product UI: local source text prompt generation, explicit save, copy feedback, delete one, cancel clear, and confirm clear.
-- React Native management UI cleanup behavior: the full app opens on Templates, exposes History/Favorites/Settings through the bottom tab shell, frames local source text as a local draft/preview utility, keeps settings product-facing, and does not show the old storage-smoke debug UI on launch.
+- React Native management UI cleanup behavior: the full app opens on Templates, exposes History/Settings through the bottom tab shell, does not expose Favorites, frames local source text as a local draft/preview utility, keeps settings product-facing, and does not show the old storage-smoke debug UI on launch.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 - Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
 - Native popup visual color and exact dialog-size polish from task 061 is primarily validated by code inspection/build checks because Maestro cannot assert native drawable colors or dialog dimensions without test IDs or screenshot-diff tooling. `native-popup-m16-polish.yaml` covers the strongest practical smoke behavior around the visual/navigation changes: the smaller popup still exposes template rows, keeps `Manage templates` reachable, transitions to generated prompt state, returns to template selection through both the visible back affordance and Android Back, and keeps Copy/Share reachable for long selected text.
@@ -68,7 +68,7 @@ Prefer small flows such as:
 
 - Validation-only: open editor, save blank, assert title/body errors.
 - Create-only: start from clean management state, create one deterministic template, assert management root and searchable result.
-- Edit-only: seed one deterministic template through a shared helper, edit fields, save, reopen/assert persisted title/category/body/favorite state.
+- Edit-only: seed one deterministic template through a shared helper, edit fields, save, reopen/assert persisted title/category/body/popup visibility state.
 
 Avoid using one flow to create data and then edit the same data unless the task specifically validates persistence across that create/edit journey.
 

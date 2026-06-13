@@ -12,7 +12,6 @@ const baseTemplate: PromptTemplate = {
   title: 'Test Template',
   category: 'Reading',
   body: 'Selected text:\n{{selection}}',
-  isFavorite: false,
   isDefault: true,
   isEnabledInPopup: true,
   sortOrder: 10,

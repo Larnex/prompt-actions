@@ -2,21 +2,15 @@ import type { PromptTemplate } from './templateTypes';
 
 export type TemplateFilterOptions = {
   searchQuery: string;
-  favoriteTemplateIds: ReadonlySet<string>;
-  showFavoritesOnly: boolean;
 };
 
 export function filterTemplates(
   templates: PromptTemplate[],
-  { searchQuery, favoriteTemplateIds, showFavoritesOnly }: TemplateFilterOptions,
+  { searchQuery }: TemplateFilterOptions,
 ): PromptTemplate[] {
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
 
   return templates.filter((template) => {
-    if (showFavoritesOnly && !favoriteTemplateIds.has(template.id)) {
-      return false;
-    }
-
     if (normalizedQuery.length === 0) {
       return true;
     }

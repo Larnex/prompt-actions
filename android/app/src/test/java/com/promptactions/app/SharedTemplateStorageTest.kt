@@ -58,6 +58,21 @@ class SharedTemplateStorageTest {
   }
 
   @Test
+  fun ignoresLegacyFavoriteColumnWhenReadablePopupRowsExist() {
+    createLegacyPromptTemplatesTableWithFavoriteColumn()
+    insertTemplate(id = "legacy", title = "Legacy", body = "Legacy {{selection}}", popupEnabled = true, sortOrder = 1)
+
+    val result = SharedTemplateStorage(context).loadPopupEnabledTemplates()
+
+    assertEquals(
+      PopupTemplateLoadResult.Available(
+        listOf(PopupTemplate(id = "legacy", title = "Legacy", body = "Legacy {{selection}}"))
+      ),
+      result
+    )
+  }
+
+  @Test
   fun returnsAvailableEmptyTemplatesWhenReadableStorageHasNoPopupEnabledTemplates() {
     createPromptTemplatesTable()
     insertTemplate(id = "hidden", title = "Hidden", body = "Hidden {{selection}}", popupEnabled = false, sortOrder = 1)
@@ -154,6 +169,23 @@ class SharedTemplateStorageTest {
         CREATE TABLE ${NativePopupTemplateContract.tableName} (
           ${NativePopupTemplateContract.idColumn} TEXT PRIMARY KEY,
           ${NativePopupTemplateContract.titleColumn} TEXT,
+          ${NativePopupTemplateContract.bodyColumn} TEXT,
+          ${NativePopupTemplateContract.popupEnabledColumn} INTEGER,
+          ${NativePopupTemplateContract.sortOrderColumn} INTEGER
+        )
+        """.trimIndent()
+      )
+    }
+  }
+
+  private fun createLegacyPromptTemplatesTableWithFavoriteColumn() {
+    SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { database ->
+      database.execSQL(
+        """
+        CREATE TABLE ${NativePopupTemplateContract.tableName} (
+          ${NativePopupTemplateContract.idColumn} TEXT PRIMARY KEY,
+          ${NativePopupTemplateContract.titleColumn} TEXT,
+          is_favorite INTEGER,
           ${NativePopupTemplateContract.bodyColumn} TEXT,
           ${NativePopupTemplateContract.popupEnabledColumn} INTEGER,
           ${NativePopupTemplateContract.sortOrderColumn} INTEGER

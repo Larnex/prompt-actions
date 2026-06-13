@@ -14,7 +14,6 @@ type TemplateManagementListProps = {
   onEditTemplate: (template: PromptTemplate) => void;
   onDuplicateTemplate: (template: PromptTemplate) => void;
   onRequestDeleteTemplate: (template: PromptTemplate) => void;
-  onToggleFavorite: (template: PromptTemplate) => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
   pendingDeleteTemplateId?: string | null;
   updatingTemplateId?: string | null;
@@ -31,25 +30,17 @@ export function TemplateManagementList({
   templates,
   onCreateTemplate,
   onEditTemplate,
-  onToggleFavorite,
   onTogglePopupEnabled,
   updatingTemplateId = null,
 }: TemplateManagementListProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const favoriteTemplateIds = useMemo(
-    () => new Set(templates.filter((template) => template.isFavorite).map((template) => template.id)),
-    [templates],
-  );
-
   const filteredTemplates = useMemo(
     () =>
       filterTemplates(templates, {
         searchQuery,
-        favoriteTemplateIds,
-        showFavoritesOnly: false,
       }),
-    [favoriteTemplateIds, searchQuery, templates],
+    [searchQuery, templates],
   );
 
   const popupSections = useMemo<PopupSection[]>(
@@ -71,7 +62,6 @@ export function TemplateManagementList({
   );
 
   const popupEnabledCount = templates.filter((template) => template.isEnabledInPopup).length;
-  const favoriteCount = templates.filter((template) => template.isFavorite).length;
   const isUpdating = updatingTemplateId !== null;
 
   return (
@@ -92,7 +82,7 @@ export function TemplateManagementList({
           />
         </View>
         <Text style={styles.summaryText}>
-          {templates.length} templates · {popupEnabledCount} shown · {favoriteCount} favorites
+          {templates.length} templates · {popupEnabledCount} shown
         </Text>
       </View>
 
@@ -129,7 +119,6 @@ export function TemplateManagementList({
                       disabled={isUpdating}
                       key={template.id}
                       onEditTemplate={onEditTemplate}
-                      onToggleFavorite={onToggleFavorite}
                       onTogglePopupEnabled={onTogglePopupEnabled}
                       template={template}
                     />
@@ -150,7 +139,6 @@ export function TemplateManagementList({
 type TemplateCompactRowProps = {
   disabled: boolean;
   onEditTemplate: (template: PromptTemplate) => void;
-  onToggleFavorite: (template: PromptTemplate) => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
   template: PromptTemplate;
 };
@@ -158,7 +146,6 @@ type TemplateCompactRowProps = {
 function TemplateCompactRow({
   disabled,
   onEditTemplate,
-  onToggleFavorite,
   onTogglePopupEnabled,
   template,
 }: TemplateCompactRowProps) {
@@ -179,26 +166,6 @@ function TemplateCompactRow({
       ]}
       testID="template-management-card"
     >
-      <Pressable
-        accessibilityLabel={`${template.isFavorite ? 'Remove favorite' : 'Add favorite'} ${template.title}`}
-        accessibilityRole="button"
-        disabled={disabled}
-        onPress={(event) => {
-          event.stopPropagation();
-          onToggleFavorite(template);
-        }}
-        style={({ pressed }) => [
-          styles.favoriteButton,
-          template.isFavorite ? styles.favoriteButtonActive : null,
-          pressed ? styles.pressed : null,
-        ]}
-        testID="template-management-favorite-button"
-      >
-        <Text style={template.isFavorite ? styles.favoriteTextActive : styles.favoriteText}>
-          {template.isFavorite ? '★' : '☆'}
-        </Text>
-      </Pressable>
-
       <View style={styles.categoryIcon}>
         <Text style={styles.categoryIconText}>{getCategoryIcon(template.category)}</Text>
       </View>
@@ -314,29 +281,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
-  },
-  favoriteButton: {
-    alignItems: 'center',
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  favoriteButtonActive: {
-    backgroundColor: '#fffbeb',
-    borderColor: '#f59e0b',
-  },
-  favoriteText: {
-    color: colors.textSubtle,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  favoriteTextActive: {
-    color: '#d97706',
-    fontSize: 20,
-    fontWeight: '800',
   },
   categoryIcon: {
     alignItems: 'center',

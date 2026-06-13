@@ -103,15 +103,6 @@ export function TemplateEditor({
 
       <View style={styles.toggleGroup}>
         <ToggleRow
-          body="Pin this template in Favorites."
-          isOn={draft.isFavorite}
-          onPress={() => {
-            setDraft((currentDraft) => ({ ...currentDraft, isFavorite: !currentDraft.isFavorite }));
-          }}
-          title={draft.isFavorite ? 'Favorite on' : 'Favorite off'}
-          testID="template-editor-favorite-toggle"
-        />
-        <ToggleRow
           body="Control whether this template appears in the selected-text popup."
           isOn={draft.isEnabledInPopup}
           onPress={() => {

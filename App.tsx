@@ -40,12 +40,10 @@ import {
   createPromptTemplateFromDraft,
   duplicatePromptTemplate,
   generatePromptFromTemplate,
-  getTemplateBodyPreview,
   TemplateEditor,
   TemplateManagementList,
   TemplatePicker,
   updatePromptTemplateFromDraft,
-  updateTemplateFavoriteState,
   updateTemplatePopupEnabledState,
   type PromptInterpolationResult,
   type PromptTemplate,
@@ -54,10 +52,7 @@ import {
 import {
   AppHeader,
   Card,
-  CompactRow,
-  EmptyState,
   ScreenContainer,
-  SectionHeader,
   colors,
 } from "./src/shared/ui";
 
@@ -94,7 +89,6 @@ type SettingsState =
 type ManagementTabParamList = {
   Templates: undefined;
   History: undefined;
-  Favorites: undefined;
   Settings: undefined;
 };
 
@@ -435,20 +429,6 @@ export default function App() {
     }
   }
 
-  async function handleToggleFavorite(template: PromptTemplate) {
-    if (updatingTemplateId) {
-      return;
-    }
-
-    const updatedTemplate = updateTemplateFavoriteState(
-      template,
-      !template.isFavorite,
-      new Date().toISOString(),
-    );
-
-    await persistTemplateUpdate(updatedTemplate, `${updatedTemplate.title} favorite setting saved.`);
-  }
-
   async function handleTogglePopupEnabled(template: PromptTemplate) {
     if (updatingTemplateId) {
       return;
@@ -648,11 +628,6 @@ export default function App() {
     }
   }
 
-  const favoriteTemplates =
-    storedTemplatesState.status === "success"
-      ? storedTemplatesState.templates.filter((template) => template.isFavorite)
-      : [];
-
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -801,9 +776,6 @@ export default function App() {
                             setPendingDeleteTemplateId(template.id);
                             setTemplateStorageStatus(null);
                           }}
-                          onToggleFavorite={(template) => {
-                            void handleToggleFavorite(template);
-                          }}
                           onTogglePopupEnabled={(template) => {
                             void handleTogglePopupEnabled(template);
                           }}
@@ -842,9 +814,6 @@ export default function App() {
                       <TemplatePicker
                         canGeneratePrompt={hasPromptSourceText}
                         onSelectTemplate={handleSelectTemplate}
-                        onToggleFavorite={(template) => {
-                          void handleToggleFavorite(template);
-                        }}
                         onTogglePopupEnabled={(template) => {
                           void handleTogglePopupEnabled(template);
                         }}
@@ -1042,64 +1011,6 @@ export default function App() {
                         setHistoryStatus("Tap Confirm clear all to delete every saved history item.");
                       }}
                     />
-                  </Card>
-                </ScrollView>
-              </ScreenContainer>
-            )}
-          </Tab.Screen>
-
-          <Tab.Screen
-            name="Favorites"
-            options={{
-              tabBarIcon: ({ color }) => <AppTabIcon color={color} label="★" />,
-              title: "Favorites",
-            }}
-          >
-            {() => (
-              <ScreenContainer>
-                <ScrollView contentContainerStyle={styles.tabContent} keyboardShouldPersistTaps="handled">
-                  <AppHeader
-                    eyebrow="Quick access"
-                    subtitle="Favorite templates you mark in Templates appear here for the next redesign slice."
-                    title="Favorites"
-                  />
-                  <Card testID="favorites-tab-root">
-                    <SectionHeader
-                      count={favoriteTemplates.length}
-                      helperText="Use Templates to add or remove favorites. Full favorite row actions come in the dedicated Favorites task."
-                      title="Favorite templates"
-                    />
-                    {storedTemplatesState.status === "loading" ? (
-                      <EmptyState
-                        body="Favorites will appear after local templates finish loading."
-                        title="Loading favorites"
-                      />
-                    ) : null}
-                    {storedTemplatesState.status === "failure" ? (
-                      <EmptyState
-                        body="Local templates could not be opened, so favorites are unavailable right now."
-                        title="Favorites unavailable"
-                      />
-                    ) : null}
-                    {storedTemplatesState.status === "success" && favoriteTemplates.length === 0 ? (
-                      <EmptyState
-                        body="Mark templates as favorites in Templates to see them here."
-                        title="No favorites yet"
-                      />
-                    ) : null}
-                    {favoriteTemplates.map((template) => (
-                      <CompactRow
-                        body={getTemplateBodyPreview(template.body)}
-                        key={template.id}
-                        leading={<Text style={styles.favoriteGlyph}>★</Text>}
-                        title={template.title}
-                        trailing={
-                          <Text style={styles.favoriteMeta}>
-                            {template.isEnabledInPopup ? "Shown" : "Hidden"}
-                          </Text>
-                        }
-                      />
-                    ))}
                   </Card>
                 </ScrollView>
               </ScreenContainer>
@@ -1431,16 +1342,6 @@ const styles = StyleSheet.create({
   },
   statusTextFailure: {
     color: "#b91c1c",
-  },
-  favoriteGlyph: {
-    color: colors.primary,
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  favoriteMeta: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "700",
   },
   emptyBox: {
     borderWidth: 1,

@@ -24,7 +24,6 @@ export type PromptTemplateRow = {
   title: string;
   category: string;
   body: string;
-  is_favorite: number;
   is_default: number;
   is_enabled_in_popup: number;
   sort_order: number;
@@ -45,7 +44,6 @@ export function promptTemplateToRow(template: PromptTemplate): PromptTemplateRow
     title: template.title,
     category: template.category,
     body: template.body,
-    is_favorite: booleanToSqlInteger(template.isFavorite),
     is_default: booleanToSqlInteger(template.isDefault),
     is_enabled_in_popup: booleanToSqlInteger(template.isEnabledInPopup),
     sort_order: template.sortOrder,
@@ -78,7 +76,6 @@ export function promptTemplateFromRow(row: PromptTemplateRow): PromptTemplate {
     title: row.title,
     category: normalizeTemplateCategory(row.category),
     body: row.body,
-    isFavorite: sqlIntegerToBoolean(row.is_favorite),
     isDefault: sqlIntegerToBoolean(row.is_default),
     isEnabledInPopup: sqlIntegerToBoolean(row.is_enabled_in_popup),
     sortOrder: row.sort_order,

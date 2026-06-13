@@ -16,7 +16,6 @@ const VALID_DRAFT: TemplateEditorDraft = {
   title: ' Explain docs ',
   category: 'Study',
   body: 'Explain this:\n{{selection}}',
-  isFavorite: true,
   isEnabledInPopup: false,
 };
 
@@ -26,7 +25,6 @@ describe('template editor state', () => {
       title: '',
       category: 'Reading',
       body: '',
-      isFavorite: false,
       isEnabledInPopup: true,
     });
   });
@@ -38,7 +36,6 @@ describe('template editor state', () => {
       title: template.title,
       category: template.category,
       body: template.body,
-      isFavorite: template.isFavorite,
       isEnabledInPopup: template.isEnabledInPopup,
     });
   });
@@ -49,7 +46,6 @@ describe('template editor state', () => {
         title: ' ',
         category: 'Reading',
         body: ' ',
-        isFavorite: false,
         isEnabledInPopup: true,
       }),
     ).toEqual({
@@ -76,7 +72,6 @@ describe('template editor state', () => {
       title: 'Explain docs',
       category: 'Study',
       body: VALID_DRAFT.body,
-      isFavorite: true,
       isDefault: false,
       isEnabledInPopup: false,
       sortOrder: 61,
@@ -112,7 +107,6 @@ describe('template editor state', () => {
       title: 'Explain docs',
       category: 'Study',
       body: VALID_DRAFT.body,
-      isFavorite: true,
       isEnabledInPopup: false,
       updatedAt: TIMESTAMP,
     });

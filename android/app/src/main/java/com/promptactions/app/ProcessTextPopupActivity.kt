@@ -1101,7 +1101,7 @@ class ProcessTextPopupActivity : Activity() {
     return when {
       normalizedIdentity.hasAnyTemplateKeyword("summarize", "summary") -> "Σ"
       normalizedIdentity.hasAnyTemplateKeyword("coding", "code") -> "</>"
-      normalizedIdentity.hasAnyTemplateKeyword("study", "notes") -> "★"
+      normalizedIdentity.hasAnyTemplateKeyword("study", "notes") -> "N"
       normalizedIdentity.hasAnyTemplateKeyword("simple", "explain", "terms") -> "?"
       normalizedIdentity.hasAnyTemplateKeyword("critique", "argument", "analyze", "analysis") -> "!"
       normalizedIdentity.hasAnyTemplateKeyword("translate", "translation") -> "⇄"

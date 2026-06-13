@@ -10,7 +10,6 @@ export function duplicatePromptTemplate(
     title: createDuplicateTemplateTitle(sourceTemplate.title, existingTemplates),
     category: sourceTemplate.category,
     body: sourceTemplate.body,
-    isFavorite: sourceTemplate.isFavorite,
     isDefault: false,
     isEnabledInPopup: sourceTemplate.isEnabledInPopup,
     sortOrder: getNextTemplateSortOrder(existingTemplates),

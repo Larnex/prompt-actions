@@ -31,8 +31,6 @@ appId: com.promptactions.app
 - hideKeyboard
 - assertVisible:
     id: "template-editor-selection-warning"
-- tapOn:
-    id: "template-editor-favorite-toggle"
 - scrollUntilVisible:
     element:
       id: "template-editor-save-button"

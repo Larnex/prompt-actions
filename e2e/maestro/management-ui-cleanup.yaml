@@ -6,8 +6,8 @@ appId: com.promptactions.app
 - assertVisible: "Prompt Actions"
 - assertVisible: "Templates"
 - assertVisible: "History"
-- assertVisible: "Favorites"
 - assertVisible: "Settings"
+- assertNotVisible: "Favorites"
 - assertVisible: "Manage templates for the native selected-text popup.*"
 - assertNotVisible: "Android MVP management shell"
 - assertNotVisible: "Storage runtime smoke"
@@ -22,10 +22,6 @@ appId: com.promptactions.app
 - assertVisible:
     id: "history-section-root"
 - assertVisible: "Saved prompts stay on this device.*"
-- tapOn: "Favorites"
-- assertVisible:
-    id: "favorites-tab-root"
-- assertVisible: "Favorite templates"
 - tapOn: "Settings"
 - assertVisible:
     id: "settings-section-root"

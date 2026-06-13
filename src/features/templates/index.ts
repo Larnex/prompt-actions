@@ -18,8 +18,5 @@ export {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
-export {
-  updateTemplateFavoriteState,
-  updateTemplatePopupEnabledState,
-} from './templateStateUpdates';
+export { updateTemplatePopupEnabledState } from './templateStateUpdates';
 export { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from './templateTypes';

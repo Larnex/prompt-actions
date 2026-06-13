@@ -27,7 +27,6 @@ describe('template storage mapping', () => {
       ...DEFAULT_PROMPT_TEMPLATES[0],
       id: 'visible-template',
       title: 'Visible Template',
-      isFavorite: true,
       isDefault: true,
       isEnabledInPopup: true,
       sortOrder: 7,
@@ -64,15 +63,15 @@ describe('template storage mapping', () => {
       },
     ]);
   });
-  it('maps prompt template booleans to SQLite integer flags', () => {
+
+  it('maps prompt template booleans to SQLite integer flags without a favorite column', () => {
     const row = promptTemplateToRow({
       ...DEFAULT_PROMPT_TEMPLATES[0],
-      isFavorite: true,
       isDefault: true,
       isEnabledInPopup: false,
     });
 
-    expect(row.is_favorite).toBe(1);
+    expect(row).not.toHaveProperty('is_favorite');
     expect(row.is_default).toBe(1);
     expect(row.is_enabled_in_popup).toBe(0);
   });
@@ -83,7 +82,6 @@ describe('template storage mapping', () => {
       title: 'Stored Template',
       category: 'Coding',
       body: 'Explain this:\n{{selection}}',
-      is_favorite: 0,
       is_default: 1,
       is_enabled_in_popup: 1,
       sort_order: 42,
@@ -96,12 +94,38 @@ describe('template storage mapping', () => {
       title: 'Stored Template',
       category: 'Coding',
       body: 'Explain this:\n{{selection}}',
-      isFavorite: false,
       isDefault: true,
       isEnabledInPopup: true,
       sortOrder: 42,
       createdAt: '2026-06-04T00:00:00.000Z',
       updatedAt: '2026-06-04T00:00:00.000Z',
+    });
+  });
+
+  it('ignores a legacy favorite column while preserving current template fields', () => {
+    const legacyRow = {
+      id: 'legacy-template',
+      title: 'Legacy Template',
+      category: 'Writing',
+      body: 'Rewrite {{selection}}',
+      is_favorite: 1,
+      is_default: 0,
+      is_enabled_in_popup: 0,
+      sort_order: 99,
+      created_at: '2026-06-01T00:00:00.000Z',
+      updated_at: '2026-06-02T00:00:00.000Z',
+    };
+
+    expect(promptTemplateFromRow(legacyRow)).toEqual({
+      id: 'legacy-template',
+      title: 'Legacy Template',
+      category: 'Writing',
+      body: 'Rewrite {{selection}}',
+      isDefault: false,
+      isEnabledInPopup: false,
+      sortOrder: 99,
+      createdAt: '2026-06-01T00:00:00.000Z',
+      updatedAt: '2026-06-02T00:00:00.000Z',
     });
   });
 
@@ -112,7 +136,6 @@ describe('template storage mapping', () => {
         title: 'Unknown Category',
         category: 'Unexpected',
         body: '{{selection}}',
-        is_favorite: 0,
         is_default: 0,
         is_enabled_in_popup: 1,
         sort_order: 0,
@@ -126,7 +149,6 @@ describe('template storage mapping', () => {
     const editedDefault = {
       ...DEFAULT_PROMPT_TEMPLATES[0],
       title: 'Edited locally',
-      isFavorite: true,
       isEnabledInPopup: false,
     };
 
@@ -136,7 +158,6 @@ describe('template storage mapping', () => {
     expect(resetRow).toEqual(promptTemplateToRow(DEFAULT_PROMPT_TEMPLATES[0]));
     expect(resetRow.id).toBe(editedRow.id);
     expect(resetRow.title).toBe(DEFAULT_PROMPT_TEMPLATES[0].title);
-    expect(resetRow.is_favorite).toBe(DEFAULT_PROMPT_TEMPLATES[0].isFavorite ? 1 : 0);
     expect(resetRow.is_enabled_in_popup).toBe(DEFAULT_PROMPT_TEMPLATES[0].isEnabledInPopup ? 1 : 0);
     expect(resetRow.title).not.toBe(editedRow.title);
     expect(resetRow.is_enabled_in_popup).not.toBe(editedRow.is_enabled_in_popup);

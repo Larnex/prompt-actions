@@ -7,8 +7,6 @@ describe('filterTemplates', () => {
   it('filters templates by title case-insensitively', () => {
     const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, {
       searchQuery: 'sUmMaRiZe',
-      favoriteTemplateIds: new Set<string>(),
-      showFavoritesOnly: false,
     });
 
     expect(results.map((template) => template.title)).toEqual(['Summarize']);
@@ -17,30 +15,18 @@ describe('filterTemplates', () => {
   it('filters templates by category case-insensitively', () => {
     const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, {
       searchQuery: 'coding',
-      favoriteTemplateIds: new Set<string>(),
-      showFavoritesOnly: false,
     });
 
     expect(results.map((template) => template.category)).toEqual(['Coding']);
   });
 
-  it('can show only favorite templates', () => {
+  it('returns every template when search is blank', () => {
     const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, {
-      searchQuery: '',
-      favoriteTemplateIds: new Set(['default-coding-explain-code']),
-      showFavoritesOnly: true,
+      searchQuery: '   ',
     });
 
-    expect(results.map((template) => template.id)).toEqual(['default-coding-explain-code']);
-  });
-
-  it('combines search and favorites-only filtering', () => {
-    const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, {
-      searchQuery: 'explain',
-      favoriteTemplateIds: new Set(['default-coding-explain-code', 'default-reading-summarize']),
-      showFavoritesOnly: true,
-    });
-
-    expect(results.map((template) => template.id)).toEqual(['default-coding-explain-code']);
+    expect(results.map((template) => template.id)).toEqual(
+      DEFAULT_PROMPT_TEMPLATES.map((template) => template.id),
+    );
   });
 });
