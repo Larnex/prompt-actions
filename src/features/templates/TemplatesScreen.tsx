@@ -47,7 +47,9 @@ export function TemplatesScreen({
   const [storedTemplatesState, setStoredTemplatesState] =
     useState<StoredTemplatesState>({ status: 'loading' });
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
-  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(externalStatusMessage);
+  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(
+    externalStatusMessage,
+  );
   const [templateEditorState, setTemplateEditorState] =
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
@@ -55,6 +57,13 @@ export function TemplatesScreen({
 
   useEffect(() => {
     let isMounted = true;
+
+    setStoredTemplatesState({ status: 'loading' });
+    setUpdatingTemplateId(null);
+    setTemplateEditorState(null);
+    setTemplateEditorError(null);
+    setPendingDeleteTemplateId(null);
+    setTemplateStorageStatus(externalStatusMessage);
 
     async function loadTemplates() {
       const nextState = await loadStoredTemplatesState(templateStorage);
@@ -69,7 +78,7 @@ export function TemplatesScreen({
     return () => {
       isMounted = false;
     };
-  }, [reloadToken]);
+  }, [externalStatusMessage, reloadToken]);
 
   async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
     const nextState = await loadStoredTemplatesState(templateStorage);
@@ -90,9 +99,7 @@ export function TemplatesScreen({
 
     await persistTemplateUpdate(
       updatedTemplate,
-      `${updatedTemplate.title} ${
-        updatedTemplate.isEnabledInPopup ? 'will appear in the native popup.' : 'is hidden from the native popup.'
-      }`,
+      getPopupVisibilityStatusMessage(updatedTemplate),
     );
   }
 
@@ -227,6 +234,9 @@ export function TemplatesScreen({
     }
   }
 
+  const editingTemplate =
+    templateEditorState?.mode === 'edit' ? templateEditorState.template : null;
+
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
@@ -271,15 +281,11 @@ export function TemplatesScreen({
                 <View style={styles.editorPanel}>
                   <TemplateEditor
                     isDeleteConfirmationVisible={
-                      templateEditorState.mode === 'edit' &&
-                      pendingDeleteTemplateId === templateEditorState.template.id
+                      editingTemplate !== null &&
+                      pendingDeleteTemplateId === editingTemplate.id
                     }
                     isSaving={updatingTemplateId !== null}
-                    key={
-                      templateEditorState.mode === 'edit'
-                        ? `edit-${templateEditorState.template.id}`
-                        : 'create'
-                    }
+                    key={editingTemplate === null ? 'create' : `edit-${editingTemplate.id}`}
                     mode={templateEditorState.mode}
                     onCancel={() => {
                       setTemplateEditorState(null);
@@ -289,36 +295,32 @@ export function TemplatesScreen({
                       setPendingDeleteTemplateId(null);
                     }}
                     onConfirmDelete={
-                      templateEditorState.mode === 'edit'
-                        ? () => {
-                            void handleConfirmDeleteTemplate(templateEditorState.template);
+                      editingTemplate === null
+                        ? undefined
+                        : () => {
+                            void handleConfirmDeleteTemplate(editingTemplate);
                           }
-                        : undefined
                     }
                     onDuplicate={
-                      templateEditorState.mode === 'edit'
-                        ? () => {
-                            void handleDuplicateTemplate(templateEditorState.template);
+                      editingTemplate === null
+                        ? undefined
+                        : () => {
+                            void handleDuplicateTemplate(editingTemplate);
                           }
-                        : undefined
                     }
                     onRequestDelete={
-                      templateEditorState.mode === 'edit'
-                        ? () => {
-                            setPendingDeleteTemplateId(templateEditorState.template.id);
+                      editingTemplate === null
+                        ? undefined
+                        : () => {
+                            setPendingDeleteTemplateId(editingTemplate.id);
                             setTemplateStorageStatus(null);
                           }
-                        : undefined
                     }
                     onSave={(draft) => {
                       void handleSaveTemplateEditorDraft(draft);
                     }}
                     saveError={templateEditorError}
-                    template={
-                      templateEditorState.mode === 'edit'
-                        ? templateEditorState.template
-                        : undefined
-                    }
+                    template={editingTemplate ?? undefined}
                   />
                 </View>
               ) : null}
@@ -350,6 +352,14 @@ export function TemplatesScreen({
       </ScrollView>
     </ScreenContainer>
   );
+}
+
+function getPopupVisibilityStatusMessage(template: PromptTemplate) {
+  if (template.isEnabledInPopup) {
+    return `${template.title} will appear in the native popup.`;
+  }
+
+  return `${template.title} is hidden from the native popup.`;
 }
 
 function getTemplateStorageStatusTextStyle(message: string) {

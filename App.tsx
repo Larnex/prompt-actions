@@ -288,7 +288,6 @@ function ManagementApp() {
               <TemplatesScreen
                 contentContainerStyle={tabContentStyle}
                 externalStatusMessage={templateResetStatus}
-                key={templateResetReloadToken}
                 reloadToken={templateResetReloadToken}
               />
             )}
