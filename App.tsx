@@ -751,35 +751,19 @@ export default function App() {
                           </View>
                         ) : null}
                         <TemplateManagementList
-                          onCancelDeleteTemplate={() => {
-                            setPendingDeleteTemplateId(null);
-                          }}
-                          onConfirmDeleteTemplate={(template) => {
-                            void handleConfirmDeleteTemplate(template);
-                          }}
                           onCreateTemplate={() => {
                             setPendingDeleteTemplateId(null);
                             setTemplateEditorError(null);
                             setTemplateEditorState({ mode: "create" });
-                          }}
-                          onDuplicateTemplate={(template) => {
-                            void handleDuplicateTemplate(template);
                           }}
                           onEditTemplate={(template) => {
                             setPendingDeleteTemplateId(null);
                             setTemplateEditorError(null);
                             setTemplateEditorState({ mode: "edit", template });
                           }}
-                          onRequestDeleteTemplate={(template) => {
-                            setTemplateEditorState(null);
-                            setTemplateEditorError(null);
-                            setPendingDeleteTemplateId(template.id);
-                            setTemplateStorageStatus(null);
-                          }}
                           onTogglePopupEnabled={(template) => {
                             void handleTogglePopupEnabled(template);
                           }}
-                          pendingDeleteTemplateId={pendingDeleteTemplateId}
                           templates={storedTemplatesState.templates}
                           updatingTemplateId={updatingTemplateId}
                         />

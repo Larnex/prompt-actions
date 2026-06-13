@@ -1,13 +1,6 @@
 import type { PromptTemplate } from './templateTypes';
 
-export type TemplateFilterOptions = {
-  searchQuery: string;
-};
-
-export function filterTemplates(
-  templates: PromptTemplate[],
-  { searchQuery }: TemplateFilterOptions,
-): PromptTemplate[] {
+export function filterTemplates(templates: PromptTemplate[], searchQuery: string): PromptTemplate[] {
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
 
   return templates.filter((template) => {

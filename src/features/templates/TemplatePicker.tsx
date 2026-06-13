@@ -23,9 +23,7 @@ export function TemplatePicker({
   const [searchQuery, setSearchQuery] = useState('');
 
   const templateGroups = useMemo(() => {
-    const filteredTemplates = filterTemplates(templates, {
-      searchQuery,
-    });
+    const filteredTemplates = filterTemplates(templates, searchQuery);
 
     return groupTemplatesByCategory(filteredTemplates);
   }, [searchQuery, templates]);
@@ -224,15 +222,6 @@ const styles = StyleSheet.create({
   templateActions: {
     width: 92,
     gap: 6,
-  },
-  smallActionButton: {
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
   },
   smallActionButtonDisabled: {
     opacity: 0.55,

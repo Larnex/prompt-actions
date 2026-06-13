@@ -8,14 +8,9 @@ import type { PromptTemplate } from './templateTypes';
 
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
-  onCancelDeleteTemplate: () => void;
-  onConfirmDeleteTemplate: (template: PromptTemplate) => void;
   onCreateTemplate: () => void;
   onEditTemplate: (template: PromptTemplate) => void;
-  onDuplicateTemplate: (template: PromptTemplate) => void;
-  onRequestDeleteTemplate: (template: PromptTemplate) => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
-  pendingDeleteTemplateId?: string | null;
   updatingTemplateId?: string | null;
 };
 
@@ -36,10 +31,7 @@ export function TemplateManagementList({
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredTemplates = useMemo(
-    () =>
-      filterTemplates(templates, {
-        searchQuery,
-      }),
+    () => filterTemplates(templates, searchQuery),
     [searchQuery, templates],
   );
 

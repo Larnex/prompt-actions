@@ -25,7 +25,7 @@ describe('duplicatePromptTemplate', () => {
       title: 'Summarize Copy',
       category: 'Reading',
       body: baseTemplate.body,
-          isDefault: false,
+      isDefault: false,
       isEnabledInPopup: false,
       sortOrder: 4,
       createdAt: timestamp,

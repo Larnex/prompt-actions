@@ -3,7 +3,7 @@ export { TemplateEditor } from './TemplateEditor';
 export { TemplateManagementList } from './TemplateManagementList';
 export { TemplatePicker } from './TemplatePicker';
 export { getTemplateBodyPreview } from './templateBodyPreview';
-export { filterTemplates, type TemplateFilterOptions } from './templateFilters';
+export { filterTemplates } from './templateFilters';
 export { groupTemplatesByCategory, type TemplateCategoryGroup } from './templateGrouping';
 export {
   generatePromptFromTemplate,
