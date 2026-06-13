@@ -3,6 +3,22 @@ import { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from 
 export const PROMPT_ACTIONS_DATABASE_NAME = 'prompt-actions.db';
 export const PROMPT_TEMPLATES_TABLE_NAME = 'prompt_templates';
 
+export const NATIVE_POPUP_TEMPLATE_REQUIRED_COLUMNS = [
+  'id',
+  'title',
+  'body',
+  'is_enabled_in_popup',
+  'sort_order',
+] as const;
+
+export const NATIVE_POPUP_TEMPLATE_CONTRACT = {
+  databaseName: PROMPT_ACTIONS_DATABASE_NAME,
+  tableName: PROMPT_TEMPLATES_TABLE_NAME,
+  requiredColumns: NATIVE_POPUP_TEMPLATE_REQUIRED_COLUMNS,
+  popupEnabledWhereClause: 'is_enabled_in_popup = 1',
+  orderByClause: 'sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC',
+} as const;
+
 export type PromptTemplateRow = {
   id: string;
   title: string;
@@ -15,6 +31,11 @@ export type PromptTemplateRow = {
   created_at: string;
   updated_at: string;
 };
+
+export type NativePopupTemplateRow = Pick<
+  PromptTemplateRow,
+  (typeof NATIVE_POPUP_TEMPLATE_REQUIRED_COLUMNS)[number]
+>;
 
 export type PersistedPromptTemplate = PromptTemplate;
 
@@ -31,6 +52,20 @@ export function promptTemplateToRow(template: PromptTemplate): PromptTemplateRow
     created_at: template.createdAt,
     updated_at: template.updatedAt,
   };
+}
+
+export function promptTemplateToNativePopupTemplateRow(template: PromptTemplate): NativePopupTemplateRow {
+  return {
+    id: template.id,
+    title: template.title,
+    body: template.body,
+    is_enabled_in_popup: booleanToSqlInteger(template.isEnabledInPopup),
+    sort_order: template.sortOrder,
+  };
+}
+
+export function getNativePopupTemplateRows(templates: PromptTemplate[]): NativePopupTemplateRow[] {
+  return templates.map(promptTemplateToNativePopupTemplateRow);
 }
 
 export function getResetDefaultTemplateRows(templates: PromptTemplate[]): PromptTemplateRow[] {

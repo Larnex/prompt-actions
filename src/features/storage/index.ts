@@ -44,11 +44,16 @@ export {
   upsertStoredTemplate,
 } from './templateSqliteStorage';
 export {
+  NATIVE_POPUP_TEMPLATE_CONTRACT,
+  NATIVE_POPUP_TEMPLATE_REQUIRED_COLUMNS,
   PROMPT_ACTIONS_DATABASE_NAME,
   PROMPT_TEMPLATES_TABLE_NAME,
+  getNativePopupTemplateRows,
   getResetDefaultTemplateRows,
   promptTemplateFromRow,
+  promptTemplateToNativePopupTemplateRow,
   promptTemplateToRow,
+  type NativePopupTemplateRow,
   type PersistedPromptTemplate,
   type PromptTemplateRow,
 } from './templateStorageTypes';

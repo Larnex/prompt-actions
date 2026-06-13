@@ -10,64 +10,135 @@ internal data class PopupTemplate(
   val body: String
 )
 
+internal object NativePopupTemplateContract {
+  const val expoSqliteDirectoryName = "SQLite"
+  const val databaseName = "prompt-actions.db"
+  const val tableName = "prompt_templates"
+  const val idColumn = "id"
+  const val titleColumn = "title"
+  const val bodyColumn = "body"
+  const val popupEnabledColumn = "is_enabled_in_popup"
+  const val sortOrderColumn = "sort_order"
+
+  val requiredColumns: Set<String> = setOf(
+    idColumn,
+    titleColumn,
+    bodyColumn,
+    popupEnabledColumn,
+    sortOrderColumn
+  )
+}
+
+internal sealed interface PopupTemplateLoadResult {
+  data class Available(val templates: List<PopupTemplate>) : PopupTemplateLoadResult
+  data object BootstrapFallback : PopupTemplateLoadResult
+  data class Unavailable(val reason: UnavailableReason) : PopupTemplateLoadResult
+}
+
+internal sealed interface UnavailableReason {
+  data object DatabaseOpenFailed : UnavailableReason
+  data class MissingRequiredColumns(val columns: Set<String>) : UnavailableReason
+  data object QueryFailed : UnavailableReason
+  data object AllPopupRowsMalformed : UnavailableReason
+}
+
 internal class SharedTemplateStorage(
   context: Context
 ) {
-  private val databaseFile = File(File(context.filesDir, EXPO_SQLITE_DIRECTORY_NAME), DATABASE_NAME)
+  private val databaseFile = File(File(context.filesDir, NativePopupTemplateContract.expoSqliteDirectoryName), NativePopupTemplateContract.databaseName)
 
   fun getPopupEnabledTemplates(): List<PopupTemplate> {
+    return when (val result = loadPopupEnabledTemplates()) {
+      is PopupTemplateLoadResult.Available -> result.templates
+      PopupTemplateLoadResult.BootstrapFallback -> emptyList()
+      is PopupTemplateLoadResult.Unavailable -> emptyList()
+    }
+  }
+
+  fun loadPopupEnabledTemplates(): PopupTemplateLoadResult {
     if (!databaseFile.isFile) {
-      return emptyList()
+      return PopupTemplateLoadResult.BootstrapFallback
     }
 
     return try {
       SQLiteDatabase.openDatabase(databaseFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { database ->
         if (!database.hasPromptTemplatesTable()) {
-          return emptyList()
+          return PopupTemplateLoadResult.BootstrapFallback
+        }
+
+        val missingColumns = database.getMissingPromptTemplateColumns()
+        if (missingColumns.isNotEmpty()) {
+          return PopupTemplateLoadResult.Unavailable(UnavailableReason.MissingRequiredColumns(missingColumns))
         }
 
         database.queryPopupEnabledTemplates()
       }
     } catch (_: RuntimeException) {
-      emptyList()
+      PopupTemplateLoadResult.Unavailable(UnavailableReason.DatabaseOpenFailed)
     }
   }
 
   private fun SQLiteDatabase.hasPromptTemplatesTable(): Boolean {
     rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
-      arrayOf(PROMPT_TEMPLATES_TABLE_NAME)
+      arrayOf(NativePopupTemplateContract.tableName)
     ).use { cursor ->
       return cursor.moveToFirst()
     }
   }
 
-  private fun SQLiteDatabase.queryPopupEnabledTemplates(): List<PopupTemplate> {
-    rawQuery(
-      """
-      SELECT id, title, body
-      FROM $PROMPT_TEMPLATES_TABLE_NAME
-      WHERE is_enabled_in_popup = 1
-      ORDER BY sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC
-      """.trimIndent(),
-      null
-    ).use { cursor ->
-      val idIndex = cursor.getColumnIndex("id")
-      val titleIndex = cursor.getColumnIndex("title")
-      val bodyIndex = cursor.getColumnIndex("body")
-
-      if (idIndex < 0 || titleIndex < 0 || bodyIndex < 0) {
-        return emptyList()
+  private fun SQLiteDatabase.getMissingPromptTemplateColumns(): Set<String> {
+    rawQuery("PRAGMA table_info(${NativePopupTemplateContract.tableName})", null).use { cursor ->
+      val nameIndex = cursor.getColumnIndex("name")
+      if (nameIndex < 0) {
+        return NativePopupTemplateContract.requiredColumns
       }
 
-      val templates = mutableListOf<PopupTemplate>()
-
+      val availableColumns = mutableSetOf<String>()
       while (cursor.moveToNext()) {
-        val template = cursor.readPopupTemplateOrNull(idIndex, titleIndex, bodyIndex) ?: continue
-        templates.add(template)
+        cursor.getString(nameIndex)?.let(availableColumns::add)
       }
 
-      return templates
+      return NativePopupTemplateContract.requiredColumns - availableColumns
+    }
+  }
+
+  private fun SQLiteDatabase.queryPopupEnabledTemplates(): PopupTemplateLoadResult {
+    return try {
+      rawQuery(
+        """
+        SELECT ${NativePopupTemplateContract.idColumn}, ${NativePopupTemplateContract.titleColumn}, ${NativePopupTemplateContract.bodyColumn}
+        FROM ${NativePopupTemplateContract.tableName}
+        WHERE ${NativePopupTemplateContract.popupEnabledColumn} = 1
+        ORDER BY ${NativePopupTemplateContract.sortOrderColumn} ASC, ${NativePopupTemplateContract.titleColumn} COLLATE NOCASE ASC, ${NativePopupTemplateContract.idColumn} COLLATE NOCASE ASC
+        """.trimIndent(),
+        null
+      ).use { cursor ->
+        val idIndex = cursor.getColumnIndex(NativePopupTemplateContract.idColumn)
+        val titleIndex = cursor.getColumnIndex(NativePopupTemplateContract.titleColumn)
+        val bodyIndex = cursor.getColumnIndex(NativePopupTemplateContract.bodyColumn)
+
+        if (idIndex < 0 || titleIndex < 0 || bodyIndex < 0) {
+          return PopupTemplateLoadResult.Unavailable(UnavailableReason.QueryFailed)
+        }
+
+        var selectedRowCount = 0
+        val templates = mutableListOf<PopupTemplate>()
+
+        while (cursor.moveToNext()) {
+          selectedRowCount += 1
+          val template = cursor.readPopupTemplateOrNull(idIndex, titleIndex, bodyIndex) ?: continue
+          templates.add(template)
+        }
+
+        if (selectedRowCount > 0 && templates.isEmpty()) {
+          PopupTemplateLoadResult.Unavailable(UnavailableReason.AllPopupRowsMalformed)
+        } else {
+          PopupTemplateLoadResult.Available(templates)
+        }
+      }
+    } catch (_: RuntimeException) {
+      PopupTemplateLoadResult.Unavailable(UnavailableReason.QueryFailed)
     }
   }
 
@@ -95,9 +166,4 @@ internal class SharedTemplateStorage(
     }
   }
 
-  private companion object {
-    private const val EXPO_SQLITE_DIRECTORY_NAME = "SQLite"
-    private const val DATABASE_NAME = "prompt-actions.db"
-    private const val PROMPT_TEMPLATES_TABLE_NAME = "prompt_templates"
-  }
 }

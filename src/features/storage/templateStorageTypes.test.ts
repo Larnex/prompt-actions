@@ -2,13 +2,68 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROMPT_TEMPLATES } from '../templates/defaultTemplates';
 import {
+  NATIVE_POPUP_TEMPLATE_CONTRACT,
+  getNativePopupTemplateRows,
   getResetDefaultTemplateRows,
   promptTemplateFromRow,
+  promptTemplateToNativePopupTemplateRow,
   promptTemplateToRow,
   type PromptTemplateRow,
 } from './templateStorageTypes';
 
 describe('template storage mapping', () => {
+  it('names the native popup template contract projection', () => {
+    expect(NATIVE_POPUP_TEMPLATE_CONTRACT).toEqual({
+      databaseName: 'prompt-actions.db',
+      tableName: 'prompt_templates',
+      requiredColumns: ['id', 'title', 'body', 'is_enabled_in_popup', 'sort_order'],
+      popupEnabledWhereClause: 'is_enabled_in_popup = 1',
+      orderByClause: 'sort_order ASC, title COLLATE NOCASE ASC, id COLLATE NOCASE ASC',
+    });
+  });
+
+  it('maps templates to the native popup projection rows without management-only fields', () => {
+    const visibleTemplate = {
+      ...DEFAULT_PROMPT_TEMPLATES[0],
+      id: 'visible-template',
+      title: 'Visible Template',
+      isFavorite: true,
+      isDefault: true,
+      isEnabledInPopup: true,
+      sortOrder: 7,
+    };
+    const hiddenTemplate = {
+      ...DEFAULT_PROMPT_TEMPLATES[1],
+      id: 'hidden-template',
+      title: 'Hidden Template',
+      isEnabledInPopup: false,
+      sortOrder: 8,
+    };
+
+    expect(promptTemplateToNativePopupTemplateRow(visibleTemplate)).toEqual({
+      id: 'visible-template',
+      title: 'Visible Template',
+      body: visibleTemplate.body,
+      is_enabled_in_popup: 1,
+      sort_order: 7,
+    });
+    expect(getNativePopupTemplateRows([visibleTemplate, hiddenTemplate])).toEqual([
+      {
+        id: 'visible-template',
+        title: 'Visible Template',
+        body: visibleTemplate.body,
+        is_enabled_in_popup: 1,
+        sort_order: 7,
+      },
+      {
+        id: 'hidden-template',
+        title: 'Hidden Template',
+        body: hiddenTemplate.body,
+        is_enabled_in_popup: 0,
+        sort_order: 8,
+      },
+    ]);
+  });
   it('maps prompt template booleans to SQLite integer flags', () => {
     const row = promptTemplateToRow({
       ...DEFAULT_PROMPT_TEMPLATES[0],
