@@ -106,13 +106,24 @@ loadDotEnv(path.join(sandcastleDir, ".env"));
 ensureGithubToken();
 
 const ensureGithubLabel = (name: string, color: string, description: string) => {
-  try {
-    execFileSync("gh", ["label", "view", name], { stdio: "ignore" });
-  } catch {
-    execFileSync("gh", ["label", "create", name, "--color", color, "--description", description], {
+  const labelsJson = execFileSync(
+    "gh",
+    ["label", "list", "--search", name, "--json", "name", "--limit", "100"],
+    { encoding: "utf8" },
+  );
+  const labels = JSON.parse(labelsJson) as Array<{ name: string }>;
+  const labelExists = labels.some((label) => label.name === name);
+
+  if (labelExists) {
+    execFileSync("gh", ["label", "edit", name, "--color", color, "--description", description], {
       stdio: "ignore",
     });
+    return;
   }
+
+  execFileSync("gh", ["label", "create", name, "--color", color, "--description", description], {
+    stdio: "ignore",
+  });
 };
 
 ensureGithubLabel(
