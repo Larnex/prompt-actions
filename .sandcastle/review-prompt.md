@@ -47,9 +47,22 @@ Review the code changes on branch `{{BRANCH}}` and improve code clarity, consist
 If you find improvements to make:
 
 1. Make the changes directly on this branch
-2. Run tests and type checking to ensure nothing is broken
-3. Commit describing the refinements
+2. Run `npm run typecheck` and `npm run test` to ensure nothing is broken
+3. Do **not** run long native Android, Gradle, adb, Maestro, Expo prebuild/regeneration, or device/emulator checks from the AFK reviewer unless the command is explicitly scoped and already known to finish quickly in this sandbox. For native/device-covered changes, verify that the implementer documented the required manual/native validation instead.
+4. Commit describing the refinements
 
-If the code is already clean and well-structured, do nothing.
+If the code is already clean and well-structured, do not make unnecessary changes. Still verify that the implementer left concrete acceptance/validation evidence for the issue.
 
-Once complete, output <promise>COMPLETE</promise>.
+Only output `status: "complete"` after review is complete. If you discover correctness problems, missing acceptance coverage, or missing required validation, comment on the issue with the blocker, output `status: "blocked"`, and stop so Sandcastle does not start another iteration.
+
+Your final response must include exactly one JSON object wrapped in `<task-result>` tags. Use this shape:
+
+<task-result>
+{"status":"complete","summary":"Review complete; branch is ready to merge."}
+</task-result>
+
+or:
+
+<task-result>
+{"status":"blocked","summary":"Review found missing required validation.","reason":"Native/manual validation evidence is missing."}
+</task-result>
