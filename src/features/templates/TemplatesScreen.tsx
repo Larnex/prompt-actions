@@ -6,6 +6,7 @@ import {
   deleteStoredTemplate,
   getAllStoredTemplates,
   initializeTemplateStorage,
+  resetDefaultStoredTemplates,
   upsertStoredTemplate,
 } from '../storage';
 import { TemplateEditor } from './TemplateEditor';
@@ -54,6 +55,7 @@ export function TemplatesScreen({
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
   const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<string | null>(null);
+  const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -63,6 +65,7 @@ export function TemplatesScreen({
     setTemplateEditorState(null);
     setTemplateEditorError(null);
     setPendingDeleteTemplateId(null);
+    setIsResetDefaultTemplatesPending(false);
     setTemplateStorageStatus(externalStatusMessage);
 
     async function loadTemplates() {
@@ -205,6 +208,50 @@ export function TemplatesScreen({
     }
   }
 
+  function handleRequestResetDefaultTemplates() {
+    if (updatingTemplateId) {
+      return;
+    }
+
+    setTemplateEditorState(null);
+    setPendingDeleteTemplateId(null);
+    setTemplateEditorError(null);
+    setIsResetDefaultTemplatesPending(true);
+    setTemplateStorageStatus('Tap Confirm reset to restore bundled defaults. Custom templates will be kept.');
+  }
+
+  function handleCancelResetDefaultTemplates() {
+    if (updatingTemplateId) {
+      return;
+    }
+
+    setIsResetDefaultTemplatesPending(false);
+    setTemplateStorageStatus('Reset default templates canceled.');
+  }
+
+  async function handleConfirmResetDefaultTemplates() {
+    if (updatingTemplateId || !isResetDefaultTemplatesPending) {
+      return;
+    }
+
+    setUpdatingTemplateId('reset-default-templates');
+    setTemplateStorageStatus(null);
+
+    try {
+      await resetDefaultStoredTemplates();
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === 'success') {
+        setIsResetDefaultTemplatesPending(false);
+        setTemplateStorageStatus('Bundled default templates restored locally. Custom templates were kept.');
+      }
+    } catch (error) {
+      setTemplateStorageStatus(`Could not reset default templates. ${getTemplateManagementErrorMessage(error)}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
   async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
     setUpdatingTemplateId(updatedTemplate.id);
     setTemplateStorageStatus(null);
@@ -325,19 +372,27 @@ export function TemplatesScreen({
                 </View>
               ) : null}
               <TemplateManagementList
+                onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
+                onConfirmResetDefaultTemplates={() => {
+                  void handleConfirmResetDefaultTemplates();
+                }}
                 onCreateTemplate={() => {
                   setPendingDeleteTemplateId(null);
+                  setIsResetDefaultTemplatesPending(false);
                   setTemplateEditorError(null);
                   setTemplateEditorState({ mode: 'create' });
                 }}
                 onEditTemplate={(template) => {
                   setPendingDeleteTemplateId(null);
+                  setIsResetDefaultTemplatesPending(false);
                   setTemplateEditorError(null);
                   setTemplateEditorState({ mode: 'edit', template });
                 }}
+                onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
                 onTogglePopupEnabled={(template) => {
                   void handleTogglePopupEnabled(template);
                 }}
+                resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
               />

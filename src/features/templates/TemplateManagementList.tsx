@@ -1,59 +1,41 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, EmptyState, SearchField, SectionHeader, colors, radii, spacing, typography } from '../../shared/ui';
-import { filterTemplates } from './templateFilters';
+import { Button, EmptyState, SearchField, colors, radii, spacing, typography } from '../../shared/ui';
 import { getTemplateBodyPreview } from './templateBodyPreview';
+import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
 
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
+  onCancelResetDefaultTemplates: () => void;
+  onConfirmResetDefaultTemplates: () => void;
   onCreateTemplate: () => void;
   onEditTemplate: (template: PromptTemplate) => void;
+  onRequestResetDefaultTemplates: () => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
+  resetDefaultTemplatesPending?: boolean;
   updatingTemplateId?: string | null;
-};
-
-type PopupSection = {
-  key: 'shown' | 'hidden';
-  title: string;
-  helperText: string;
-  templates: PromptTemplate[];
 };
 
 export function TemplateManagementList({
   templates,
+  onCancelResetDefaultTemplates,
+  onConfirmResetDefaultTemplates,
   onCreateTemplate,
   onEditTemplate,
+  onRequestResetDefaultTemplates,
   onTogglePopupEnabled,
+  resetDefaultTemplatesPending = false,
   updatingTemplateId = null,
 }: TemplateManagementListProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredTemplates = useMemo(
-    () => filterTemplates(templates, searchQuery),
+  const listModel = useMemo(
+    () => getTemplateManagementListModel(templates, searchQuery),
     [searchQuery, templates],
   );
 
-  const popupSections = useMemo<PopupSection[]>(
-    () => [
-      {
-        key: 'shown',
-        title: 'Shown in popup',
-        helperText: 'Available in the selected-text popup.',
-        templates: filteredTemplates.filter((template) => template.isEnabledInPopup),
-      },
-      {
-        key: 'hidden',
-        title: 'Hidden from popup',
-        helperText: 'Saved locally but not shown in the popup.',
-        templates: filteredTemplates.filter((template) => !template.isEnabledInPopup),
-      },
-    ],
-    [filteredTemplates],
-  );
-
-  const popupEnabledCount = templates.filter((template) => template.isEnabledInPopup).length;
   const isUpdating = updatingTemplateId !== null;
 
   return (
@@ -63,20 +45,53 @@ export function TemplateManagementList({
           <View style={styles.titleColumn}>
             <Text style={styles.heading}>Templates</Text>
             <Text style={styles.helperText}>
-              Choose what appears in the selected-text popup and keep reusable prompts organized.
+              Search local prompt templates, edit them, and choose what appears in the selected-text popup.
             </Text>
           </View>
-          <Button
-            disabled={isUpdating}
-            label="+ New template"
-            onPress={onCreateTemplate}
-            testID="template-management-create-button"
-          />
+          <View style={styles.headerActions}>
+            <Button
+              disabled={isUpdating}
+              label="Reset defaults"
+              onPress={onRequestResetDefaultTemplates}
+              testID="template-management-reset-defaults-button"
+              tone="secondary"
+            />
+            <Button
+              disabled={isUpdating}
+              label="+ New template"
+              onPress={onCreateTemplate}
+              testID="template-management-create-button"
+            />
+          </View>
         </View>
         <Text style={styles.summaryText}>
-          {templates.length} templates · {popupEnabledCount} shown
+          {listModel.totalTemplateCount} templates · {listModel.popupEnabledCount} shown in popup
         </Text>
       </View>
+
+      {resetDefaultTemplatesPending ? (
+        <View style={styles.resetConfirmation} testID="template-management-reset-defaults-confirmation">
+          <Text style={styles.resetConfirmationTitle}>Restore bundled defaults?</Text>
+          <Text style={styles.resetConfirmationText}>
+            Missing bundled default templates will be restored locally. Custom templates are kept.
+          </Text>
+          <View style={styles.resetConfirmationActions}>
+            <Button
+              disabled={isUpdating}
+              label="Cancel"
+              onPress={onCancelResetDefaultTemplates}
+              testID="template-management-reset-defaults-cancel-button"
+              tone="secondary"
+            />
+            <Button
+              disabled={isUpdating}
+              label="Confirm reset"
+              onPress={onConfirmResetDefaultTemplates}
+              testID="template-management-reset-defaults-confirm-button"
+            />
+          </View>
+        </View>
+      ) : null}
 
       <SearchField
         label="Search templates"
@@ -86,44 +101,33 @@ export function TemplateManagementList({
         value={searchQuery}
       />
 
-      {templates.length === 0 ? (
+      {listModel.isEmpty ? (
         <EmptyState
-          body="Create a reusable prompt template, or restore bundled defaults from Settings."
+          body="Create a reusable prompt template, or use Reset defaults to restore bundled templates."
           title="No templates yet"
         />
       ) : null}
 
-      {templates.length > 0 && filteredTemplates.length === 0 ? (
+      {listModel.hasNoSearchResults ? (
         <EmptyState
           body="Try a different search, or clear the search field to show every local template."
           title="No templates found"
         />
       ) : null}
 
-      {filteredTemplates.length > 0
-        ? popupSections.map((section) => (
-            <View key={section.key} style={styles.section} testID={`template-management-${section.key}-section`}>
-              <SectionHeader count={section.templates.length} helperText={section.helperText} title={section.title} />
-              {section.templates.length > 0 ? (
-                <View style={styles.rowList}>
-                  {section.templates.map((template) => (
-                    <TemplateCompactRow
-                      disabled={isUpdating}
-                      key={template.id}
-                      onEditTemplate={onEditTemplate}
-                      onTogglePopupEnabled={onTogglePopupEnabled}
-                      template={template}
-                    />
-                  ))}
-                </View>
-              ) : (
-                <Text style={styles.sectionEmptyText}>
-                  {searchQuery.trim().length > 0 ? 'No matches in this section.' : 'No templates in this section.'}
-                </Text>
-              )}
-            </View>
-          ))
-        : null}
+      {listModel.filteredTemplates.length > 0 ? (
+        <View style={styles.rowList} testID="template-management-list">
+          {listModel.filteredTemplates.map((template) => (
+            <TemplateCompactRow
+              disabled={isUpdating}
+              key={template.id}
+              onEditTemplate={onEditTemplate}
+              onTogglePopupEnabled={onTogglePopupEnabled}
+              template={template}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -224,16 +228,35 @@ const styles = StyleSheet.create({
     fontSize: typography.small,
     fontWeight: '700',
   },
-  section: {
+  headerActions: {
+    alignItems: 'stretch',
+    gap: spacing.sm,
+  },
+  resetConfirmation: {
+    backgroundColor: '#eff6ff',
+    borderColor: '#bfdbfe',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  resetConfirmationTitle: {
+    color: colors.text,
+    fontSize: typography.subheading,
+    fontWeight: '800',
+  },
+  resetConfirmationText: {
+    color: colors.textMuted,
+    fontSize: typography.body,
+    lineHeight: 20,
+  },
+  resetConfirmationActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   rowList: {
     gap: spacing.sm,
-  },
-  sectionEmptyText: {
-    color: colors.textSubtle,
-    fontSize: typography.body,
-    lineHeight: 20,
   },
   templateRow: {
     alignItems: 'center',

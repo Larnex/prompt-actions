@@ -59,32 +59,24 @@ appId: com.promptactions.app
     element: "No templates found"
     direction: UP
 - assertVisible: "No templates found"
-- tapOn: "Settings"
-- assertVisible:
-    id: "settings-section-root"
-- assertVisible:
-    id: "settings-reset-default-templates-button"
 - tapOn:
-    id: "settings-reset-default-templates-button"
+    id: "template-management-reset-defaults-button"
 - assertVisible:
-    id: "settings-reset-default-templates-cancel-button"
+    id: "template-management-reset-defaults-cancel-button"
 - assertVisible:
-    id: "settings-reset-default-templates-confirm-button"
+    id: "template-management-reset-defaults-confirm-button"
 - tapOn:
-    id: "settings-reset-default-templates-cancel-button"
-- assertVisible:
-    id: "settings-reset-default-templates-button"
+    id: "template-management-reset-defaults-cancel-button"
+- assertVisible: "Reset default templates canceled."
 - tapOn:
-    id: "settings-reset-default-templates-button"
+    id: "template-management-reset-defaults-button"
 - tapOn:
-    id: "settings-reset-default-templates-confirm-button"
+    id: "template-management-reset-defaults-confirm-button"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Bundled default templates restored. Custom templates and settings were kept."
+    element: "Bundled default templates restored locally. Custom templates were kept."
     direction: DOWN
-- assertNotVisible:
-    id: "settings-history-toggle-button"
-- tapOn: "Templates"
+- assertNotVisible: "Settings"
 - assertVisible:
     id: "template-management-search-input"
 - tapOn:
