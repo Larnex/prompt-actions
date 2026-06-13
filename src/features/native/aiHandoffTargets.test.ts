@@ -36,8 +36,10 @@ describe('native AI handoff targets', () => {
 
   it('hands off to Claude through explicit copy/share/open fallback without auto-submit automation', () => {
     expect(processTextPopupSource).toContain('private fun handOffToClaude(generatedPrompt: String?)');
-    expect(processTextPopupSource).toContain('shareToClaude(generatedPrompt)');
-    expect(processTextPopupSource).toContain('openClaude()');
+    expect(processTextPopupSource).toContain('packageName = AiTargetPackages.CLAUDE');
+    expect(processTextPopupSource).toContain('shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)');
+    expect(processTextPopupSource).toContain('openAiTarget(aiHandoffTarget.packageName)');
+    expect(processTextPopupSource).toContain('R.string.process_text_claude_copied_direct_feedback');
     expect(processTextPopupSource).not.toContain('ACTION_SENDTO');
     expect(processTextPopupSource).not.toContain('autoSubmit');
   });

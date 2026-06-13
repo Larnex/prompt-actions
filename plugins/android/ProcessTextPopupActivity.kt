@@ -28,6 +28,13 @@ class ProcessTextPopupActivity : Activity() {
     val shouldShowEmptyTemplateState: Boolean
   )
 
+  private data class AiHandoffTarget(
+    val packageName: String,
+    val directFeedbackResId: Int,
+    val openedFeedbackResId: Int,
+    val unavailableFeedbackResId: Int
+  )
+
   private var isGeneratedPromptState = false
   private var navigateBackFromGeneratedPrompt: (() -> Unit)? = null
 
@@ -691,26 +698,30 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   private fun handOffToChatGpt(generatedPrompt: String?) {
-    if (generatedPrompt.isNullOrBlank()) {
-      Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
-      return
-    }
-
-    copyPromptForHandoff(generatedPrompt)
-
-    if (shareToChatGpt(generatedPrompt)) {
-      Toast.makeText(this, R.string.process_text_chatgpt_copied_direct_feedback, Toast.LENGTH_LONG).show()
-      return
-    }
-
-    if (openChatGpt()) {
-      Toast.makeText(this, R.string.process_text_chatgpt_copied_opened_feedback, Toast.LENGTH_LONG).show()
-    } else {
-      Toast.makeText(this, R.string.process_text_chatgpt_unavailable_feedback, Toast.LENGTH_LONG).show()
-    }
+    handOffToAiTarget(
+      generatedPrompt = generatedPrompt,
+      aiHandoffTarget = AiHandoffTarget(
+        packageName = AiTargetPackages.CHATGPT,
+        directFeedbackResId = R.string.process_text_chatgpt_copied_direct_feedback,
+        openedFeedbackResId = R.string.process_text_chatgpt_copied_opened_feedback,
+        unavailableFeedbackResId = R.string.process_text_chatgpt_unavailable_feedback
+      )
+    )
   }
 
   private fun handOffToClaude(generatedPrompt: String?) {
+    handOffToAiTarget(
+      generatedPrompt = generatedPrompt,
+      aiHandoffTarget = AiHandoffTarget(
+        packageName = AiTargetPackages.CLAUDE,
+        directFeedbackResId = R.string.process_text_claude_copied_direct_feedback,
+        openedFeedbackResId = R.string.process_text_claude_copied_opened_feedback,
+        unavailableFeedbackResId = R.string.process_text_claude_unavailable_feedback
+      )
+    )
+  }
+
+  private fun handOffToAiTarget(generatedPrompt: String?, aiHandoffTarget: AiHandoffTarget) {
     if (generatedPrompt.isNullOrBlank()) {
       Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
       return
@@ -718,24 +729,16 @@ class ProcessTextPopupActivity : Activity() {
 
     copyPromptForHandoff(generatedPrompt)
 
-    if (shareToClaude(generatedPrompt)) {
-      Toast.makeText(this, R.string.process_text_claude_copied_direct_feedback, Toast.LENGTH_LONG).show()
+    if (shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)) {
+      Toast.makeText(this, aiHandoffTarget.directFeedbackResId, Toast.LENGTH_LONG).show()
       return
     }
 
-    if (openClaude()) {
-      Toast.makeText(this, R.string.process_text_claude_copied_opened_feedback, Toast.LENGTH_LONG).show()
+    if (openAiTarget(aiHandoffTarget.packageName)) {
+      Toast.makeText(this, aiHandoffTarget.openedFeedbackResId, Toast.LENGTH_LONG).show()
     } else {
-      Toast.makeText(this, R.string.process_text_claude_unavailable_feedback, Toast.LENGTH_LONG).show()
+      Toast.makeText(this, aiHandoffTarget.unavailableFeedbackResId, Toast.LENGTH_LONG).show()
     }
-  }
-
-  private fun shareToChatGpt(generatedPrompt: String): Boolean {
-    return shareToAiTarget(generatedPrompt, AiTargetPackages.CHATGPT)
-  }
-
-  private fun shareToClaude(generatedPrompt: String): Boolean {
-    return shareToAiTarget(generatedPrompt, AiTargetPackages.CLAUDE)
   }
 
   private fun shareToAiTarget(generatedPrompt: String, packageName: String): Boolean {
@@ -763,14 +766,6 @@ class ProcessTextPopupActivity : Activity() {
     val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
     clipboardManager.setPrimaryClip(clipData)
-  }
-
-  private fun openChatGpt(): Boolean {
-    return openAiTarget(AiTargetPackages.CHATGPT)
-  }
-
-  private fun openClaude(): Boolean {
-    return openAiTarget(AiTargetPackages.CLAUDE)
   }
 
   private fun openAiTarget(packageName: String): Boolean {
