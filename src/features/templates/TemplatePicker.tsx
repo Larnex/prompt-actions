@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { filterTemplates } from './templateFilters';
-import { groupTemplatesByCategory } from './templateGrouping';
+import { groupTemplatesByPopupVisibility } from './templateGrouping';
 import type { PromptTemplate } from './templateTypes';
 
 type TemplatePickerProps = {
@@ -25,7 +25,7 @@ export function TemplatePicker({
   const templateGroups = useMemo(() => {
     const filteredTemplates = filterTemplates(templates, searchQuery);
 
-    return groupTemplatesByCategory(filteredTemplates);
+    return groupTemplatesByPopupVisibility(filteredTemplates);
   }, [searchQuery, templates]);
 
   return (
@@ -59,8 +59,8 @@ export function TemplatePicker({
       ) : null}
 
       {templateGroups.map((group) => (
-        <View key={group.category} style={styles.categoryGroup}>
-          <Text style={styles.categoryTitle}>{group.category}</Text>
+        <View key={group.key} style={styles.visibilityGroup}>
+          <Text style={styles.visibilityTitle}>{group.title}</Text>
           <View style={styles.templateList}>
             {group.templates.map((template) => {
               const isUpdating = updatingTemplateId !== null;
@@ -176,10 +176,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  categoryGroup: {
+  visibilityGroup: {
     gap: 8,
   },
-  categoryTitle: {
+  visibilityTitle: {
     color: '#334155',
     fontSize: 13,
     fontWeight: '700',

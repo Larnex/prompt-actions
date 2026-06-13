@@ -10,7 +10,6 @@ import type { PromptTemplate } from './templateTypes';
 const baseTemplate: PromptTemplate = {
   id: 'test-template',
   title: 'Test Template',
-  category: 'Reading',
   body: 'Selected text:\n{{selection}}',
   isDefault: true,
   isEnabledInPopup: true,

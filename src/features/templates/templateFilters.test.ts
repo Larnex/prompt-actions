@@ -10,10 +10,16 @@ describe('filterTemplates', () => {
     expect(results.map((template) => template.title)).toEqual(['Summarize']);
   });
 
-  it('filters templates by category case-insensitively', () => {
+  it('filters templates by body case-insensitively', () => {
+    const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, 'technical text');
+
+    expect(results.map((template) => template.title)).toEqual(['Explain code']);
+  });
+
+  it('does not match removed legacy category values', () => {
     const results = filterTemplates(DEFAULT_PROMPT_TEMPLATES, 'coding');
 
-    expect(results.map((template) => template.category)).toEqual(['Coding']);
+    expect(results).toEqual([]);
   });
 
   it('returns every template when search is blank', () => {

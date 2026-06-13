@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROMPT_TEMPLATES } from './defaultTemplates';
-import { groupTemplatesByCategory } from './templateGrouping';
+import { groupTemplatesByPopupVisibility } from './templateGrouping';
 
-describe('groupTemplatesByCategory', () => {
-  it('groups default templates by represented PRD categories', () => {
-    const groups = groupTemplatesByCategory(DEFAULT_PROMPT_TEMPLATES);
+describe('groupTemplatesByPopupVisibility', () => {
+  it('groups templates by popup visibility only', () => {
+    const hiddenTemplate = {
+      ...DEFAULT_PROMPT_TEMPLATES[0],
+      id: 'hidden-template',
+      title: 'Hidden Template',
+      isEnabledInPopup: false,
+    };
 
-    expect(groups.map((group) => group.category)).toEqual([
-      'Reading',
-      'Study',
-      'Writing',
-      'Thinking',
-      'Coding',
-      'Translation',
+    const groups = groupTemplatesByPopupVisibility([DEFAULT_PROMPT_TEMPLATES[0], hiddenTemplate]);
+
+    expect(groups).toEqual([
+      {
+        key: 'shown',
+        title: 'Shown in popup',
+        templates: [DEFAULT_PROMPT_TEMPLATES[0]],
+      },
+      {
+        key: 'hidden',
+        title: 'Hidden from popup',
+        templates: [hiddenTemplate],
+      },
     ]);
-    expect(groups.every((group) => group.templates.length > 0)).toBe(true);
   });
 });

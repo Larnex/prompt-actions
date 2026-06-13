@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, SectionHeader, ToggleRow, colors, radii, spacing, typography } from '../../shared/ui';
 import {
@@ -9,7 +9,7 @@ import {
   type TemplateEditorDraft,
 } from './templateEditorState';
 import { SELECTION_VARIABLE } from './templateInterpolation';
-import { TEMPLATE_CATEGORIES, type PromptTemplate } from './templateTypes';
+import type { PromptTemplate } from './templateTypes';
 
 type TemplateEditorProps = {
   mode: 'create' | 'edit';
@@ -76,30 +76,6 @@ export function TemplateEditor({
         {shouldShowTitleError ? <Text style={styles.errorText}>{validation.titleError}</Text> : null}
       </View>
 
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Category</Text>
-        <View style={styles.categoryGrid}>
-          {TEMPLATE_CATEGORIES.map((category) => (
-            <Pressable
-              accessibilityRole="button"
-              key={category}
-              testID={`template-editor-category-${category.toLowerCase()}`}
-              onPress={() => {
-                setDraft((currentDraft) => ({ ...currentDraft, category }));
-              }}
-              style={({ pressed }) => [
-                styles.categoryButton,
-                draft.category === category ? styles.categoryButtonActive : null,
-                pressed ? styles.buttonPressed : null,
-              ]}
-            >
-              <Text style={draft.category === category ? styles.categoryButtonTextActive : styles.categoryButtonText}>
-                {category}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
 
       <View style={styles.toggleGroup}>
         <ToggleRow
@@ -283,33 +259,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     padding: spacing.md,
   },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  categoryButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  categoryButtonActive: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  categoryButtonText: {
-    color: colors.textMuted,
-    fontSize: typography.small,
-    fontWeight: '800',
-  },
-  categoryButtonTextActive: {
-    color: colors.primaryDark,
-    fontSize: typography.small,
-    fontWeight: '800',
-  },
   toggleGroup: {
     gap: spacing.sm,
   },
@@ -337,8 +286,5 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: typography.subheading,
     fontWeight: '800',
-  },
-  buttonPressed: {
-    opacity: 0.8,
   },
 });

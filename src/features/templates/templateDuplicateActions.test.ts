@@ -6,7 +6,6 @@ import type { PromptTemplate } from './templateTypes';
 const baseTemplate: PromptTemplate = {
   id: 'summarize',
   title: 'Summarize',
-  category: 'Reading',
   body: 'Summarize this:\n{{selection}}',
   isDefault: true,
   isEnabledInPopup: false,
@@ -23,7 +22,6 @@ describe('duplicatePromptTemplate', () => {
 
     expect(duplicate).toMatchObject({
       title: 'Summarize Copy',
-      category: 'Reading',
       body: baseTemplate.body,
       isDefault: false,
       isEnabledInPopup: false,
@@ -31,6 +29,7 @@ describe('duplicatePromptTemplate', () => {
       createdAt: timestamp,
       updatedAt: timestamp,
     });
+    expect(duplicate).not.toHaveProperty('category');
     expect(duplicate.id).not.toBe(baseTemplate.id);
   });
 

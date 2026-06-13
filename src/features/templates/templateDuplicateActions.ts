@@ -8,7 +8,6 @@ export function duplicatePromptTemplate(
   return {
     id: createDuplicateTemplateId(sourceTemplate, timestamp, existingTemplates),
     title: createDuplicateTemplateTitle(sourceTemplate.title, existingTemplates),
-    category: sourceTemplate.category,
     body: sourceTemplate.body,
     isDefault: false,
     isEnabledInPopup: sourceTemplate.isEnabledInPopup,

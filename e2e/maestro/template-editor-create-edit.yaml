@@ -19,8 +19,6 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-editor-title-input"
 - inputText: "E2E Template"
-- tapOn:
-    id: "template-editor-category-study"
 - scrollUntilVisible:
     element:
       id: "template-editor-body-input"
@@ -61,12 +59,6 @@ appId: com.promptactions.app
 - eraseText
 - inputText: "E2E Template Edited"
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "template-editor-category-writing"
-    direction: UP
-- tapOn:
-    id: "template-editor-category-writing"
 - scrollUntilVisible:
     element:
       id: "template-editor-body-input"

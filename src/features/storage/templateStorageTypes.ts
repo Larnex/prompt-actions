@@ -1,4 +1,4 @@
-import { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from '../templates/templateTypes';
+import type { PromptTemplate } from '../templates/templateTypes';
 
 export const PROMPT_ACTIONS_DATABASE_NAME = 'prompt-actions.db';
 export const PROMPT_TEMPLATES_TABLE_NAME = 'prompt_templates';
@@ -22,7 +22,6 @@ export const NATIVE_POPUP_TEMPLATE_CONTRACT = {
 export type PromptTemplateRow = {
   id: string;
   title: string;
-  category: string;
   body: string;
   is_default: number;
   is_enabled_in_popup: number;
@@ -42,7 +41,6 @@ export function promptTemplateToRow(template: PromptTemplate): PromptTemplateRow
   return {
     id: template.id,
     title: template.title,
-    category: template.category,
     body: template.body,
     is_default: booleanToSqlInteger(template.isDefault),
     is_enabled_in_popup: booleanToSqlInteger(template.isEnabledInPopup),
@@ -74,7 +72,6 @@ export function promptTemplateFromRow(row: PromptTemplateRow): PromptTemplate {
   return {
     id: row.id,
     title: row.title,
-    category: normalizeTemplateCategory(row.category),
     body: row.body,
     isDefault: sqlIntegerToBoolean(row.is_default),
     isEnabledInPopup: sqlIntegerToBoolean(row.is_enabled_in_popup),
@@ -90,16 +87,4 @@ function booleanToSqlInteger(value: boolean): number {
 
 function sqlIntegerToBoolean(value: number): boolean {
   return value === 1;
-}
-
-function normalizeTemplateCategory(category: string): TemplateCategory {
-  if (isTemplateCategory(category)) {
-    return category;
-  }
-
-  return 'Reading';
-}
-
-function isTemplateCategory(category: string): category is TemplateCategory {
-  return TEMPLATE_CATEGORIES.some((templateCategory) => templateCategory === category);
 }

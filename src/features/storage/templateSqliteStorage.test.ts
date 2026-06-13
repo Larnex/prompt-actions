@@ -11,7 +11,7 @@ vi.mock('expo-sqlite', () => ({
 type LegacyPromptTemplateRow = {
   id: string;
   title: string;
-  category: string;
+  category?: string;
   body: string;
   is_favorite?: number;
   is_default: number;
@@ -21,7 +21,7 @@ type LegacyPromptTemplateRow = {
   updated_at: string;
 };
 
-type MigratedPromptTemplateRow = Omit<LegacyPromptTemplateRow, 'is_favorite'>;
+type MigratedPromptTemplateRow = Omit<LegacyPromptTemplateRow, 'category' | 'is_favorite'>;
 
 const legacyTemplateRow = {
   id: 'legacy-hidden-template',
@@ -39,7 +39,6 @@ const legacyTemplateRow = {
 const expectedMigratedTemplateRow = {
   id: 'legacy-hidden-template',
   title: 'Legacy Hidden Template',
-  category: 'Writing',
   body: 'Rewrite {{selection}}',
   is_default: 0,
   is_enabled_in_popup: 0,
@@ -62,12 +61,13 @@ type MetadataRow = {
 
 class FakeTemplateDatabase {
   rows: LegacyPromptTemplateRow[] = [legacyTemplateRow];
+  hasCategoryColumn = true;
   hasFavoriteColumn = true;
   hasSeededDefaults = false;
 
   async execAsync(sql: string): Promise<void> {
     if (sql.includes(`ALTER TABLE ${PROMPT_TEMPLATES_TABLE_NAME} RENAME TO`)) {
-      this.removeLegacyFavoriteColumn();
+      this.removeLegacyTemplateColumns();
     }
   }
 
@@ -105,7 +105,7 @@ class FakeTemplateDatabase {
     return [
       'id',
       'title',
-      'category',
+      ...(this.hasCategoryColumn ? ['category'] : []),
       'body',
       ...(this.hasFavoriteColumn ? ['is_favorite'] : []),
       'is_default',
@@ -116,18 +116,20 @@ class FakeTemplateDatabase {
     ];
   }
 
-  private removeLegacyFavoriteColumn(): void {
+  private removeLegacyTemplateColumns(): void {
+    this.hasCategoryColumn = false;
     this.hasFavoriteColumn = false;
-    this.rows = this.rows.map(({ is_favorite: _legacyFavorite, ...row }) => row);
+    this.rows = this.rows.map(({ category: _legacyCategory, is_favorite: _legacyFavorite, ...row }) => row);
   }
 }
 
 describe('template SQLite storage initialization', () => {
-  it('removes the legacy favorite column while preserving existing template fields', async () => {
+  it('removes legacy category and favorite columns while preserving existing template fields', async () => {
     const database = new FakeTemplateDatabase();
 
     await initializeTemplateStorage(database as unknown as SQLiteDatabase);
 
+    expect(database.hasCategoryColumn).toBe(false);
     expect(database.hasFavoriteColumn).toBe(false);
     expect(database.rows).toEqual([expectedMigratedTemplateRow]);
     expect(database.hasSeededDefaults).toBe(true);

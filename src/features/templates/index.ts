@@ -4,7 +4,7 @@ export { TemplateManagementList } from './TemplateManagementList';
 export { TemplatePicker } from './TemplatePicker';
 export { getTemplateBodyPreview } from './templateBodyPreview';
 export { filterTemplates } from './templateFilters';
-export { groupTemplatesByCategory, type TemplateCategoryGroup } from './templateGrouping';
+export { groupTemplatesByPopupVisibility, type TemplatePopupVisibilityGroup } from './templateGrouping';
 export {
   generatePromptFromTemplate,
   interpolateSelection,
@@ -19,4 +19,4 @@ export {
   type TemplateEditorDraft,
 } from './templateEditorState';
 export { updateTemplatePopupEnabledState } from './templateStateUpdates';
-export { TEMPLATE_CATEGORIES, type PromptTemplate, type TemplateCategory } from './templateTypes';
+export type { PromptTemplate } from './templateTypes';

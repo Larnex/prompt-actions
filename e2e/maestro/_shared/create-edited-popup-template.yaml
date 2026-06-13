@@ -10,12 +10,6 @@ appId: com.promptactions.app
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "template-editor-category-writing"
-    direction: UP
-- tapOn:
-    id: "template-editor-category-writing"
-- scrollUntilVisible:
-    element:
       id: "template-editor-body-input"
     direction: DOWN
 - tapOn:

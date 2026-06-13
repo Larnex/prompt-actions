@@ -14,7 +14,6 @@ const TIMESTAMP = '2026-06-04T12:34:56.789Z';
 
 const VALID_DRAFT: TemplateEditorDraft = {
   title: ' Explain docs ',
-  category: 'Study',
   body: 'Explain this:\n{{selection}}',
   isEnabledInPopup: false,
 };
@@ -23,7 +22,6 @@ describe('template editor state', () => {
   it('creates an empty draft with safe defaults', () => {
     expect(createEmptyTemplateDraft()).toEqual({
       title: '',
-      category: 'Reading',
       body: '',
       isEnabledInPopup: true,
     });
@@ -34,7 +32,6 @@ describe('template editor state', () => {
 
     expect(draftFromTemplate(template)).toEqual({
       title: template.title,
-      category: template.category,
       body: template.body,
       isEnabledInPopup: template.isEnabledInPopup,
     });
@@ -44,7 +41,6 @@ describe('template editor state', () => {
     expect(
       validateTemplateEditorDraft({
         title: ' ',
-        category: 'Reading',
         body: ' ',
         isEnabledInPopup: true,
       }),
@@ -70,7 +66,6 @@ describe('template editor state', () => {
     expect(template).toEqual({
       id: 'user-template-20260604t123456789z',
       title: 'Explain docs',
-      category: 'Study',
       body: VALID_DRAFT.body,
       isDefault: false,
       isEnabledInPopup: false,
@@ -105,7 +100,6 @@ describe('template editor state', () => {
     expect(updatedTemplate).toEqual({
       ...originalTemplate,
       title: 'Explain docs',
-      category: 'Study',
       body: VALID_DRAFT.body,
       isEnabledInPopup: false,
       updatedAt: TIMESTAMP,
