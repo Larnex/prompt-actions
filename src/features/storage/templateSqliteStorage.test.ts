@@ -60,6 +60,17 @@ type MetadataRow = {
   value: string;
 };
 
+const currentPromptTemplateColumnNames = [
+  'id',
+  'title',
+  'body',
+  'is_default',
+  'is_enabled_in_popup',
+  'sort_order',
+  'created_at',
+  'updated_at',
+];
+
 const customTemplateRow = {
   id: 'custom-template',
   title: 'Custom Template',
@@ -154,16 +165,7 @@ class FakeResetTemplateDatabase {
 
   async getAllAsync<T>(sql: string): Promise<T[]> {
     if (sql.includes(`PRAGMA table_info(${PROMPT_TEMPLATES_TABLE_NAME})`)) {
-      return [
-        'id',
-        'title',
-        'body',
-        'is_default',
-        'is_enabled_in_popup',
-        'sort_order',
-        'created_at',
-        'updated_at',
-      ].map((name) => ({ name }) satisfies TableInfoRow) as T[];
+      return currentPromptTemplateColumnNames.map((name) => ({ name }) satisfies TableInfoRow) as T[];
     }
 
     return [];
@@ -175,7 +177,7 @@ class FakeResetTemplateDatabase {
     }
 
     if (sql.includes('template_storage_metadata')) {
-      return { value: 'true' } satisfies MetadataRow as T;
+      return this.hasSeededDefaults ? ({ value: 'true' } satisfies MetadataRow as T) : null;
     }
 
     return null;
@@ -186,7 +188,7 @@ class FakeResetTemplateDatabase {
       return;
     }
 
-    const row = {
+    this.upsertPromptTemplateRow({
       id: String(params[0]),
       title: String(params[1]),
       body: String(params[2]),
@@ -195,8 +197,10 @@ class FakeResetTemplateDatabase {
       sort_order: Number(params[5]),
       created_at: String(params[6]),
       updated_at: String(params[7]),
-    } satisfies PromptTemplateRow;
+    });
+  }
 
+  private upsertPromptTemplateRow(row: PromptTemplateRow): void {
     const existingRowIndex = this.rows.findIndex((existingRow) => existingRow.id === row.id);
 
     if (existingRowIndex === -1) {

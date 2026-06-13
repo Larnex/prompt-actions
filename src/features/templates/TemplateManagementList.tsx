@@ -6,6 +6,11 @@ import { getTemplateBodyPreview } from './templateBodyPreview';
 import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
 
+const RESET_DEFAULTS_MENU_ITEM = {
+  description: 'Restore bundled default prompt templates. Custom templates will be kept.',
+  label: 'Reset bundled defaults',
+} as const;
+
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
   onCancelResetDefaultTemplates: () => void;
@@ -39,6 +44,15 @@ export function TemplateManagementList({
 
   const isUpdating = updatingTemplateId !== null;
 
+  function handleToggleOverflowMenu() {
+    setIsOverflowMenuOpen((isOpen) => !isOpen);
+  }
+
+  function handleRequestResetDefaultTemplates() {
+    setIsOverflowMenuOpen(false);
+    onRequestResetDefaultTemplates();
+  }
+
   return (
     <View style={styles.container} testID="template-management-root">
       <View style={styles.header}>
@@ -55,9 +69,7 @@ export function TemplateManagementList({
               accessibilityRole="button"
               accessibilityState={{ expanded: isOverflowMenuOpen }}
               disabled={isUpdating}
-              onPress={() => {
-                setIsOverflowMenuOpen((isOpen) => !isOpen);
-              }}
+              onPress={handleToggleOverflowMenu}
               style={({ pressed }) => [
                 styles.overflowButton,
                 isUpdating ? styles.disabled : null,
@@ -81,27 +93,10 @@ export function TemplateManagementList({
       </View>
 
       {isOverflowMenuOpen ? (
-        <View style={styles.overflowMenu} testID="template-management-overflow-menu">
-          <Pressable
-            accessibilityRole="menuitem"
-            disabled={isUpdating}
-            onPress={() => {
-              setIsOverflowMenuOpen(false);
-              onRequestResetDefaultTemplates();
-            }}
-            style={({ pressed }) => [
-              styles.overflowMenuItem,
-              isUpdating ? styles.disabled : null,
-              pressed ? styles.pressed : null,
-            ]}
-            testID="template-management-reset-defaults-menu-item"
-          >
-            <Text style={styles.overflowMenuItemTitle}>Reset bundled defaults</Text>
-            <Text style={styles.overflowMenuItemText}>
-              Restore bundled default prompt templates. Custom templates will be kept.
-            </Text>
-          </Pressable>
-        </View>
+        <TemplateOverflowMenu
+          disabled={isUpdating}
+          onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
+        />
       ) : null}
 
       {resetDefaultTemplatesPending ? (
@@ -173,6 +168,32 @@ type TemplateCompactRowProps = {
   onTogglePopupEnabled: (template: PromptTemplate) => void;
   template: PromptTemplate;
 };
+
+type TemplateOverflowMenuProps = {
+  disabled: boolean;
+  onRequestResetDefaultTemplates: () => void;
+};
+
+function TemplateOverflowMenu({ disabled, onRequestResetDefaultTemplates }: TemplateOverflowMenuProps) {
+  return (
+    <View style={styles.overflowMenu} testID="template-management-overflow-menu">
+      <Pressable
+        accessibilityRole="menuitem"
+        disabled={disabled}
+        onPress={onRequestResetDefaultTemplates}
+        style={({ pressed }) => [
+          styles.overflowMenuItem,
+          disabled ? styles.disabled : null,
+          pressed ? styles.pressed : null,
+        ]}
+        testID="template-management-reset-defaults-menu-item"
+      >
+        <Text style={styles.overflowMenuItemTitle}>{RESET_DEFAULTS_MENU_ITEM.label}</Text>
+        <Text style={styles.overflowMenuItemText}>{RESET_DEFAULTS_MENU_ITEM.description}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 function TemplateCompactRow({
   disabled,
