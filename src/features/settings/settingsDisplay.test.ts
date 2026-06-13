@@ -14,15 +14,15 @@ const baseTarget: AiHandoffTargetSetting = {
 };
 
 describe('getSettingsSummary', () => {
-  it('summarizes history and plural enabled target counts', () => {
-    expect(getSettingsSummary(true, [baseTarget, { ...baseTarget, id: 'claude', label: 'Claude' }])).toBe(
-      'History saving on · 2 AI targets enabled.',
+  it('summarizes plural enabled target counts without obsolete history setting copy', () => {
+    expect(getSettingsSummary([baseTarget, { ...baseTarget, id: 'claude', label: 'Claude' }])).toBe(
+      '2 AI targets enabled.',
     );
   });
 
-  it('summarizes disabled history and singular target count', () => {
-    expect(getSettingsSummary(false, [baseTarget, { ...baseTarget, id: 'gemini', label: 'Gemini', isEnabled: false }])).toBe(
-      'History saving off · 1 AI target enabled.',
+  it('summarizes singular target counts', () => {
+    expect(getSettingsSummary([baseTarget, { ...baseTarget, id: 'gemini', label: 'Gemini', isEnabled: false }])).toBe(
+      '1 AI target enabled.',
     );
   });
 });

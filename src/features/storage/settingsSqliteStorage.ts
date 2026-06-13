@@ -9,11 +9,9 @@ import {
   aiHandoffTargetSettingFromRow,
   aiHandoffTargetSettingToRow,
   booleanToSettingsValue,
-  settingsValueToBoolean,
   type AiHandoffTargetId,
   type AiHandoffTargetSetting,
   type AiHandoffTargetSettingRow,
-  type AppSettingRow,
   type AppSettings,
 } from './settingsStorageTypes';
 
@@ -160,16 +158,11 @@ async function initializeSettingsStorageWithDatabase(database: SQLiteDatabase): 
 }
 
 async function getAppSettingsWithDatabase(database: SQLiteDatabase): Promise<AppSettings> {
-  const historySettingRow = await database.getFirstAsync<AppSettingRow>(
-    `SELECT key, value, updated_at FROM ${APP_SETTINGS_TABLE_NAME} WHERE key = ?`,
-    HISTORY_ENABLED_SETTING_KEY,
-  );
   const aiTargetRows = await database.getAllAsync<AiHandoffTargetSettingRow>(
     SELECT_AI_HANDOFF_TARGET_ROWS_SQL,
   );
 
   return {
-    historyEnabled: settingsValueToBoolean(historySettingRow?.value, true),
     aiTargets: normalizeAiTargetRows(aiTargetRows),
   };
 }

@@ -32,8 +32,8 @@ Top-level scenario flows:
 - `template-editor-create-edit.yaml` is a legacy broad flow: it resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it. Prefer splitting future editor coverage into focused validation-only, create-only, and edit-only flows.
 - `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the settings reset action, then verifies the default returns and the custom template remains.
-- `history-save-copy-delete-clear.yaml` uses the visible React Native local source-text input to generate a prompt, then validates explicit save, copy, delete, cancel-clear, and confirm-clear history behavior.
-- `management-ui-cleanup.yaml` validates the React Native management app shell, bottom tabs for Templates/History/Settings, local draft preview copy, settings AI-target helper copy, and absence of removed Favorites and storage-smoke surfaces.
+- `history-save-copy-delete-clear.yaml` validates the React Native History empty-state copy now that entries come from explicit Save actions in the native popup.
+- `management-ui-cleanup.yaml` validates the React Native management app shell, bottom tabs for Templates/History/Settings, absence of the removed local draft preview, settings AI-target helper copy, and absence of removed Favorites and storage-smoke surfaces.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
 - `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row reaches generated-prompt handoff actions, visible-back and Android Back return from generated state to template selection, and bottom actions remain reachable with long selected text.
 - `native-popup-extra-long-actions.yaml` asserts the focused extra-long selected-text reachability path after local adb process-text launch: selecting a template reaches generated-prompt state and repeated scroll gestures reveal `Copy prompt` and `Share` without tapping handoff actions.
@@ -50,14 +50,14 @@ Shared subflows:
 - Non-empty process-text launch opens the native popup.
 - Template buttons are visible.
 - Selecting a template shows generated prompt UI.
-- Copy prompt and More apps actions appear after prompt generation.
+- Copy prompt, Share, and Save actions appear after prompt generation.
 - Blank/whitespace process text shows the no-selected-text state.
 - Very long process text keeps the popup usable enough to select a template and reach handoff actions after prompt generation.
 - Template editor create/edit validation in the React Native full app.
 - Template duplicate/delete flows in the React Native full app.
-- Reset-default-template behavior from the React Native settings section, including explicit confirmation, cancel, local success status, restored bundled defaults, preserved custom templates, and continued settings toggle usability.
-- React Native history behavior through visible product UI: local source text prompt generation, explicit save, copy feedback, delete one, cancel clear, and confirm clear.
-- React Native management UI cleanup behavior: the full app opens on Templates, exposes History/Settings through the bottom tab shell, does not expose Favorites, frames local source text as a local draft/preview utility, keeps settings product-facing, and does not show the old storage-smoke debug UI on launch.
+- Reset-default-template behavior from the React Native settings section, including explicit confirmation, cancel, local success status, restored bundled defaults, and preserved custom templates.
+- React Native history empty-state behavior through visible product UI, with copy explaining that entries come from explicit Save in the native selected-text popup.
+- React Native management UI cleanup behavior: the full app opens on Templates, exposes History/Settings through the bottom tab shell, does not expose Favorites, does not expose the removed local draft preview utility, keeps settings product-facing, and does not show the old storage-smoke debug UI on launch.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 - Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
 - Native popup visual color and exact dialog-size polish from task 061 is primarily validated by code inspection/build checks because Maestro cannot assert native drawable colors or dialog dimensions without test IDs or screenshot-diff tooling. `native-popup-m16-polish.yaml` covers the strongest practical smoke behavior around the visual/navigation changes: the smaller popup still exposes template rows, keeps `Manage templates` reachable, transitions to generated prompt state, returns to template selection through both the visible back affordance and Android Back, and keeps Copy/Share reachable for long selected text.
@@ -74,8 +74,8 @@ Avoid using one flow to create data and then edit the same data unless the task 
 
 ## What they do not cover
 
-- React Native reset-default-template history preservation is not fully automated in the reset flow itself. History save/copy/delete/clear behavior is covered by `history-save-copy-delete-clear.yaml`; reset-specific history preservation remains covered by storage/unit tests and manual development-build validation.
-- `management-ui-cleanup.yaml` uses positive assertions for the management shell tabs and replacement management/draft/settings copy plus negative assertions for the old storage-smoke labels at launch. It does not prove those labels are absent from every possible offscreen state.
+- React Native reset-default-template history preservation is not fully automated in the reset flow itself. Native Save-to-history and History copy/delete/clear behavior still require native/unit validation and manual development-build validation.
+- `management-ui-cleanup.yaml` uses positive assertions for the management shell tabs and replacement management/settings copy plus negative assertions for the removed local draft preview and old storage-smoke labels at launch. It does not prove those labels are absent from every possible offscreen state.
 
 These tests do not automate selecting text inside source apps such as Chrome, Gmail, or Firefox. Android source-app text-selection menus are app- and OS-dependent, so source-app exposure of `Prompt Actions` remains a manual validation checklist item. Archived historical manual-test notes live at `docs/archive/legacy-ai-docs/MANUAL_TEST_RESULTS.md`.
 

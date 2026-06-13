@@ -42,7 +42,7 @@ export function HistorySection({
         <View style={styles.titleColumn}>
           <Text style={styles.heading}>History</Text>
           <Text style={styles.helperText}>
-            Saved prompts stay local on this device. Use Save to history from the prompt preview to add an entry.
+            Saved prompts stay local on this device. Use Save in the native selected-text popup to add an entry.
           </Text>
           <Text style={styles.summaryText}>{getHistorySummary(items)}</Text>
         </View>
@@ -72,7 +72,7 @@ export function HistorySection({
         <View style={styles.emptyBox} testID="history-empty-state">
           <Text style={styles.emptyTitle}>No saved prompts yet</Text>
           <Text style={styles.emptyText}>
-            Generate a prompt in the local draft preview, then tap Save to history. Nothing is saved automatically.
+            Select text in another app, choose Prompt Actions, generate a prompt, then tap Save in the native popup. Nothing is saved automatically.
           </Text>
         </View>
       ) : null}

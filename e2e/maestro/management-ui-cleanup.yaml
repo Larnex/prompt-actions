@@ -12,12 +12,9 @@ appId: com.promptactions.app
 - assertNotVisible: "Android MVP management shell"
 - assertNotVisible: "Storage runtime smoke"
 - assertNotVisible: "Run storage smoke"
-- scrollUntilVisible:
-    element:
-      id: "local-source-text-input"
-    direction: DOWN
-- assertVisible: "Local prompt draft source"
-- assertVisible: "Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup."
+- assertNotVisible: "Local prompt draft source"
+- assertNotVisible: "Preview a local draft"
+- assertNotVisible: "Prompt preview"
 - tapOn: "History"
 - assertVisible:
     id: "history-section-root"
@@ -25,7 +22,7 @@ appId: com.promptactions.app
 - tapOn: "Settings"
 - assertVisible:
     id: "settings-section-root"
-- assertVisible: "Settings stay local on this device. Choose history preferences, AI handoff targets, and default template recovery."
+- assertVisible: "Settings stay local on this device. Choose AI handoff targets and recover bundled default templates."
 - assertVisible: "Choose which AI apps appear as handoff options when they are available on this device."
 - assertNotVisible: "No package"
 - tapOn: "Templates"

@@ -14,4 +14,5 @@ appId: com.promptactions.app
     direction: UP
 - assertVisible: "Copy prompt"
 - assertVisible: "Share"
+- assertVisible: "Save"
 - back

@@ -17,7 +17,5 @@ appId: com.promptactions.app
 - hideKeyboard
 - assertVisible:
     id: "template-management-create-button"
-- scrollUntilVisible:
-    element: "Preview a local draft"
-    direction: DOWN
-- assertVisible: "Enter local draft source text above, then tap a template to preview a generated prompt in this management app."
+- assertNotVisible: "Preview a local draft"
+- assertNotVisible: "Enter local draft source text above, then tap a template to preview a generated prompt in this management app."

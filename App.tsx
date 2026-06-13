@@ -8,11 +8,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
@@ -28,10 +26,8 @@ import {
   initializeHistoryStorage,
   initializeSettingsStorage,
   initializeTemplateStorage,
-  insertPromptHistoryItem,
   resetDefaultStoredTemplates,
   setAiHandoffTargetEnabled,
-  setHistoryEnabledSetting,
   upsertStoredTemplate,
   type AiHandoffTargetSetting,
   type AppSettings,
@@ -40,13 +36,10 @@ import {
 import {
   createPromptTemplateFromDraft,
   duplicatePromptTemplate,
-  generatePromptFromTemplate,
   TemplateEditor,
   TemplateManagementList,
-  TemplatePicker,
   updatePromptTemplateFromDraft,
   updateTemplatePopupEnabledState,
-  type PromptInterpolationResult,
   type PromptTemplate,
   type TemplateEditorDraft,
 } from "./src/features/templates";
@@ -59,17 +52,6 @@ import {
   getManagementTabBarStyle,
   getManagementTabContentStyle,
 } from "./src/shared/ui";
-
-const MIN_PROMPT_INPUT_HEIGHT = 220;
-const PROMPT_INPUT_VERTICAL_PADDING = 28;
-
-type GeneratedPromptState = {
-  selectedText: string;
-  templateId: string;
-  templateTitle: string;
-  editablePrompt: string;
-  result: PromptInterpolationResult;
-};
 
 type StoredTemplatesState =
   | { status: "loading" }
@@ -99,15 +81,6 @@ type ManagementTabParamList = {
 const Tab = createBottomTabNavigator<ManagementTabParamList>();
 
 function ManagementApp() {
-  const [localSourceText, setLocalSourceText] = useState("");
-  const selectedText = localSourceText;
-  const hasPromptSourceText = selectedText.trim().length > 0;
-  const [generatedPrompt, setGeneratedPrompt] =
-    useState<GeneratedPromptState | null>(null);
-  const [promptInputHeight, setPromptInputHeight] = useState(
-    MIN_PROMPT_INPUT_HEIGHT,
-  );
-  const [handoffStatus, setHandoffStatus] = useState<string | null>(null);
   const [storedTemplatesState, setStoredTemplatesState] =
     useState<StoredTemplatesState>({ status: "loading" });
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(
@@ -138,12 +111,7 @@ function ManagementApp() {
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
-  const visibleGeneratedPrompt =
-    generatedPrompt?.selectedText === selectedText ? generatedPrompt : null;
-  const currentEditedPrompt = visibleGeneratedPrompt?.editablePrompt ?? "";
-  const canHandoffPrompt = currentEditedPrompt.trim().length > 0;
   const activeSettings = settingsState.settings;
-  const isHistorySavingEnabled = activeSettings?.historyEnabled ?? true;
   const aiTargetSettings = activeSettings?.aiTargets ?? [];
 
   useEffect(() => {
@@ -218,51 +186,6 @@ function ManagementApp() {
     return nextState;
   }
 
-  async function handleSavePromptToHistory() {
-    if (historyBusy) {
-      return;
-    }
-
-    if (!isHistorySavingEnabled) {
-      setHistoryStatus("History saving is turned off in settings. Existing history remains local and unchanged.");
-      return;
-    }
-
-    if (!visibleGeneratedPrompt || !canHandoffPrompt) {
-      setHistoryStatus("Generate prompt text before saving to history.");
-      return;
-    }
-
-    const createdAt = new Date().toISOString();
-    const historyItem: PromptHistoryItem = {
-      id: createPromptHistoryId(createdAt),
-      templateId: visibleGeneratedPrompt.templateId,
-      templateTitle: visibleGeneratedPrompt.templateTitle,
-      selectedText,
-      generatedPrompt: currentEditedPrompt,
-      handoffTarget: null,
-      createdAt,
-    };
-
-    setHistoryBusy(true);
-    setHistoryStatus(null);
-    setIsClearHistoryPending(false);
-
-    try {
-      await insertPromptHistoryItem(historyItem);
-      const nextState = await refreshPromptHistory();
-
-      if (nextState.status === "success") {
-        setHistoryStatus("Saved prompt to local history.");
-      }
-    } catch (error) {
-      await refreshPromptHistory();
-      setHistoryStatus(`Could not save history. ${getErrorMessage(error)}`);
-    } finally {
-      setHistoryBusy(false);
-    }
-  }
-
   async function handleCopyHistoryItem(item: PromptHistoryItem) {
     if (historyBusy) {
       return;
@@ -326,35 +249,6 @@ function ManagementApp() {
       setHistoryStatus(`Could not clear history. ${getErrorMessage(error)}`);
     } finally {
       setHistoryBusy(false);
-    }
-  }
-
-  async function handleToggleHistoryEnabled() {
-    if (settingsBusy || !activeSettings) {
-      return;
-    }
-
-    const nextHistoryEnabled = !activeSettings.historyEnabled;
-    setSettingsBusy(true);
-    setSettingsStatus(null);
-    setIsResetDefaultTemplatesPending(false);
-
-    try {
-      await setHistoryEnabledSetting(nextHistoryEnabled, new Date().toISOString());
-      const nextState = await refreshSettings();
-
-      if (nextState.status === "success") {
-        setSettingsStatus(
-          nextHistoryEnabled
-            ? "History saving is enabled. Save to history can add local entries."
-            : "History saving is disabled. Existing history remains local.",
-        );
-      }
-    } catch (error) {
-      await refreshSettings();
-      setSettingsStatus(`Could not update history setting. ${getErrorMessage(error)}`);
-    } finally {
-      setSettingsBusy(false);
     }
   }
 
@@ -587,51 +481,6 @@ function ManagementApp() {
     }
   }
 
-  function handleSelectTemplate(template: PromptTemplate) {
-    const result = generatePromptFromTemplate(template, selectedText);
-
-    setPromptInputHeight(MIN_PROMPT_INPUT_HEIGHT);
-    setHandoffStatus(null);
-    setGeneratedPrompt({
-      selectedText,
-      templateId: template.id,
-      templateTitle: template.title,
-      editablePrompt: result.prompt,
-      result,
-    });
-  }
-
-  async function handleCopyPrompt() {
-    if (!canHandoffPrompt) {
-      setHandoffStatus("Enter prompt text before copying.");
-      return;
-    }
-
-    try {
-      await Clipboard.setStringAsync(currentEditedPrompt);
-      setHandoffStatus("Copied edited prompt to clipboard.");
-    } catch {
-      setHandoffStatus("Could not copy the edited prompt.");
-    }
-  }
-
-  async function handleSharePrompt() {
-    if (!canHandoffPrompt) {
-      setHandoffStatus("Enter prompt text before sharing.");
-      return;
-    }
-
-    try {
-      await Share.share(
-        { message: currentEditedPrompt },
-        { dialogTitle: "Share generated prompt" },
-      );
-      setHandoffStatus("Share sheet opened for the edited prompt.");
-    } catch {
-      setHandoffStatus("Could not open the share sheet.");
-    }
-  }
-
   const safeAreaInsets = useSafeAreaInsets();
   const tabContentStyle = getManagementTabContentStyle(safeAreaInsets);
 
@@ -668,7 +517,7 @@ function ManagementApp() {
                 >
                   <AppHeader
                     eyebrow="Management app"
-                    subtitle="Manage templates for the native selected-text popup, then preview drafts locally when needed."
+                    subtitle="Manage which templates appear in the native selected-text popup."
                     title="Prompt Actions"
                   />
 
@@ -784,170 +633,6 @@ function ManagementApp() {
                     ) : null}
                   </Card>
 
-                  <Card>
-                    <Text style={styles.sectionTitle}>Local prompt draft source</Text>
-                    <Text style={styles.emptyText}>
-                      Paste or type text here to preview templates and save prompts locally. Android selected-text actions continue to open the native popup.
-                    </Text>
-                    <TextInput
-                      accessibilityLabel="Local source text for prompt generation"
-                      multiline
-                      onChangeText={setLocalSourceText}
-                      placeholder="Paste or type text to use with templates"
-                      style={styles.localSourceInput}
-                      testID="local-source-text-input"
-                      textAlignVertical="top"
-                      value={localSourceText}
-                    />
-                  </Card>
-
-                  <Card>
-                    {storedTemplatesState.status === "success" ? (
-                      <TemplatePicker
-                        canGeneratePrompt={hasPromptSourceText}
-                        onSelectTemplate={handleSelectTemplate}
-                        onTogglePopupEnabled={(template) => {
-                          void handleTogglePopupEnabled(template);
-                        }}
-                        templates={storedTemplatesState.templates}
-                        updatingTemplateId={updatingTemplateId}
-                      />
-                    ) : (
-                      <View style={styles.emptyBox}>
-                        <Text style={styles.emptyTitle}>Local draft preview unavailable</Text>
-                        <Text style={styles.emptyText}>
-                          The template picker will appear after local template storage opens.
-                        </Text>
-                      </View>
-                    )}
-                  </Card>
-
-                  {visibleGeneratedPrompt ? (
-                    <Card>
-                      <Text style={styles.sectionTitle}>Prompt preview</Text>
-                      <Text style={styles.generatedMeta}>
-                        Template: {visibleGeneratedPrompt.templateTitle}
-                      </Text>
-                      {visibleGeneratedPrompt.result.status === "empty-selection" ? (
-                        <View style={styles.emptyBox}>
-                          <Text style={styles.emptyTitle}>Selected text is required</Text>
-                          <Text style={styles.emptyText}>
-                            {visibleGeneratedPrompt.result.message}
-                          </Text>
-                        </View>
-                      ) : null}
-                      <TextInput
-                        accessibilityLabel="Editable generated prompt"
-                        multiline
-                        onChangeText={(nextPrompt) => {
-                          setHandoffStatus(null);
-                          setGeneratedPrompt((currentPrompt) => {
-                            if (
-                              !currentPrompt ||
-                              currentPrompt.selectedText !== selectedText
-                            ) {
-                              return currentPrompt;
-                            }
-
-                            return {
-                              ...currentPrompt,
-                              editablePrompt: nextPrompt,
-                            };
-                          });
-                        }}
-                        onContentSizeChange={(event) => {
-                          setPromptInputHeight(
-                            Math.max(
-                              MIN_PROMPT_INPUT_HEIGHT,
-                              event.nativeEvent.contentSize.height +
-                                PROMPT_INPUT_VERTICAL_PADDING,
-                            ),
-                          );
-                        }}
-                        scrollEnabled={false}
-                        style={[
-                          styles.generatedPromptInput,
-                          { height: promptInputHeight },
-                        ]}
-                        textAlignVertical="top"
-                        value={visibleGeneratedPrompt.editablePrompt}
-                      />
-                      <View style={styles.handoffActions}>
-                        <Pressable
-                          accessibilityRole="button"
-                          disabled={!canHandoffPrompt}
-                          onPress={() => {
-                            void handleCopyPrompt();
-                          }}
-                          style={({ pressed }) => [
-                            styles.handoffButton,
-                            !canHandoffPrompt ? styles.handoffButtonDisabled : null,
-                            pressed ? styles.handoffButtonPressed : null,
-                          ]}
-                        >
-                          <Text
-                            style={
-                              canHandoffPrompt
-                                ? styles.handoffButtonText
-                                : styles.handoffButtonTextDisabled
-                            }
-                          >
-                            Copy prompt
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole="button"
-                          disabled={!canHandoffPrompt}
-                          onPress={() => {
-                            void handleSharePrompt();
-                          }}
-                          style={({ pressed }) => [
-                            styles.handoffButton,
-                            !canHandoffPrompt ? styles.handoffButtonDisabled : null,
-                            pressed ? styles.handoffButtonPressed : null,
-                          ]}
-                        >
-                          <Text
-                            style={
-                              canHandoffPrompt
-                                ? styles.handoffButtonText
-                                : styles.handoffButtonTextDisabled
-                            }
-                          >
-                            Share prompt
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole="button"
-                          disabled={!canHandoffPrompt || historyBusy}
-                          onPress={() => {
-                            void handleSavePromptToHistory();
-                          }}
-                          style={({ pressed }) => [
-                            styles.handoffButton,
-                            !canHandoffPrompt || historyBusy || !isHistorySavingEnabled
-                              ? styles.handoffButtonDisabled
-                              : null,
-                            pressed ? styles.handoffButtonPressed : null,
-                          ]}
-                          testID="prompt-preview-save-history-button"
-                        >
-                          <Text
-                            style={
-                              canHandoffPrompt && !historyBusy && isHistorySavingEnabled
-                                ? styles.handoffButtonText
-                                : styles.handoffButtonTextDisabled
-                            }
-                          >
-                            {isHistorySavingEnabled ? "Save to history" : "History saving off"}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      {handoffStatus ? (
-                        <Text style={styles.handoffStatus}>{handoffStatus}</Text>
-                      ) : null}
-                    </Card>
-                  ) : null}
                 </ScrollView>
               </ScreenContainer>
             )}
@@ -965,7 +650,7 @@ function ManagementApp() {
                 <ScrollView contentContainerStyle={tabContentStyle} keyboardShouldPersistTaps="handled">
                   <AppHeader
                     eyebrow="Local history"
-                    subtitle="Saved prompts stay on this device and only appear after explicit Save to history actions."
+                    subtitle="Saved prompts stay on this device and only appear after explicit Save actions in the native popup."
                     title="History"
                   />
                   <Card>
@@ -1021,13 +706,12 @@ function ManagementApp() {
                 <ScrollView contentContainerStyle={tabContentStyle} keyboardShouldPersistTaps="handled">
                   <AppHeader
                     eyebrow="Preferences"
-                    subtitle="Adjust local history, AI handoff choices, and bundled template defaults."
+                    subtitle="Adjust AI handoff choices and bundled template defaults."
                     title="Settings"
                   />
                   <Card>
                     <SettingsSection
                       aiTargets={aiTargetSettings}
-                      historyEnabled={isHistorySavingEnabled}
                       isBusy={settingsBusy || settingsState.status === "loading"}
                       loadError={
                         settingsState.status === "failure" ? settingsState.message : null
@@ -1045,9 +729,6 @@ function ManagementApp() {
                       onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
                       onToggleAiTarget={(target) => {
                         void handleToggleAiTarget(target);
-                      }}
-                      onToggleHistoryEnabled={() => {
-                        void handleToggleHistoryEnabled();
                       }}
                       resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
                       settingsStatus={settingsStatus}
@@ -1125,10 +806,6 @@ async function loadSettingsState(): Promise<SettingsState> {
       message: getErrorMessage(error),
     };
   }
-}
-
-function createPromptHistoryId(createdAt: string): string {
-  return `history-${createdAt}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function getErrorMessage(error: unknown): string {

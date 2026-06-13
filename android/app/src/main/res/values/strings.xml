@@ -25,6 +25,12 @@
   <string name="process_text_share_prompt_chooser_title">Share prompt</string>
   <string name="process_text_share_prompt_empty_feedback">Generate a prompt first</string>
   <string name="process_text_share_prompt_unavailable_feedback">No apps available to share</string>
+  <string name="process_text_save_prompt_action">Save</string>
+  <string name="process_text_saved_prompt_action">Saved</string>
+  <string name="process_text_save_prompt_success_feedback">Saved to history</string>
+  <string name="process_text_save_prompt_error_feedback">Could not save to history</string>
+  <string name="process_text_save_prompt_empty_feedback">Generate a prompt first</string>
+  <string name="process_text_save_prompt_duplicate_feedback">Already saved</string>
   <string name="process_text_ai_target_empty_feedback">Generate a prompt first</string>
   <string name="process_text_ai_target_coming_soon_feedback">AI target handoff coming soon</string>
   <string name="process_text_chatgpt_copied_direct_feedback">Prompt copied. Continue in ChatGPT.</string>

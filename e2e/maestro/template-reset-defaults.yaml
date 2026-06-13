@@ -82,16 +82,8 @@ appId: com.promptactions.app
 - scrollUntilVisible:
     element: "Bundled default templates restored. Custom templates, history, and settings were kept."
     direction: DOWN
-- scrollUntilVisible:
-    element:
-      id: "settings-history-toggle-button"
-    direction: UP
-- tapOn:
+- assertNotVisible:
     id: "settings-history-toggle-button"
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: "History saving is disabled. Existing history remains local."
-    direction: DOWN
 - tapOn: "Templates"
 - assertVisible:
     id: "template-management-search-input"

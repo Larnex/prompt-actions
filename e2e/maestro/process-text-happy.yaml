@@ -11,4 +11,7 @@ appId: com.promptactions.app
 - assertVisible: "Choose a handoff target"
 - assertVisible: "Copy prompt"
 - assertVisible: "Share"
+- assertVisible: "Save"
+- tapOn: "Save"
+- assertVisible: "Saved"
 - back

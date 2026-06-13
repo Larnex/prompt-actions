@@ -9,7 +9,6 @@ export {
   getAppSettings,
   initializeSettingsStorage,
   setAiHandoffTargetEnabled,
-  setHistoryEnabledSetting,
 } from './settingsSqliteStorage';
 export {
   PROMPT_HISTORY_TABLE_NAME,

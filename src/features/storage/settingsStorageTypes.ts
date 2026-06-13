@@ -17,7 +17,6 @@ export type AiHandoffTargetSetting = {
 };
 
 export type AppSettings = {
-  historyEnabled: boolean;
   aiTargets: AiHandoffTargetSetting[];
 };
 

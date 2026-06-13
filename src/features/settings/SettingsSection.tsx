@@ -5,7 +5,6 @@ import { getAiTargetStatusLabel, getSettingsSummary } from './settingsDisplay';
 
 type SettingsSectionProps = {
   aiTargets: AiHandoffTargetSetting[];
-  historyEnabled: boolean;
   isBusy?: boolean;
   loadError?: string | null;
   onCancelResetDefaultTemplates: () => void;
@@ -13,14 +12,12 @@ type SettingsSectionProps = {
   onRefreshSettings: () => void;
   onRequestResetDefaultTemplates: () => void;
   onToggleAiTarget: (target: AiHandoffTargetSetting) => void;
-  onToggleHistoryEnabled: () => void;
   resetDefaultTemplatesPending: boolean;
   settingsStatus: string | null;
 };
 
 export function SettingsSection({
   aiTargets,
-  historyEnabled,
   isBusy = false,
   loadError = null,
   onCancelResetDefaultTemplates,
@@ -28,7 +25,6 @@ export function SettingsSection({
   onRefreshSettings,
   onRequestResetDefaultTemplates,
   onToggleAiTarget,
-  onToggleHistoryEnabled,
   resetDefaultTemplatesPending,
   settingsStatus,
 }: SettingsSectionProps) {
@@ -38,9 +34,9 @@ export function SettingsSection({
         <View style={styles.titleColumn}>
           <Text style={styles.heading}>Settings</Text>
           <Text style={styles.helperText}>
-            Settings stay local on this device. Choose history preferences, AI handoff targets, and default template recovery.
+            Settings stay local on this device. Choose AI handoff targets and recover bundled default templates.
           </Text>
-          <Text style={styles.summaryText}>{getSettingsSummary(historyEnabled, aiTargets)}</Text>
+          <Text style={styles.summaryText}>{getSettingsSummary(aiTargets)}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -63,33 +59,6 @@ export function SettingsSection({
           <Text style={styles.emptyText}>Local settings could not be opened. Use Refresh to try again. {loadError}</Text>
         </View>
       ) : null}
-
-      <View style={styles.settingCard}>
-        <View style={styles.settingTextColumn}>
-          <Text style={styles.settingTitle}>History saving</Text>
-          <Text style={styles.settingBody}>
-            {historyEnabled
-              ? 'Explicit Save to history actions can add local prompt history entries.'
-              : 'Save to history is paused. Existing saved prompts remain visible until you delete or clear them.'}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isBusy}
-          onPress={onToggleHistoryEnabled}
-          testID="settings-history-toggle-button"
-          style={({ pressed }) => [
-            styles.primaryButton,
-            historyEnabled ? styles.enabledButton : styles.disabledButton,
-            isBusy ? styles.buttonDisabled : null,
-            pressed ? styles.buttonPressed : null,
-          ]}
-        >
-          <Text style={historyEnabled ? styles.enabledButtonText : styles.disabledButtonText}>
-            {historyEnabled ? 'Turn off' : 'Turn on'}
-          </Text>
-        </Pressable>
-      </View>
 
       <View style={styles.settingCard}>
         <View style={styles.settingTextColumn}>
