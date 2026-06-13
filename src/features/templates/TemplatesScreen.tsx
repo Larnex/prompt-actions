@@ -293,6 +293,76 @@ export function TemplatesScreen({
   const editingTemplate =
     templateEditorState?.mode === 'edit' ? templateEditorState.template : null;
 
+  function renderTemplateEditorScreen(template: PromptTemplate | null) {
+    if (!templateEditorState) {
+      return null;
+    }
+
+    return (
+      <ScreenContainer testID="template-editor-screen">
+        <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
+          <AppHeader
+            eyebrow="Template editor"
+            subtitle="Manage the title, prompt body, and selected-text popup visibility."
+            title={templateEditorState.mode === 'edit' ? 'Edit template' : 'Create template'}
+          />
+
+          <TemplateEditor
+            isDeleteConfirmationVisible={
+              template !== null && pendingDeleteTemplateId === template.id
+            }
+            isSaving={updatingTemplateId !== null}
+            key={template === null ? 'create' : `edit-${template.id}`}
+            mode={templateEditorState.mode}
+            onCancel={() => {
+              setTemplateEditorState(null);
+              setTemplateEditorError(null);
+            }}
+            onCancelDelete={() => {
+              setPendingDeleteTemplateId(null);
+            }}
+            onConfirmDelete={
+              template === null
+                ? undefined
+                : () => {
+                    void handleConfirmDeleteTemplate(template);
+                  }
+            }
+            onDuplicate={
+              template === null
+                ? undefined
+                : () => {
+                    void handleDuplicateTemplate(template);
+                  }
+            }
+            onRequestDelete={
+              template === null
+                ? undefined
+                : () => {
+                    setPendingDeleteTemplateId(template.id);
+                    setTemplateStorageStatus(null);
+                  }
+            }
+            onSave={(draft) => {
+              void handleSaveTemplateEditorDraft(draft);
+            }}
+            saveError={templateEditorError}
+            template={template ?? undefined}
+          />
+          {templateStorageStatus ? (
+            <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+              {templateStorageStatus}
+            </Text>
+          ) : null}
+        </ScrollView>
+      </ScreenContainer>
+    );
+  }
+
+  if (storedTemplatesState.status === 'success' && templateEditorState) {
+    return renderTemplateEditorScreen(editingTemplate);
+  }
+
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
@@ -333,53 +403,6 @@ export function TemplatesScreen({
           ) : null}
           {storedTemplatesState.status === 'success' ? (
             <>
-              {templateEditorState ? (
-                <View style={styles.editorPanel}>
-                  <TemplateEditor
-                    isDeleteConfirmationVisible={
-                      editingTemplate !== null &&
-                      pendingDeleteTemplateId === editingTemplate.id
-                    }
-                    isSaving={updatingTemplateId !== null}
-                    key={editingTemplate === null ? 'create' : `edit-${editingTemplate.id}`}
-                    mode={templateEditorState.mode}
-                    onCancel={() => {
-                      setTemplateEditorState(null);
-                      setTemplateEditorError(null);
-                    }}
-                    onCancelDelete={() => {
-                      setPendingDeleteTemplateId(null);
-                    }}
-                    onConfirmDelete={
-                      editingTemplate === null
-                        ? undefined
-                        : () => {
-                            void handleConfirmDeleteTemplate(editingTemplate);
-                          }
-                    }
-                    onDuplicate={
-                      editingTemplate === null
-                        ? undefined
-                        : () => {
-                            void handleDuplicateTemplate(editingTemplate);
-                          }
-                    }
-                    onRequestDelete={
-                      editingTemplate === null
-                        ? undefined
-                        : () => {
-                            setPendingDeleteTemplateId(editingTemplate.id);
-                            setTemplateStorageStatus(null);
-                          }
-                    }
-                    onSave={(draft) => {
-                      void handleSaveTemplateEditorDraft(draft);
-                    }}
-                    saveError={templateEditorError}
-                    template={editingTemplate ?? undefined}
-                  />
-                </View>
-              ) : null}
               <TemplateManagementList
                 onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
                 onConfirmResetDefaultTemplates={() => {
@@ -431,14 +454,6 @@ function getTemplateStorageStatusTextStyle(message: string) {
 }
 
 const styles = StyleSheet.create({
-  editorPanel: {
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    borderRadius: 16,
-    padding: 14,
-    backgroundColor: '#eff6ff',
-  },
   retryButton: {
     alignSelf: 'flex-start',
     marginTop: 12,

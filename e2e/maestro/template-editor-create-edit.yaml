@@ -4,6 +4,8 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-create-button"
 - assertVisible:
+    id: "template-editor-screen"
+- assertVisible:
     id: "template-editor-root"
 - scrollUntilVisible:
     element:
@@ -48,6 +50,8 @@ appId: com.promptactions.app
 - assertVisible: "E2E Template"
 - tapOn:
     id: "template-management-card"
+- assertVisible:
+    id: "template-editor-screen"
 - assertVisible:
     id: "template-editor-root"
 - scrollUntilVisible:

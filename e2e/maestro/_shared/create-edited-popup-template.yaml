@@ -3,6 +3,8 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-create-button"
 - assertVisible:
+    id: "template-editor-screen"
+- assertVisible:
     id: "template-editor-root"
 - tapOn:
     id: "template-editor-title-input"
