@@ -27,6 +27,11 @@ internal object NativePopupTemplateContract {
     popupEnabledColumn,
     sortOrderColumn
   )
+
+  val popupProjectionColumns: List<String> = listOf(idColumn, titleColumn, bodyColumn)
+  val popupEnabledWhereClause = "$popupEnabledColumn = 1"
+  val popupEnabledOrderByClause =
+    "$sortOrderColumn ASC, $titleColumn COLLATE NOCASE ASC, $idColumn COLLATE NOCASE ASC"
 }
 
 internal sealed interface PopupTemplateLoadResult {
@@ -45,12 +50,15 @@ internal sealed interface UnavailableReason {
 internal class SharedTemplateStorage(
   context: Context
 ) {
-  private val databaseFile = File(File(context.filesDir, NativePopupTemplateContract.expoSqliteDirectoryName), NativePopupTemplateContract.databaseName)
+  private val databaseFile = File(
+    File(context.filesDir, NativePopupTemplateContract.expoSqliteDirectoryName),
+    NativePopupTemplateContract.databaseName
+  )
 
   fun getPopupEnabledTemplates(): List<PopupTemplate> {
     return when (val result = loadPopupEnabledTemplates()) {
       is PopupTemplateLoadResult.Available -> result.templates
-      PopupTemplateLoadResult.BootstrapFallback -> emptyList()
+      PopupTemplateLoadResult.BootstrapFallback,
       is PopupTemplateLoadResult.Unavailable -> emptyList()
     }
   }
@@ -107,10 +115,10 @@ internal class SharedTemplateStorage(
     return try {
       rawQuery(
         """
-        SELECT ${NativePopupTemplateContract.idColumn}, ${NativePopupTemplateContract.titleColumn}, ${NativePopupTemplateContract.bodyColumn}
+        SELECT ${NativePopupTemplateContract.popupProjectionColumns.joinToString(", ")}
         FROM ${NativePopupTemplateContract.tableName}
-        WHERE ${NativePopupTemplateContract.popupEnabledColumn} = 1
-        ORDER BY ${NativePopupTemplateContract.sortOrderColumn} ASC, ${NativePopupTemplateContract.titleColumn} COLLATE NOCASE ASC, ${NativePopupTemplateContract.idColumn} COLLATE NOCASE ASC
+        WHERE ${NativePopupTemplateContract.popupEnabledWhereClause}
+        ORDER BY ${NativePopupTemplateContract.popupEnabledOrderByClause}
         """.trimIndent(),
         null
       ).use { cursor ->
@@ -165,5 +173,4 @@ internal class SharedTemplateStorage(
       null
     }
   }
-
 }
