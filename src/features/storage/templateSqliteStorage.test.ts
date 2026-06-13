@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { describe, expect, it, vi } from 'vitest';
+
+import { initializeTemplateStorage } from './templateSqliteStorage';
+import { PROMPT_TEMPLATES_TABLE_NAME } from './templateStorageTypes';
 
 vi.mock('expo-sqlite', () => ({
   openDatabaseAsync: vi.fn(),
 }));
-
-import { initializeTemplateStorage } from './templateSqliteStorage';
-import { PROMPT_TEMPLATES_TABLE_NAME } from './templateStorageTypes';
 
 type LegacyPromptTemplateRow = {
   id: string;
@@ -21,6 +21,33 @@ type LegacyPromptTemplateRow = {
   updated_at: string;
 };
 
+type MigratedPromptTemplateRow = Omit<LegacyPromptTemplateRow, 'is_favorite'>;
+
+const legacyTemplateRow = {
+  id: 'legacy-hidden-template',
+  title: 'Legacy Hidden Template',
+  category: 'Writing',
+  body: 'Rewrite {{selection}}',
+  is_favorite: 1,
+  is_default: 0,
+  is_enabled_in_popup: 0,
+  sort_order: 12,
+  created_at: '2026-06-01T00:00:00.000Z',
+  updated_at: '2026-06-02T00:00:00.000Z',
+} satisfies LegacyPromptTemplateRow;
+
+const expectedMigratedTemplateRow = {
+  id: 'legacy-hidden-template',
+  title: 'Legacy Hidden Template',
+  category: 'Writing',
+  body: 'Rewrite {{selection}}',
+  is_default: 0,
+  is_enabled_in_popup: 0,
+  sort_order: 12,
+  created_at: '2026-06-01T00:00:00.000Z',
+  updated_at: '2026-06-02T00:00:00.000Z',
+} satisfies MigratedPromptTemplateRow;
+
 type TableInfoRow = {
   name: string;
 };
@@ -34,46 +61,19 @@ type MetadataRow = {
 };
 
 class FakeTemplateDatabase {
-  rows: LegacyPromptTemplateRow[] = [
-    {
-      id: 'legacy-hidden-template',
-      title: 'Legacy Hidden Template',
-      category: 'Writing',
-      body: 'Rewrite {{selection}}',
-      is_favorite: 1,
-      is_default: 0,
-      is_enabled_in_popup: 0,
-      sort_order: 12,
-      created_at: '2026-06-01T00:00:00.000Z',
-      updated_at: '2026-06-02T00:00:00.000Z',
-    },
-  ];
+  rows: LegacyPromptTemplateRow[] = [legacyTemplateRow];
   hasFavoriteColumn = true;
   hasSeededDefaults = false;
 
   async execAsync(sql: string): Promise<void> {
     if (sql.includes(`ALTER TABLE ${PROMPT_TEMPLATES_TABLE_NAME} RENAME TO`)) {
-      this.hasFavoriteColumn = false;
-      this.rows = this.rows.map(({ is_favorite: _legacyFavorite, ...row }) => row);
+      this.removeLegacyFavoriteColumn();
     }
   }
 
   async getAllAsync<T>(sql: string): Promise<T[]> {
     if (sql.includes(`PRAGMA table_info(${PROMPT_TEMPLATES_TABLE_NAME})`)) {
-      const currentColumns = [
-        'id',
-        'title',
-        'category',
-        'body',
-        ...(this.hasFavoriteColumn ? ['is_favorite'] : []),
-        'is_default',
-        'is_enabled_in_popup',
-        'sort_order',
-        'created_at',
-        'updated_at',
-      ];
-
-      return currentColumns.map((name) => ({ name }) satisfies TableInfoRow) as T[];
+      return this.getCurrentColumnNames().map((name) => ({ name }) satisfies TableInfoRow) as T[];
     }
 
     return [];
@@ -100,6 +100,26 @@ class FakeTemplateDatabase {
       this.hasSeededDefaults = true;
     }
   }
+
+  private getCurrentColumnNames(): string[] {
+    return [
+      'id',
+      'title',
+      'category',
+      'body',
+      ...(this.hasFavoriteColumn ? ['is_favorite'] : []),
+      'is_default',
+      'is_enabled_in_popup',
+      'sort_order',
+      'created_at',
+      'updated_at',
+    ];
+  }
+
+  private removeLegacyFavoriteColumn(): void {
+    this.hasFavoriteColumn = false;
+    this.rows = this.rows.map(({ is_favorite: _legacyFavorite, ...row }) => row);
+  }
 }
 
 describe('template SQLite storage initialization', () => {
@@ -109,19 +129,7 @@ describe('template SQLite storage initialization', () => {
     await initializeTemplateStorage(database as unknown as SQLiteDatabase);
 
     expect(database.hasFavoriteColumn).toBe(false);
-    expect(database.rows).toEqual([
-      {
-        id: 'legacy-hidden-template',
-        title: 'Legacy Hidden Template',
-        category: 'Writing',
-        body: 'Rewrite {{selection}}',
-        is_default: 0,
-        is_enabled_in_popup: 0,
-        sort_order: 12,
-        created_at: '2026-06-01T00:00:00.000Z',
-        updated_at: '2026-06-02T00:00:00.000Z',
-      },
-    ]);
+    expect(database.rows).toEqual([expectedMigratedTemplateRow]);
     expect(database.hasSeededDefaults).toBe(true);
   });
 });
