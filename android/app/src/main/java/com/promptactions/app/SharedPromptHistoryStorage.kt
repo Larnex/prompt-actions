@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 
 internal data class PromptHistorySaveRequest(
@@ -21,6 +22,8 @@ internal sealed interface PromptHistorySaveResult {
 }
 
 internal object NativePromptHistoryContract {
+  private const val historyIdPrefix = "history"
+
   const val tableName = "prompt_history"
   const val idColumn = "id"
   const val templateIdColumn = "template_id"
@@ -41,6 +44,10 @@ internal object NativePromptHistoryContract {
       created_at TEXT NOT NULL
     )
   """
+
+  fun createHistoryId(createdAt: String): String {
+    return "$historyIdPrefix-$createdAt-${UUID.randomUUID()}"
+  }
 }
 
 internal class SharedPromptHistoryStorage(
@@ -60,23 +67,31 @@ internal class SharedPromptHistoryStorage(
       databaseFile.parentFile?.mkdirs()
       SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { database ->
         database.execSQL(NativePromptHistoryContract.createTableSql)
-        val createdAt = java.time.Instant.now().toString()
-        val id = "history-$createdAt-${UUID.randomUUID()}"
-        val values = ContentValues().apply {
-          put(NativePromptHistoryContract.idColumn, id)
-          put(NativePromptHistoryContract.templateIdColumn, request.templateId)
-          put(NativePromptHistoryContract.templateTitleColumn, request.templateTitle)
-          put(NativePromptHistoryContract.selectedTextColumn, request.selectedText)
-          put(NativePromptHistoryContract.generatedPromptColumn, request.generatedPrompt)
-          put(NativePromptHistoryContract.handoffTargetColumn, request.handoffTarget)
-          put(NativePromptHistoryContract.createdAtColumn, createdAt)
-        }
 
-        database.insertOrThrow(NativePromptHistoryContract.tableName, null, values)
+        val createdAt = Instant.now().toString()
+        val id = NativePromptHistoryContract.createHistoryId(createdAt)
+        database.insertOrThrow(
+          NativePromptHistoryContract.tableName,
+          null,
+          request.toContentValues(id, createdAt)
+        )
+
         PromptHistorySaveResult.Saved(id)
       }
     } catch (_: RuntimeException) {
       PromptHistorySaveResult.Unavailable
     }
+  }
+}
+
+private fun PromptHistorySaveRequest.toContentValues(id: String, createdAt: String): ContentValues {
+  return ContentValues().apply {
+    put(NativePromptHistoryContract.idColumn, id)
+    put(NativePromptHistoryContract.templateIdColumn, templateId)
+    put(NativePromptHistoryContract.templateTitleColumn, templateTitle)
+    put(NativePromptHistoryContract.selectedTextColumn, selectedText)
+    put(NativePromptHistoryContract.generatedPromptColumn, generatedPrompt)
+    put(NativePromptHistoryContract.handoffTargetColumn, handoffTarget)
+    put(NativePromptHistoryContract.createdAtColumn, createdAt)
   }
 }

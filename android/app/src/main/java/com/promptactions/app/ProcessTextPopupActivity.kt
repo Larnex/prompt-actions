@@ -391,9 +391,7 @@ class ProcessTextPopupActivity : Activity() {
         val result = saveGeneratedPromptToHistory(template, selectedText, prompt)
         when (result) {
           is PromptHistorySaveResult.Saved -> {
-            isCurrentGeneratedPromptSaved = true
-            savePromptButton.isEnabled = false
-            savePromptButton.text = getString(R.string.process_text_saved_prompt_action)
+            markCurrentPromptSaved(savePromptButton)
             Toast.makeText(this, R.string.process_text_save_prompt_success_feedback, Toast.LENGTH_SHORT).show()
           }
           PromptHistorySaveResult.InvalidPrompt -> {
@@ -403,6 +401,18 @@ class ProcessTextPopupActivity : Activity() {
             Toast.makeText(this, R.string.process_text_save_prompt_error_feedback, Toast.LENGTH_SHORT).show()
           }
         }
+      }
+
+      fun markCurrentPromptUnsaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = false
+        savePromptButton.isEnabled = true
+        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
+      }
+
+      fun markCurrentPromptSaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = true
+        savePromptButton.isEnabled = false
+        savePromptButton.text = getString(R.string.process_text_saved_prompt_action)
       }
 
       val bottomActionBar = LinearLayout(this).apply {
@@ -504,9 +514,7 @@ class ProcessTextPopupActivity : Activity() {
         isGeneratedPromptState = false
         currentGeneratedPrompt = null
         currentGeneratedTemplate = null
-        isCurrentGeneratedPromptSaved = false
-        savePromptButton.isEnabled = true
-        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
+        markCurrentPromptUnsaved(savePromptButton)
         title.text = getString(R.string.app_name)
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
@@ -536,9 +544,7 @@ class ProcessTextPopupActivity : Activity() {
         isGeneratedPromptState = true
         currentGeneratedPrompt = generatedPrompt
         currentGeneratedTemplate = template
-        isCurrentGeneratedPromptSaved = false
-        savePromptButton.isEnabled = true
-        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
+        markCurrentPromptUnsaved(savePromptButton)
         title.text = getString(R.string.process_text_generated_prompt_heading)
         subtitle.text = getString(R.string.process_text_handoff_heading)
         previewScrollContainer.visibility = View.GONE

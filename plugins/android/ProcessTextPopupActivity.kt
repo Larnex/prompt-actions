@@ -296,6 +296,8 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       var currentGeneratedPrompt: String? = null
+      var currentGeneratedTemplate: PopupTemplate? = null
+      var isCurrentGeneratedPromptSaved = false
 
       val handoffHeading = TextView(this).apply {
         text = getString(R.string.process_text_handoff_heading)
@@ -372,6 +374,47 @@ class ProcessTextPopupActivity : Activity() {
         shareGeneratedPrompt(currentGeneratedPrompt)
       }
 
+      lateinit var savePromptButton: Button
+      savePromptButton = createBottomActionButton(
+        label = getString(R.string.process_text_save_prompt_action),
+        density = density,
+        isPrimary = false
+      ) {
+        val template = currentGeneratedTemplate
+        val prompt = currentGeneratedPrompt
+
+        if (isCurrentGeneratedPromptSaved) {
+          Toast.makeText(this, R.string.process_text_save_prompt_duplicate_feedback, Toast.LENGTH_SHORT).show()
+          return@createBottomActionButton
+        }
+
+        val result = saveGeneratedPromptToHistory(template, selectedText, prompt)
+        when (result) {
+          is PromptHistorySaveResult.Saved -> {
+            markCurrentPromptSaved(savePromptButton)
+            Toast.makeText(this, R.string.process_text_save_prompt_success_feedback, Toast.LENGTH_SHORT).show()
+          }
+          PromptHistorySaveResult.InvalidPrompt -> {
+            Toast.makeText(this, R.string.process_text_save_prompt_empty_feedback, Toast.LENGTH_SHORT).show()
+          }
+          PromptHistorySaveResult.Unavailable -> {
+            Toast.makeText(this, R.string.process_text_save_prompt_error_feedback, Toast.LENGTH_SHORT).show()
+          }
+        }
+      }
+
+      fun markCurrentPromptUnsaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = false
+        savePromptButton.isEnabled = true
+        savePromptButton.text = getString(R.string.process_text_save_prompt_action)
+      }
+
+      fun markCurrentPromptSaved(savePromptButton: Button) {
+        isCurrentGeneratedPromptSaved = true
+        savePromptButton.isEnabled = false
+        savePromptButton.text = getString(R.string.process_text_saved_prompt_action)
+      }
+
       val bottomActionBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
@@ -386,6 +429,16 @@ class ProcessTextPopupActivity : Activity() {
         )
         addView(
           sharePromptButton,
+          LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            1f
+          ).apply {
+            leftMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionGapDp, density)
+          }
+        )
+        addView(
+          savePromptButton,
           LinearLayout.LayoutParams(
             0,
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -460,6 +513,8 @@ class ProcessTextPopupActivity : Activity() {
       fun showTemplatePickerState() {
         isGeneratedPromptState = false
         currentGeneratedPrompt = null
+        currentGeneratedTemplate = null
+        markCurrentPromptUnsaved(savePromptButton)
         title.text = getString(R.string.app_name)
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
@@ -488,6 +543,8 @@ class ProcessTextPopupActivity : Activity() {
       fun showGeneratedPromptState(template: PopupTemplate, generatedPrompt: String) {
         isGeneratedPromptState = true
         currentGeneratedPrompt = generatedPrompt
+        currentGeneratedTemplate = template
+        markCurrentPromptUnsaved(savePromptButton)
         title.text = getString(R.string.process_text_generated_prompt_heading)
         subtitle.text = getString(R.string.process_text_handoff_heading)
         previewScrollContainer.visibility = View.GONE
@@ -683,6 +740,26 @@ class ProcessTextPopupActivity : Activity() {
     val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
     clipboardManager.setPrimaryClip(clipData)
     Toast.makeText(this, R.string.process_text_copy_prompt_success_feedback, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun saveGeneratedPromptToHistory(
+    template: PopupTemplate?,
+    selectedText: String,
+    generatedPrompt: String?
+  ): PromptHistorySaveResult {
+    if (template == null || generatedPrompt.isNullOrBlank()) {
+      return PromptHistorySaveResult.InvalidPrompt
+    }
+
+    return SharedPromptHistoryStorage(this).savePromptHistory(
+      PromptHistorySaveRequest(
+        templateId = template.id,
+        templateTitle = template.title,
+        selectedText = selectedText,
+        generatedPrompt = generatedPrompt,
+        handoffTarget = null
+      )
+    )
   }
 
   private fun shareGeneratedPrompt(generatedPrompt: String?) {
