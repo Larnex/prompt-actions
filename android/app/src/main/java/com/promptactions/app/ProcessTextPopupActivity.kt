@@ -402,8 +402,14 @@ class ProcessTextPopupActivity : Activity() {
       val popupTemplates = popupTemplatePickerContent.templates
       val shouldShowTemplateStorageNotice = popupTemplatePickerContent.shouldShowStorageNotice
       val shouldShowEmptyTemplateState = popupTemplatePickerContent.shouldShowEmptyTemplateState
-      val templateStorageNotice = createTemplateStorageNotice(shouldShowTemplateStorageNotice)
-      val emptyTemplateStateMessage = createEmptyTemplateStateMessage(shouldShowEmptyTemplateState)
+      val templateStorageNotice = createTemplateStatusMessage(
+        R.string.process_text_template_storage_unavailable_notice,
+        shouldShowTemplateStorageNotice
+      )
+      val emptyTemplateStateMessage = createTemplateStatusMessage(
+        R.string.process_text_template_empty_message,
+        shouldShowEmptyTemplateState
+      )
 
       if (shouldShowTemplateStorageNotice) {
         container.addView(
@@ -770,32 +776,30 @@ class ProcessTextPopupActivity : Activity() {
   private fun resolvePopupTemplatePickerContent(
     loadResult: PopupTemplateLoadResult
   ): PopupTemplatePickerContent {
-    val templates = when (loadResult) {
-      is PopupTemplateLoadResult.Available -> loadResult.templates
-      PopupTemplateLoadResult.BootstrapFallback,
-      is PopupTemplateLoadResult.Unavailable -> DefaultPopupTemplates.templates
-    }
+    return when (loadResult) {
+      is PopupTemplateLoadResult.Available -> PopupTemplatePickerContent(
+        templates = loadResult.templates,
+        shouldShowStorageNotice = false,
+        shouldShowEmptyTemplateState = loadResult.templates.isEmpty()
+      )
 
-    return PopupTemplatePickerContent(
-      templates = templates,
-      shouldShowStorageNotice = loadResult is PopupTemplateLoadResult.Unavailable,
-      shouldShowEmptyTemplateState = loadResult is PopupTemplateLoadResult.Available && templates.isEmpty()
-    )
-  }
+      PopupTemplateLoadResult.BootstrapFallback -> PopupTemplatePickerContent(
+        templates = DefaultPopupTemplates.templates,
+        shouldShowStorageNotice = false,
+        shouldShowEmptyTemplateState = false
+      )
 
-  private fun createTemplateStorageNotice(isVisible: Boolean): TextView {
-    return TextView(this).apply {
-      text = getString(R.string.process_text_template_storage_unavailable_notice)
-      textSize = NativePopupDesign.Typography.subtitleTextSizeSp
-      setTextColor(NativePopupDesign.Colors.subtitleText)
-      gravity = Gravity.START
-      visibility = if (isVisible) View.VISIBLE else View.GONE
+      is PopupTemplateLoadResult.Unavailable -> PopupTemplatePickerContent(
+        templates = DefaultPopupTemplates.templates,
+        shouldShowStorageNotice = true,
+        shouldShowEmptyTemplateState = false
+      )
     }
   }
 
-  private fun createEmptyTemplateStateMessage(isVisible: Boolean): TextView {
+  private fun createTemplateStatusMessage(messageResId: Int, isVisible: Boolean): TextView {
     return TextView(this).apply {
-      text = getString(R.string.process_text_template_empty_message)
+      text = getString(messageResId)
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START

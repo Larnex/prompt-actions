@@ -43,11 +43,9 @@ class ProcessTextPopupActivityTest {
   fun bootstrapFallbackShowsBundledFallbackRowsWithoutSavedTemplateNotice() {
     val texts = launchPopupTexts()
 
-    assertTrue(texts.contains("Summarize"))
-    assertTrue(texts.contains("Explain in simple terms"))
-    assertTrue(texts.contains("Translate"))
-    assertFalse(texts.contains("Using bundled templates because saved templates could not be loaded."))
-    assertFalse(texts.contains("No popup templates are enabled. Manage templates to add or re-enable templates."))
+    assertBundledTemplateTitlesVisible(texts)
+    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
   }
 
   @Test
@@ -65,12 +63,12 @@ class ProcessTextPopupActivityTest {
     }
 
     val texts = launchPopupTexts()
-    val noticeText = "Using bundled templates because saved templates could not be loaded."
+    val noticeText = string(R.string.process_text_template_storage_unavailable_notice)
+    val firstBundledTemplateTitle = DefaultPopupTemplates.templates.first().title
 
     assertTrue(texts.contains(noticeText))
-    assertTrue(texts.indexOf(noticeText) < texts.indexOf("Summarize"))
-    assertTrue(texts.contains("Explain in simple terms"))
-    assertTrue(texts.contains("Translate"))
+    assertTrue(texts.indexOf(noticeText) < texts.indexOf(firstBundledTemplateTitle))
+    assertBundledTemplateTitlesVisible(texts)
     assertFalse(noticeText.contains("SQLite", ignoreCase = true))
     assertFalse(noticeText.contains("database", ignoreCase = true))
     assertFalse(noticeText.contains("table", ignoreCase = true))
@@ -84,12 +82,26 @@ class ProcessTextPopupActivityTest {
 
     val texts = launchPopupTexts()
 
-    assertTrue(texts.contains("No popup templates are enabled. Manage templates to add or re-enable templates."))
-    assertTrue(texts.contains("Manage templates"))
-    assertFalse(texts.contains("Summarize"))
-    assertFalse(texts.contains("Explain in simple terms"))
-    assertFalse(texts.contains("Translate"))
-    assertFalse(texts.contains("Using bundled templates because saved templates could not be loaded."))
+    assertTrue(texts.contains(string(R.string.process_text_template_empty_message)))
+    assertTrue(texts.contains(string(R.string.process_text_manage_templates_action)))
+    assertBundledTemplateTitlesHidden(texts)
+    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
+  }
+
+  private fun assertBundledTemplateTitlesVisible(texts: List<String>) {
+    DefaultPopupTemplates.templates.forEach { template ->
+      assertTrue(texts.contains(template.title))
+    }
+  }
+
+  private fun assertBundledTemplateTitlesHidden(texts: List<String>) {
+    DefaultPopupTemplates.templates.forEach { template ->
+      assertFalse(texts.contains(template.title))
+    }
+  }
+
+  private fun string(resId: Int): String {
+    return context.getString(resId)
   }
 
   private fun launchPopupTexts(): List<String> {
