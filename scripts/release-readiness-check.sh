@@ -105,16 +105,25 @@ select_device_for_optional_e2e() {
 print_manual_checklist() {
   cat <<'EOF'
 
-Manual checks still required before public demo/release claims:
+Automated checks this script can run:
+- TypeScript, lint, Vitest, Expo config, and Android debug build validation through validate:all
+- A repeat Android debug build and Expo config check
+- Optional direct ACTION_PROCESS_TEXT native popup Maestro smoke when a single device/emulator and Maestro are available
+- Git whitespace validation
+
+Manual Android/source-app checks this script does not run:
 - source-app contextual menu exposure
 - cold selected-text launch from a real source app
 - already-running selected-text launch from a real source app
+- template selection shows a generated-prompt preview before actions
 - copy payload contains the full generated prompt
 - share payload contains the full generated prompt
 - ChatGPT handoff payload, if ChatGPT is installed
+- Claude handoff payload, if Claude is installed
+- Gemini handoff payload, if Gemini is installed
 - no backend/API/telemetry/model submission
 
-Automated gate note: passing this script is not app-store readiness.
+Automated gate note: passing this script separates automated checks from manual Android/source-app validation; it is not app-store readiness.
 EOF
 }
 
@@ -123,8 +132,8 @@ mkdir -p "$OUT_DIR" "$E2E_ARTIFACTS"
 KNOWN_GAPS=(
   "Manual source-app contextual-menu exposure is still required before public claims."
   "Manual cold and already-running selected-text launch checks from a real source app are still required."
-  "Manual Copy prompt, share payload, and ChatGPT handoff payload checks are still required where relevant."
-  "This automated gate does not prove app-store readiness and does not submit to any store."
+  "Manual Copy prompt, share payload, and ChatGPT, Claude, and Gemini handoff payload checks are still required when those apps are installed."
+  "This automated gate distinguishes automated checks from manual Android/source-app validation but does not prove app-store readiness and does not submit to any store."
 )
 
 EXTRA_ARGS=(
@@ -158,7 +167,7 @@ VALIDATE_ARGS=(
   --output-dir "$OUT_DIR"
   --e2e-artifacts "$E2E_ARTIFACTS"
   --ui-snapshot "$UI_SNAPSHOT"
-  --manual-status "Not run by automation. Real source-app selected-text manual Android checks, copy/share payload checks, and AI handoff checks remain required before public release claims."
+  --manual-status "Not run by automation. Real source-app selected-text manual Android checks, template preview checks, copy/share payload checks, and ChatGPT, Claude, and Gemini handoff checks remain required before public release claims unless recorded from real installed-app testing."
 )
 
 for gap in "${KNOWN_GAPS[@]}"; do
@@ -199,7 +208,7 @@ Generated: ${report.generatedAt}
 
 Automated gate result: **${report.result}**
 
-This report is an automated gate only. It never proves app-store readiness, source-app contextual-menu exposure, copy/share payload correctness, or AI handoff correctness by itself.
+This report is an automated gate only. It distinguishes automated checks from manual Android/source-app validation and never proves app-store readiness, source-app contextual-menu exposure, copy/share payload correctness, or ChatGPT/Claude/Gemini handoff correctness by itself.
 
 ## Commands
 
@@ -226,9 +235,12 @@ ${list(skipped.map((command) => `${command.name} (${command.logPath ?? 'no artif
 - source-app contextual menu exposure
 - cold selected-text launch from a real source app
 - already-running selected-text launch from a real source app
+- template selection shows a generated-prompt preview before actions
 - copy payload contains the full generated prompt
 - share payload contains the full generated prompt
 - ChatGPT handoff payload, if ChatGPT is installed
+- Claude handoff payload, if Claude is installed
+- Gemini handoff payload, if Gemini is installed
 - no backend/API/telemetry/model submission
 
 ## Known gaps
