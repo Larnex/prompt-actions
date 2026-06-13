@@ -7,7 +7,6 @@ import {
   DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
   aiHandoffTargetSettingFromRow,
   aiHandoffTargetSettingToRow,
-  type AiHandoffTargetId,
   type AiHandoffTargetSetting,
   type AiHandoffTargetSettingRow,
   type AppSettings,
@@ -46,12 +45,6 @@ FROM ${AI_HANDOFF_TARGETS_TABLE_NAME}
 ORDER BY sort_order ASC, label COLLATE NOCASE ASC
 `;
 
-const UPSERT_AI_TARGET_ENABLED_SQL = `
-UPDATE ${AI_HANDOFF_TARGETS_TABLE_NAME}
-SET is_enabled = ?, updated_at = ?
-WHERE id = ?;
-`;
-
 export async function initializeSettingsStorage(database?: SQLiteDatabase): Promise<void> {
   if (database) {
     await initializeSettingsStorageWithDatabase(database);
@@ -72,24 +65,6 @@ export async function getAppSettings(database?: SQLiteDatabase): Promise<AppSett
   return runQueuedStorageOperation(async (activeDatabase) => {
     await initializeSettingsStorageWithDatabase(activeDatabase);
     return getAppSettingsWithDatabase(activeDatabase);
-  });
-}
-
-export async function setAiHandoffTargetEnabled(
-  targetId: AiHandoffTargetId,
-  isEnabled: boolean,
-  updatedAt: string,
-  database?: SQLiteDatabase,
-): Promise<void> {
-  if (database) {
-    await initializeSettingsStorageWithDatabase(database);
-    await setAiHandoffTargetEnabledWithDatabase(targetId, isEnabled, updatedAt, database);
-    return;
-  }
-
-  await runQueuedStorageOperation(async (activeDatabase) => {
-    await initializeSettingsStorageWithDatabase(activeDatabase);
-    await setAiHandoffTargetEnabledWithDatabase(targetId, isEnabled, updatedAt, activeDatabase);
   });
 }
 
@@ -129,20 +104,6 @@ async function getAppSettingsWithDatabase(database: SQLiteDatabase): Promise<App
   return {
     aiTargets: normalizeAiTargetRows(aiTargetRows),
   };
-}
-
-async function setAiHandoffTargetEnabledWithDatabase(
-  targetId: AiHandoffTargetId,
-  isEnabled: boolean,
-  updatedAt: string,
-  database: SQLiteDatabase,
-): Promise<void> {
-  await database.runAsync(
-    UPSERT_AI_TARGET_ENABLED_SQL,
-    isEnabled ? 1 : 0,
-    updatedAt,
-    targetId,
-  );
 }
 
 function normalizeAiTargetRows(rows: AiHandoffTargetSettingRow[]): AiHandoffTargetSetting[] {

@@ -16,7 +16,6 @@ import {
   getAppSettings,
   initializeSettingsStorage,
   resetDefaultStoredTemplates,
-  type AppSettings,
 } from "./src/features/storage";
 import { TemplatesScreen } from "./src/features/templates";
 import {
@@ -30,9 +29,9 @@ import {
 } from "./src/shared/ui";
 
 type SettingsState =
-  | { status: "loading"; settings: AppSettings | null }
-  | { status: "success"; settings: AppSettings }
-  | { status: "failure"; settings: AppSettings | null; message: string };
+  | { status: "loading" }
+  | { status: "success" }
+  | { status: "failure"; message: string };
 
 type ManagementTabParamList = {
   Templates: undefined;
@@ -44,14 +43,12 @@ const Tab = createBottomTabNavigator<ManagementTabParamList>();
 function ManagementApp() {
   const [settingsState, setSettingsState] = useState<SettingsState>({
     status: "loading",
-    settings: null,
   });
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
   const [templateResetReloadToken, setTemplateResetReloadToken] = useState(0);
   const [templateResetStatus, setTemplateResetStatus] = useState<string | null>(null);
-  const activeSettings = settingsState.settings;
 
   useEffect(() => {
     let isMounted = true;
@@ -181,7 +178,7 @@ function ManagementApp() {
                       onRefreshSettings={() => {
                         setSettingsStatus(null);
                         setIsResetDefaultTemplatesPending(false);
-                        setSettingsState({ status: "loading", settings: activeSettings });
+                        setSettingsState({ status: "loading" });
                         void refreshSettings();
                       }}
                       onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
@@ -214,13 +211,12 @@ function AppTabIcon({ color, label }: { color: string; label: string }) {
 async function loadSettingsState(): Promise<SettingsState> {
   try {
     await initializeSettingsStorage();
-    const settings = await getAppSettings();
+    await getAppSettings();
 
-    return { status: "success", settings };
+    return { status: "success" };
   } catch (error) {
     return {
       status: "failure",
-      settings: null,
       message: getErrorMessage(error),
     };
   }
