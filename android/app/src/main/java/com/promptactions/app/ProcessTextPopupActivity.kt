@@ -22,6 +22,11 @@ import android.widget.TextView
 import android.widget.Toast
 
 class ProcessTextPopupActivity : Activity() {
+  private data class PopupTemplatePickerContent(
+    val templates: List<PopupTemplate>,
+    val shouldShowStorageNotice: Boolean
+  )
+
   private var isGeneratedPromptState = false
   private var navigateBackFromGeneratedPrompt: (() -> Unit)? = null
 
@@ -390,7 +395,24 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      val popupTemplates = SharedTemplateStorage(this).getPopupEnabledTemplates().ifEmpty { DefaultPopupTemplates.templates }
+      val popupTemplatePickerContent = resolvePopupTemplatePickerContent(
+        SharedTemplateStorage(this).loadPopupEnabledTemplates()
+      )
+      val popupTemplates = popupTemplatePickerContent.templates
+      val shouldShowTemplateStorageNotice = popupTemplatePickerContent.shouldShowStorageNotice
+      val templateStorageNotice = createTemplateStorageNotice(shouldShowTemplateStorageNotice)
+
+      if (shouldShowTemplateStorageNotice) {
+        container.addView(
+          templateStorageNotice,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffMessageTopMarginDp, density)
+          }
+        )
+      }
 
       val templateListContent = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -421,6 +443,7 @@ class ProcessTextPopupActivity : Activity() {
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
         templateHeading.visibility = View.VISIBLE
+        templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
         templateListScrollContainer.visibility = View.VISIBLE
         generatedPromptBackButton.visibility = View.GONE
         generatedPromptHeading.visibility = View.GONE
@@ -447,6 +470,7 @@ class ProcessTextPopupActivity : Activity() {
         subtitle.text = getString(R.string.process_text_handoff_heading)
         previewScrollContainer.visibility = View.GONE
         templateHeading.visibility = View.GONE
+        templateStorageNotice.visibility = View.GONE
         templateListScrollContainer.visibility = View.GONE
         generatedPromptBackButton.visibility = View.VISIBLE
         generatedPromptPreview.text = generatedPrompt
@@ -724,6 +748,31 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun resolvePopupTemplatePickerContent(
+    loadResult: PopupTemplateLoadResult
+  ): PopupTemplatePickerContent {
+    val templates = when (loadResult) {
+      is PopupTemplateLoadResult.Available -> loadResult.templates
+      PopupTemplateLoadResult.BootstrapFallback,
+      is PopupTemplateLoadResult.Unavailable -> DefaultPopupTemplates.templates
+    }
+
+    return PopupTemplatePickerContent(
+      templates = templates,
+      shouldShowStorageNotice = loadResult is PopupTemplateLoadResult.Unavailable
+    )
+  }
+
+  private fun createTemplateStorageNotice(isVisible: Boolean): TextView {
+    return TextView(this).apply {
+      text = getString(R.string.process_text_template_storage_unavailable_notice)
+      textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+      setTextColor(NativePopupDesign.Colors.subtitleText)
+      gravity = Gravity.START
+      visibility = if (isVisible) View.VISIBLE else View.GONE
+    }
   }
 
   private fun createBottomActionButton(
