@@ -4,14 +4,17 @@ import android.content.Intent
 import android.content.pm.PackageManager
 
 internal enum class AiTargetId {
-  CHATGPT
+  CHATGPT,
+  CLAUDE
 }
 
 internal object AiTargetPackages {
   const val CHATGPT = "com.openai.chatgpt"
+  const val CLAUDE = "com.anthropic.claude"
 
   val functionalTargets = listOf(
-    AiTarget(AiTargetId.CHATGPT, CHATGPT)
+    AiTarget(AiTargetId.CHATGPT, CHATGPT),
+    AiTarget(AiTargetId.CLAUDE, CLAUDE)
   )
 }
 

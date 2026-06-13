@@ -19,6 +19,7 @@ const KOTLIN_PACKAGE_PATH = path.join('com', 'promptactions', 'app');
 
 const AI_TARGET_PACKAGES = [
   'com.openai.chatgpt',
+  'com.anthropic.claude',
 ];
 
 const PROCESS_TEXT_STRINGS = {
@@ -36,6 +37,8 @@ const PROCESS_TEXT_STRINGS = {
   process_text_handoff_heading: 'Choose a handoff target',
   process_text_handoff_chatgpt_action: 'Send to ChatGPT',
   process_text_handoff_chatgpt_description: 'Copies prompt, then shares or opens ChatGPT for you to send manually.',
+  process_text_handoff_claude_action: 'Send to Claude',
+  process_text_handoff_claude_description: 'Copies prompt, then shares or opens Claude for you to send manually.',
   process_text_no_ai_targets_detected_message: 'No installed AI apps detected. Use Copy prompt or Share.',
   process_text_copy_prompt_action: 'Copy prompt',
   process_text_copy_prompt_success_feedback: 'Prompt copied',
@@ -48,6 +51,9 @@ const PROCESS_TEXT_STRINGS = {
   process_text_chatgpt_copied_direct_feedback: 'Prompt copied. Continue in ChatGPT.',
   process_text_chatgpt_copied_opened_feedback: 'Prompt copied. Paste it in ChatGPT.',
   process_text_chatgpt_unavailable_feedback: 'Prompt copied. ChatGPT is not installed. Use Share instead.',
+  process_text_claude_copied_direct_feedback: 'Prompt copied. Continue in Claude.',
+  process_text_claude_copied_opened_feedback: 'Prompt copied. Paste it in Claude.',
+  process_text_claude_unavailable_feedback: 'Prompt copied. Claude is not installed. Use Share instead.',
   process_text_clipboard_label: 'Generated prompt',
 };
 

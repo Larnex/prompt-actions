@@ -28,6 +28,13 @@ class ProcessTextPopupActivity : Activity() {
     val shouldShowEmptyTemplateState: Boolean
   )
 
+  private data class AiHandoffTarget(
+    val packageName: String,
+    val directFeedbackResId: Int,
+    val openedFeedbackResId: Int,
+    val unavailableFeedbackResId: Int
+  )
+
   private var isGeneratedPromptState = false
   private var navigateBackFromGeneratedPrompt: (() -> Unit)? = null
 
@@ -325,6 +332,17 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
+      val claudeRow = createAiTargetRow(
+        label = getString(R.string.process_text_handoff_claude_action),
+        description = getString(R.string.process_text_handoff_claude_description),
+        iconText = "A",
+        density = density
+      ) {
+        handOffToClaude(currentGeneratedPrompt)
+      }.apply {
+        visibility = View.GONE
+      }
+
       val copyPromptButton = createBottomActionButton(
         label = getString(R.string.process_text_copy_prompt_action),
         density = density,
@@ -444,6 +462,7 @@ class ProcessTextPopupActivity : Activity() {
         handoffHeading.visibility = View.GONE
         noAiTargetsMessage.visibility = View.GONE
         chatGptRow.visibility = View.GONE
+        claudeRow.visibility = View.GONE
         bottomActionBar.visibility = View.GONE
         manageTemplatesButton.visibility = View.VISIBLE
         previewScrollContainer.post {
@@ -471,6 +490,7 @@ class ProcessTextPopupActivity : Activity() {
         handoffHeading.visibility = View.VISIBLE
         noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
         chatGptRow.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
+        claudeRow.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.GONE
         generatedPromptPreviewScrollContainer.post {
@@ -586,6 +606,16 @@ class ProcessTextPopupActivity : Activity() {
       )
 
       container.addView(
+        claudeRow,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
+        }
+      )
+
+      container.addView(
         bottomActionBar,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -668,6 +698,30 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   private fun handOffToChatGpt(generatedPrompt: String?) {
+    handOffToAiTarget(
+      generatedPrompt = generatedPrompt,
+      aiHandoffTarget = AiHandoffTarget(
+        packageName = AiTargetPackages.CHATGPT,
+        directFeedbackResId = R.string.process_text_chatgpt_copied_direct_feedback,
+        openedFeedbackResId = R.string.process_text_chatgpt_copied_opened_feedback,
+        unavailableFeedbackResId = R.string.process_text_chatgpt_unavailable_feedback
+      )
+    )
+  }
+
+  private fun handOffToClaude(generatedPrompt: String?) {
+    handOffToAiTarget(
+      generatedPrompt = generatedPrompt,
+      aiHandoffTarget = AiHandoffTarget(
+        packageName = AiTargetPackages.CLAUDE,
+        directFeedbackResId = R.string.process_text_claude_copied_direct_feedback,
+        openedFeedbackResId = R.string.process_text_claude_copied_opened_feedback,
+        unavailableFeedbackResId = R.string.process_text_claude_unavailable_feedback
+      )
+    )
+  }
+
+  private fun handOffToAiTarget(generatedPrompt: String?, aiHandoffTarget: AiHandoffTarget) {
     if (generatedPrompt.isNullOrBlank()) {
       Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
       return
@@ -675,31 +729,31 @@ class ProcessTextPopupActivity : Activity() {
 
     copyPromptForHandoff(generatedPrompt)
 
-    if (shareToChatGpt(generatedPrompt)) {
-      Toast.makeText(this, R.string.process_text_chatgpt_copied_direct_feedback, Toast.LENGTH_LONG).show()
+    if (shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)) {
+      Toast.makeText(this, aiHandoffTarget.directFeedbackResId, Toast.LENGTH_LONG).show()
       return
     }
 
-    if (openChatGpt()) {
-      Toast.makeText(this, R.string.process_text_chatgpt_copied_opened_feedback, Toast.LENGTH_LONG).show()
+    if (openAiTarget(aiHandoffTarget.packageName)) {
+      Toast.makeText(this, aiHandoffTarget.openedFeedbackResId, Toast.LENGTH_LONG).show()
     } else {
-      Toast.makeText(this, R.string.process_text_chatgpt_unavailable_feedback, Toast.LENGTH_LONG).show()
+      Toast.makeText(this, aiHandoffTarget.unavailableFeedbackResId, Toast.LENGTH_LONG).show()
     }
   }
 
-  private fun shareToChatGpt(generatedPrompt: String): Boolean {
-    val chatGptShareIntent = Intent(Intent.ACTION_SEND).apply {
+  private fun shareToAiTarget(generatedPrompt: String, packageName: String): Boolean {
+    val aiTargetShareIntent = Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
       putExtra(Intent.EXTRA_TEXT, generatedPrompt)
-      setPackage(AiTargetPackages.CHATGPT)
+      setPackage(packageName)
     }
 
-    if (chatGptShareIntent.resolveActivity(packageManager) == null) {
+    if (aiTargetShareIntent.resolveActivity(packageManager) == null) {
       return false
     }
 
     return try {
-      startActivity(chatGptShareIntent)
+      startActivity(aiTargetShareIntent)
       true
     } catch (_: ActivityNotFoundException) {
       false
@@ -714,8 +768,8 @@ class ProcessTextPopupActivity : Activity() {
     clipboardManager.setPrimaryClip(clipData)
   }
 
-  private fun openChatGpt(): Boolean {
-    val launchIntent = packageManager.getLaunchIntentForPackage(AiTargetPackages.CHATGPT) ?: return false
+  private fun openAiTarget(packageName: String): Boolean {
+    val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
 
     return try {
       startActivity(launchIntent)
