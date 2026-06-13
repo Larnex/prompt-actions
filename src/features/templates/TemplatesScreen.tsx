@@ -1,0 +1,425 @@
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AppHeader, Card, ScreenContainer } from '../../shared/ui';
+import {
+  deleteStoredTemplate,
+  getAllStoredTemplates,
+  initializeTemplateStorage,
+  upsertStoredTemplate,
+} from '../storage';
+import { TemplateEditor } from './TemplateEditor';
+import { TemplateManagementList } from './TemplateManagementList';
+import { duplicatePromptTemplate } from './templateDuplicateActions';
+import {
+  createPromptTemplateFromDraft,
+  updatePromptTemplateFromDraft,
+  type TemplateEditorDraft,
+} from './templateEditorState';
+import {
+  getTemplateManagementErrorMessage,
+  loadStoredTemplatesState,
+  type StoredTemplatesState,
+} from './templateManagementController';
+import { updateTemplatePopupEnabledState } from './templateStateUpdates';
+import type { PromptTemplate } from './templateTypes';
+
+type TemplateEditorState =
+  | { mode: 'create' }
+  | { mode: 'edit'; template: PromptTemplate };
+
+type TemplatesScreenProps = {
+  contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
+  reloadToken?: number;
+  externalStatusMessage?: string | null;
+};
+
+const templateStorage = {
+  initializeTemplateStorage,
+  getAllStoredTemplates,
+};
+
+export function TemplatesScreen({
+  contentContainerStyle,
+  reloadToken = 0,
+  externalStatusMessage = null,
+}: TemplatesScreenProps) {
+  const [storedTemplatesState, setStoredTemplatesState] =
+    useState<StoredTemplatesState>({ status: 'loading' });
+  const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
+  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(externalStatusMessage);
+  const [templateEditorState, setTemplateEditorState] =
+    useState<TemplateEditorState | null>(null);
+  const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
+  const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadTemplates() {
+      const nextState = await loadStoredTemplatesState(templateStorage);
+
+      if (isMounted) {
+        setStoredTemplatesState(nextState);
+      }
+    }
+
+    void loadTemplates();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [reloadToken]);
+
+  async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
+    const nextState = await loadStoredTemplatesState(templateStorage);
+    setStoredTemplatesState(nextState);
+    return nextState;
+  }
+
+  async function handleTogglePopupEnabled(template: PromptTemplate) {
+    if (updatingTemplateId) {
+      return;
+    }
+
+    const updatedTemplate = updateTemplatePopupEnabledState(
+      template,
+      !template.isEnabledInPopup,
+      new Date().toISOString(),
+    );
+
+    await persistTemplateUpdate(
+      updatedTemplate,
+      `${updatedTemplate.title} ${
+        updatedTemplate.isEnabledInPopup ? 'will appear in the native popup.' : 'is hidden from the native popup.'
+      }`,
+    );
+  }
+
+  async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
+    if (updatingTemplateId || storedTemplatesState.status !== 'success' || !templateEditorState) {
+      return;
+    }
+
+    const timestamp = new Date().toISOString();
+    const updatedTemplate =
+      templateEditorState.mode === 'create'
+        ? createPromptTemplateFromDraft(
+            draft,
+            storedTemplatesState.templates,
+            timestamp,
+          )
+        : updatePromptTemplateFromDraft(
+            templateEditorState.template,
+            draft,
+            timestamp,
+          );
+
+    setUpdatingTemplateId(updatedTemplate.id);
+    setPendingDeleteTemplateId(null);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await upsertStoredTemplate(updatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === 'success') {
+        setTemplateEditorState(null);
+        setTemplateStorageStatus(`${updatedTemplate.title} template saved locally.`);
+      }
+    } catch (error) {
+      setTemplateEditorError(`Could not save template. ${getTemplateManagementErrorMessage(error)}`);
+      await refreshStoredTemplates();
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  async function handleDuplicateTemplate(template: PromptTemplate) {
+    if (updatingTemplateId || storedTemplatesState.status !== 'success') {
+      return;
+    }
+
+    const duplicatedTemplate = duplicatePromptTemplate(
+      template,
+      storedTemplatesState.templates,
+      new Date().toISOString(),
+    );
+
+    setUpdatingTemplateId(duplicatedTemplate.id);
+    setPendingDeleteTemplateId(null);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await upsertStoredTemplate(duplicatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === 'success') {
+        setTemplateEditorState(null);
+        setTemplateStorageStatus(`${duplicatedTemplate.title} duplicated locally.`);
+      }
+    } catch (error) {
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not duplicate template. ${getTemplateManagementErrorMessage(error)}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  async function handleConfirmDeleteTemplate(template: PromptTemplate) {
+    if (updatingTemplateId || pendingDeleteTemplateId !== template.id) {
+      return;
+    }
+
+    setUpdatingTemplateId(template.id);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
+
+    try {
+      await deleteStoredTemplate(template.id);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === 'success') {
+        setPendingDeleteTemplateId(null);
+        setTemplateEditorState((currentState) =>
+          currentState?.mode === 'edit' && currentState.template.id === template.id
+            ? null
+            : currentState,
+        );
+        setTemplateStorageStatus(`${template.title} template deleted locally.`);
+      }
+    } catch (error) {
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
+    setUpdatingTemplateId(updatedTemplate.id);
+    setTemplateStorageStatus(null);
+
+    if (storedTemplatesState.status === 'success') {
+      setStoredTemplatesState({
+        status: 'success',
+        templates: storedTemplatesState.templates.map((template) =>
+          template.id === updatedTemplate.id ? updatedTemplate : template,
+        ),
+      });
+    }
+
+    try {
+      await upsertStoredTemplate(updatedTemplate);
+      const refreshedState = await refreshStoredTemplates();
+
+      if (refreshedState.status === 'success') {
+        setTemplateStorageStatus(successMessage);
+      }
+    } catch (error) {
+      const message = getTemplateManagementErrorMessage(error);
+      await refreshStoredTemplates();
+      setTemplateStorageStatus(`Could not save template setting. ${message}`);
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  return (
+    <ScreenContainer>
+      <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
+        <AppHeader
+          eyebrow="Management app"
+          subtitle="Manage which templates appear in the native selected-text popup."
+          title="Prompt Actions"
+        />
+
+        <Card>
+          {storedTemplatesState.status === 'loading' ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>Loading template management</Text>
+              <Text style={styles.emptyText}>Opening local templates for this device…</Text>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === 'failure' ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.emptyTitle}>Template management is unavailable</Text>
+              <Text style={styles.emptyText}>
+                Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setStoredTemplatesState({ status: 'loading' });
+                  void refreshStoredTemplates();
+                }}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  pressed ? styles.buttonPressed : null,
+                ]}
+                testID="template-storage-retry-button"
+              >
+                <Text style={styles.buttonText}>Retry local template storage</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === 'success' ? (
+            <>
+              {templateEditorState ? (
+                <View style={styles.editorPanel}>
+                  <TemplateEditor
+                    isDeleteConfirmationVisible={
+                      templateEditorState.mode === 'edit' &&
+                      pendingDeleteTemplateId === templateEditorState.template.id
+                    }
+                    isSaving={updatingTemplateId !== null}
+                    key={
+                      templateEditorState.mode === 'edit'
+                        ? `edit-${templateEditorState.template.id}`
+                        : 'create'
+                    }
+                    mode={templateEditorState.mode}
+                    onCancel={() => {
+                      setTemplateEditorState(null);
+                      setTemplateEditorError(null);
+                    }}
+                    onCancelDelete={() => {
+                      setPendingDeleteTemplateId(null);
+                    }}
+                    onConfirmDelete={
+                      templateEditorState.mode === 'edit'
+                        ? () => {
+                            void handleConfirmDeleteTemplate(templateEditorState.template);
+                          }
+                        : undefined
+                    }
+                    onDuplicate={
+                      templateEditorState.mode === 'edit'
+                        ? () => {
+                            void handleDuplicateTemplate(templateEditorState.template);
+                          }
+                        : undefined
+                    }
+                    onRequestDelete={
+                      templateEditorState.mode === 'edit'
+                        ? () => {
+                            setPendingDeleteTemplateId(templateEditorState.template.id);
+                            setTemplateStorageStatus(null);
+                          }
+                        : undefined
+                    }
+                    onSave={(draft) => {
+                      void handleSaveTemplateEditorDraft(draft);
+                    }}
+                    saveError={templateEditorError}
+                    template={
+                      templateEditorState.mode === 'edit'
+                        ? templateEditorState.template
+                        : undefined
+                    }
+                  />
+                </View>
+              ) : null}
+              <TemplateManagementList
+                onCreateTemplate={() => {
+                  setPendingDeleteTemplateId(null);
+                  setTemplateEditorError(null);
+                  setTemplateEditorState({ mode: 'create' });
+                }}
+                onEditTemplate={(template) => {
+                  setPendingDeleteTemplateId(null);
+                  setTemplateEditorError(null);
+                  setTemplateEditorState({ mode: 'edit', template });
+                }}
+                onTogglePopupEnabled={(template) => {
+                  void handleTogglePopupEnabled(template);
+                }}
+                templates={storedTemplatesState.templates}
+                updatingTemplateId={updatingTemplateId}
+              />
+              {templateStorageStatus ? (
+                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+                  {templateStorageStatus}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </Card>
+      </ScrollView>
+    </ScreenContainer>
+  );
+}
+
+function getTemplateStorageStatusTextStyle(message: string) {
+  if (message.startsWith('Could not')) {
+    return [styles.statusText, styles.statusTextFailure];
+  }
+
+  return [styles.statusText, styles.statusTextSuccess];
+}
+
+const styles = StyleSheet.create({
+  editorPanel: {
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: '#eff6ff',
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#2563eb',
+  },
+  buttonPressed: {
+    opacity: 0.8,
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  statusText: {
+    marginTop: 10,
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  statusTextSuccess: {
+    color: '#166534',
+  },
+  statusTextFailure: {
+    color: '#b91c1c',
+  },
+  emptyBox: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 14,
+    padding: 18,
+    backgroundColor: '#f8fafc',
+  },
+  errorBox: {
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 14,
+    padding: 18,
+    backgroundColor: '#fef2f2',
+  },
+  emptyTitle: {
+    marginBottom: 8,
+    color: '#0f172a',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  emptyText: {
+    color: '#475569',
+    fontSize: 15,
+    lineHeight: 22,
+  },
+});
