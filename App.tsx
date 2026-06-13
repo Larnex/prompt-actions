@@ -16,8 +16,6 @@ import {
   getAppSettings,
   initializeSettingsStorage,
   resetDefaultStoredTemplates,
-  setAiHandoffTargetEnabled,
-  type AiHandoffTargetSetting,
   type AppSettings,
 } from "./src/features/storage";
 import { TemplatesScreen } from "./src/features/templates";
@@ -54,7 +52,6 @@ function ManagementApp() {
   const [templateResetReloadToken, setTemplateResetReloadToken] = useState(0);
   const [templateResetStatus, setTemplateResetStatus] = useState<string | null>(null);
   const activeSettings = settingsState.settings;
-  const aiTargetSettings = activeSettings?.aiTargets ?? [];
 
   useEffect(() => {
     let isMounted = true;
@@ -78,33 +75,6 @@ function ManagementApp() {
     const nextState = await loadSettingsState();
     setSettingsState(nextState);
     return nextState;
-  }
-
-  async function handleToggleAiTarget(target: AiHandoffTargetSetting) {
-    if (settingsBusy) {
-      return;
-    }
-
-    const nextIsEnabled = !target.isEnabled;
-    setSettingsBusy(true);
-    setSettingsStatus(null);
-    setIsResetDefaultTemplatesPending(false);
-
-    try {
-      await setAiHandoffTargetEnabled(target.id, nextIsEnabled, new Date().toISOString());
-      const nextState = await refreshSettings();
-
-      if (nextState.status === "success") {
-        setSettingsStatus(
-          `${target.label} AI target ${nextIsEnabled ? "enabled" : "disabled"} locally. The native popup reads this setting when available and falls back safely if settings cannot load.`,
-        );
-      }
-    } catch (error) {
-      await refreshSettings();
-      setSettingsStatus(`Could not update AI target setting. ${getErrorMessage(error)}`);
-    } finally {
-      setSettingsBusy(false);
-    }
   }
 
   function handleRequestResetDefaultTemplates() {
@@ -195,12 +165,11 @@ function ManagementApp() {
                 <ScrollView contentContainerStyle={tabContentStyle} keyboardShouldPersistTaps="handled">
                   <AppHeader
                     eyebrow="Preferences"
-                    subtitle="Adjust AI handoff choices and bundled template defaults."
+                    subtitle="Recover bundled template defaults."
                     title="Settings"
                   />
                   <Card>
                     <SettingsSection
-                      aiTargets={aiTargetSettings}
                       isBusy={settingsBusy || settingsState.status === "loading"}
                       loadError={
                         settingsState.status === "failure" ? settingsState.message : null
@@ -216,9 +185,6 @@ function ManagementApp() {
                         void refreshSettings();
                       }}
                       onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
-                      onToggleAiTarget={(target) => {
-                        void handleToggleAiTarget(target);
-                      }}
                       resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
                       settingsStatus={settingsStatus}
                     />

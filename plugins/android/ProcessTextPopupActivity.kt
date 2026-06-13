@@ -305,19 +305,10 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val enabledAiTargetSettings = SharedAiTargetSettingsStorage(this).getEnabledAiTargetsOrNull()
-      val unfilteredDetectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
-      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets(enabledAiTargetSettings)
-      val areDetectedAiTargetsHiddenBySettings = enabledAiTargetSettings != null &&
-        unfilteredDetectedAiTargets.isNotEmpty() &&
-        detectedAiTargets.isEmpty()
+      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
 
       val noAiTargetsMessage = TextView(this).apply {
-        text = if (areDetectedAiTargetsHiddenBySettings) {
-          getString(R.string.process_text_ai_targets_disabled_message)
-        } else {
-          getString(R.string.process_text_no_ai_targets_detected_message)
-        }
+        text = getString(R.string.process_text_no_ai_targets_detected_message)
         textSize = NativePopupDesign.Typography.actionTextSizeSp
         gravity = Gravity.START
         visibility = View.GONE
@@ -330,28 +321,6 @@ class ProcessTextPopupActivity : Activity() {
         density = density
       ) {
         handOffToChatGpt(currentGeneratedPrompt)
-      }.apply {
-        visibility = View.GONE
-      }
-
-      val claudeRow = createAiTargetRow(
-        label = getString(R.string.process_text_handoff_claude_action),
-        description = getString(R.string.process_text_handoff_placeholder_description),
-        iconText = "C",
-        density = density
-      ) {
-        showAiTargetPlaceholder(currentGeneratedPrompt)
-      }.apply {
-        visibility = View.GONE
-      }
-
-      val geminiRow = createAiTargetRow(
-        label = getString(R.string.process_text_handoff_gemini_action),
-        description = getString(R.string.process_text_handoff_placeholder_description),
-        iconText = "G",
-        density = density
-      ) {
-        showAiTargetPlaceholder(currentGeneratedPrompt)
       }.apply {
         visibility = View.GONE
       }
@@ -475,8 +444,6 @@ class ProcessTextPopupActivity : Activity() {
         handoffHeading.visibility = View.GONE
         noAiTargetsMessage.visibility = View.GONE
         chatGptRow.visibility = View.GONE
-        claudeRow.visibility = View.GONE
-        geminiRow.visibility = View.GONE
         bottomActionBar.visibility = View.GONE
         manageTemplatesButton.visibility = View.VISIBLE
         previewScrollContainer.post {
@@ -504,8 +471,6 @@ class ProcessTextPopupActivity : Activity() {
         handoffHeading.visibility = View.VISIBLE
         noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
         chatGptRow.visibility = if (detectedAiTargets.contains(AiTargetId.CHATGPT)) View.VISIBLE else View.GONE
-        claudeRow.visibility = if (detectedAiTargets.contains(AiTargetId.CLAUDE)) View.VISIBLE else View.GONE
-        geminiRow.visibility = if (detectedAiTargets.contains(AiTargetId.GEMINI)) View.VISIBLE else View.GONE
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.GONE
         generatedPromptPreviewScrollContainer.post {
@@ -610,17 +575,15 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
 
-      listOf(chatGptRow, claudeRow, geminiRow).forEach { aiTargetRow ->
-        container.addView(
-          aiTargetRow,
-          LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-          ).apply {
-            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
-          }
-        )
-      }
+      container.addView(
+        chatGptRow,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.aiTargetRowTopMarginDp, density)
+        }
+      )
 
       container.addView(
         bottomActionBar,
@@ -762,15 +725,6 @@ class ProcessTextPopupActivity : Activity() {
     } catch (_: SecurityException) {
       false
     }
-  }
-
-  private fun showAiTargetPlaceholder(generatedPrompt: String?) {
-    if (generatedPrompt.isNullOrBlank()) {
-      Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
-      return
-    }
-
-    Toast.makeText(this, R.string.process_text_ai_target_coming_soon_feedback, Toast.LENGTH_SHORT).show()
   }
 
   private fun resolvePopupTemplatePickerContent(
