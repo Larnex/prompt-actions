@@ -31,6 +31,7 @@ const PROCESS_TEXT_STRINGS = {
   process_text_header_subtitle: 'Choose a prompt template',
   process_text_template_heading: 'Choose a template',
   process_text_manage_templates_action: 'Manage templates',
+  process_text_template_storage_unavailable_notice: 'Using bundled templates because saved templates could not be loaded.',
   process_text_generated_prompt_heading: 'Generated prompt',
   process_text_back_to_templates_action: '‹ Templates',
   process_text_handoff_heading: 'Choose a handoff target',
