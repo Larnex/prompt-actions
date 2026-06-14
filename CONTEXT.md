@@ -65,6 +65,10 @@ Automated checks never prove real source-app manual Android validation unless th
 A reusable prompt pattern that the user manages and can choose to show in the selected-text popup. Bundled defaults and user-created templates behave as normal local templates.
 _Avoid_: Prompt, favorite
 
+**Popup visibility**:
+Whether a prompt template is shown in the selected-text popup. It is managed from the template list, not from the prompt template editor.
+_Avoid_: Context menu action
+
 **Prompt history item**:
 A generated prompt the user has explicitly saved for later reference. Deferred from the MVP unless the user re-opens saved-prompt workflows.
 _Avoid_: Archived template, prompt template, recent activity

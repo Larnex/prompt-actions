@@ -12,7 +12,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  AppHeader,
   ManagementScreenTransition,
   ScreenContainer,
   colors,
@@ -293,8 +292,6 @@ export function TemplatesScreen({
     const isEditingTemplate = editorState.mode === 'edit';
     const template = isEditingTemplate ? editorState.template : undefined;
     const editorKey = template ? `edit-${template.id}` : 'create';
-    const editorTitle = isEditingTemplate ? 'Edit template' : 'Create template';
-
     return (
       <ScreenContainer style={styles.editorScreen} testID="template-editor-screen">
         <LinearGradient
@@ -308,12 +305,6 @@ export function TemplatesScreen({
           keyboardShouldPersistTaps="handled"
           ref={templateEditorScrollViewRef}
         >
-          <AppHeader
-            eyebrow="Template editor"
-            subtitle="Manage the title, prompt body, and selected-text popup visibility."
-            title={editorTitle}
-          />
-
           <TemplateEditor
             isDeleteConfirmationVisible={
               template !== undefined && pendingDeleteTemplateId === template.id

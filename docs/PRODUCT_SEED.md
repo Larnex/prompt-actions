@@ -55,9 +55,10 @@ The MVP has two surfaces:
    - Settings shows supported-but-uninstalled AI handoff targets as disabled “Not installed” options.
    - Shows a single searchable template list.
    - Each template row has an inline popup visibility toggle.
+   - New prompt templates are shown in the selected-text popup by default; users can hide them from the template list.
    - Users can hide all templates from the popup; the native popup then shows its empty-template state and Manage Templates action.
    - Add/edit template opens a separate full-screen flow, not an inline editor.
-   - Template editor fields: title, prompt body, and popup visibility only.
+   - Template editor fields: title and prompt body only.
    - Bundled defaults and user-created templates behave as normal local templates.
    - Reset bundled defaults belongs in the Settings screen as a recovery action, and restores bundled defaults while keeping custom templates.
 

@@ -29,10 +29,10 @@ describe('full-screen template editor flow', () => {
     expect(templatesScreenSource).not.toContain('styles.editorPanel');
   });
 
-  it('keeps the editor scoped to title, prompt body, and popup visibility fields', () => {
+  it('keeps the editor scoped to title and prompt body fields', () => {
     expect(templateEditorSource).toContain('accessibilityLabel="Template title"');
     expect(templateEditorSource).toContain('accessibilityLabel="Template body"');
-    expect(templateEditorSource).toContain('testID="template-editor-popup-toggle"');
+    expect(templateEditorSource).not.toContain('testID="template-editor-popup-toggle"');
     expect(templateEditorSource).not.toContain('Favorite');
     expect(templateEditorSource).not.toContain('Category');
   });

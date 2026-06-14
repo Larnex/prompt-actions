@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button, SectionHeader, ToggleControl, colors, opacity, radii, spacing, typography } from '../../shared/ui';
+import { Button, colors, opacity, radii, spacing, typography } from '../../shared/ui';
 import {
   createEmptyTemplateDraft,
   draftFromTemplate,
@@ -46,11 +46,14 @@ export function TemplateEditor({
     template ? draftFromTemplate(template) : createEmptyTemplateDraft(),
   );
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
 
   const validation = validateTemplateEditorDraft(draft);
   const hasBlockingError = validation.titleError !== null || validation.bodyError !== null;
   const shouldShowTitleError = hasAttemptedSave && validation.titleError !== null;
   const shouldShowBodyError = hasAttemptedSave && validation.bodyError !== null;
+  const shouldShowMissingSelectionWarning =
+    validation.missingSelectionWarning !== null && (hasAttemptedSave || draft.body.trim().length > 0);
   const isEditMode = mode === 'edit';
 
   function handleSavePress() {
@@ -66,6 +69,16 @@ export function TemplateEditor({
       const separator = currentDraft.body.trim().length > 0 ? '\n\n' : '';
       return { ...currentDraft, body: `${currentDraft.body}${separator}${SELECTION_VARIABLE}` };
     });
+  }
+
+  function handleDuplicatePress() {
+    setIsActionsMenuOpen(false);
+    onDuplicate?.();
+  }
+
+  function handleDeletePress() {
+    setIsActionsMenuOpen(false);
+    onRequestDelete?.();
   }
 
   return (
@@ -85,30 +98,69 @@ export function TemplateEditor({
         >
           <MaterialIcons color={colors.text} name="arrow-back" size={24} />
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isSaving}
-          onPress={handleSavePress}
-          style={({ pressed }) => [
-            styles.saveButton,
-            isSaving ? styles.disabled : null,
-            pressed ? styles.pressed : null,
-          ]}
-          testID="template-editor-save-button"
-        >
-          <Text style={styles.saveButtonText}>{isSaving ? 'Saving…' : 'Save'}</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.hero}>
-        <Text style={styles.heading}>{isEditMode ? 'Edit Template' : 'New Template'}</Text>
-        <Text style={styles.helperText}>
-          Design a custom prompt action for selected text to streamline your workflow.
-        </Text>
+        <Text style={styles.screenTitle}>{isEditMode ? 'Edit template' : 'New template'}</Text>
+        <View style={styles.headerActions}>
+          {isEditMode ? (
+            <View>
+              <Pressable
+                accessibilityLabel="Open template actions"
+                accessibilityRole="button"
+                disabled={isSaving}
+                onPress={() => {
+                  setIsActionsMenuOpen((isOpen) => !isOpen);
+                }}
+                style={({ pressed }) => [
+                  styles.iconButton,
+                  isSaving ? styles.disabled : null,
+                  pressed ? styles.pressed : null,
+                ]}
+                testID="template-editor-actions-menu-button"
+              >
+                <MaterialIcons color={colors.text} name="more-vert" size={24} />
+              </Pressable>
+              {isActionsMenuOpen ? (
+                <View style={styles.actionsMenu} testID="template-editor-actions-menu">
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={handleDuplicatePress}
+                    style={({ pressed }) => [styles.actionsMenuItem, pressed ? styles.pressed : null]}
+                    testID="template-management-duplicate-button"
+                  >
+                    <Text style={styles.actionsMenuItemText}>Duplicate</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSaving}
+                    onPress={handleDeletePress}
+                    style={({ pressed }) => [styles.actionsMenuItem, pressed ? styles.pressed : null]}
+                    testID="template-management-delete-button"
+                  >
+                    <Text style={[styles.actionsMenuItemText, styles.actionsMenuItemDangerText]}>Delete</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={isSaving}
+            onPress={handleSavePress}
+            style={({ pressed }) => [
+              styles.saveButton,
+              isSaving ? styles.disabled : null,
+              pressed ? styles.pressed : null,
+            ]}
+            testID="template-editor-save-button"
+          >
+            <Text style={styles.saveButtonText}>{isSaving ? 'Saving…' : 'Save'}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.formStack}>
         <View style={styles.fieldGroup}>
+          <Text style={styles.label}>Template title</Text>
           <TextInput
             accessibilityLabel="Template title"
             autoCapitalize="sentences"
@@ -126,25 +178,6 @@ export function TemplateEditor({
           />
           {shouldShowTitleError ? <Text style={styles.errorText}>{validation.titleError}</Text> : null}
         </View>
-
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: draft.isEnabledInPopup }}
-          onPress={() => {
-            setDraft((currentDraft) => ({
-              ...currentDraft,
-              isEnabledInPopup: !currentDraft.isEnabledInPopup,
-            }));
-          }}
-          style={({ pressed }) => [styles.settingRow, pressed ? styles.pressed : null]}
-          testID="template-editor-popup-toggle"
-        >
-          <View style={styles.settingTextColumn}>
-            <Text style={styles.settingTitle}>Context Menu Action</Text>
-            <Text style={styles.settingBody}>Show when text is selected globally</Text>
-          </View>
-          <ToggleControl isOn={draft.isEnabledInPopup} />
-        </Pressable>
 
         <View style={[styles.editorPanel, shouldShowBodyError ? styles.inputError : null]}>
           <View style={styles.editorHeader}>
@@ -183,7 +216,7 @@ export function TemplateEditor({
           </View>
         </View>
         {shouldShowBodyError ? <Text style={styles.errorText}>{validation.bodyError}</Text> : null}
-        {validation.missingSelectionWarning ? (
+        {shouldShowMissingSelectionWarning ? (
           <Text style={styles.warningText} testID="template-editor-selection-warning">
             {validation.missingSelectionWarning}
           </Text>
@@ -192,50 +225,26 @@ export function TemplateEditor({
 
       {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
 
-      {isEditMode ? (
-        <View style={styles.detailActions}>
-          <SectionHeader
-            helperText="Duplicate this template for a variation, or delete it from local templates."
-            title="Template actions"
-          />
+      {isEditMode && isDeleteConfirmationVisible ? (
+        <View style={styles.deleteConfirmation} testID="template-management-delete-confirmation">
+          <Text style={styles.confirmationTitle}>Delete this template?</Text>
+          <Text style={styles.helperText}>This removes only the local template. Selected text stays unchanged.</Text>
           <View style={styles.actionsRow}>
             <Button
               disabled={isSaving}
-              label="Duplicate template"
-              onPress={onDuplicate}
-              testID="template-management-duplicate-button"
+              label="Cancel delete"
+              onPress={onCancelDelete}
+              testID="template-management-cancel-delete-button"
               tone="secondary"
             />
             <Button
               disabled={isSaving}
-              label="Delete template"
-              onPress={onRequestDelete}
-              testID="template-management-delete-button"
+              label="Confirm delete"
+              onPress={onConfirmDelete}
+              testID="template-management-confirm-delete-button"
               tone="danger"
             />
           </View>
-          {isDeleteConfirmationVisible ? (
-            <View style={styles.deleteConfirmation} testID="template-management-delete-confirmation">
-              <Text style={styles.confirmationTitle}>Delete this template?</Text>
-              <Text style={styles.helperText}>This removes only the local template. Selected text stays unchanged.</Text>
-              <View style={styles.actionsRow}>
-                <Button
-                  disabled={isSaving}
-                  label="Cancel delete"
-                  onPress={onCancelDelete}
-                  testID="template-management-cancel-delete-button"
-                  tone="secondary"
-                />
-                <Button
-                  disabled={isSaving}
-                  label="Confirm delete"
-                  onPress={onConfirmDelete}
-                  testID="template-management-confirm-delete-button"
-                  tone="danger"
-                />
-              </View>
-            </View>
-          ) : null}
         </View>
       ) : null}
     </View>
@@ -249,6 +258,7 @@ const styles = StyleSheet.create({
   topBar: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: spacing.sm,
     justifyContent: 'space-between',
   },
   backButton: {
@@ -258,13 +268,56 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 48,
   },
+  screenTitle: {
+    color: colors.text,
+    flex: 1,
+    fontSize: typography.panelTitle,
+    fontWeight: '900',
+  },
+  headerActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  iconButton: {
+    alignItems: 'center',
+    borderRadius: radii.lg,
+    height: 48,
+    justifyContent: 'center',
+    width: 48,
+  },
+  actionsMenu: {
+    backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    minWidth: 148,
+    padding: spacing.xs,
+    position: 'absolute',
+    right: 0,
+    top: 54,
+    zIndex: 4,
+  },
+  actionsMenuItem: {
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  actionsMenuItemText: {
+    color: colors.text,
+    fontSize: typography.bodySm,
+    fontWeight: '800',
+  },
+  actionsMenuItemDangerText: {
+    color: colors.dangerBorder,
+  },
   saveButton: {
     alignItems: 'center',
     backgroundColor: colors.primary,
     borderRadius: radii.lg,
     justifyContent: 'center',
     minHeight: 48,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: spacing.xl,
     shadowColor: colors.primary,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.2,
@@ -280,17 +333,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: opacity.pressed,
-  },
-  hero: {
-    gap: spacing.md,
-    paddingTop: spacing.xl,
-  },
-  heading: {
-    color: colors.text,
-    fontSize: 44,
-    fontWeight: '900',
-    letterSpacing: -0.8,
-    lineHeight: 48,
   },
   helperText: {
     color: colors.textMuted,
@@ -322,32 +364,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.xl,
   },
-  settingRow: {
-    alignItems: 'center',
-    backgroundColor: colors.glassInput,
-    borderColor: colors.glassBorder,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    padding: spacing.xxl,
-  },
-  settingTextColumn: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  settingTitle: {
-    color: colors.text,
-    fontSize: typography.bodyMd,
-    fontWeight: '800',
-    lineHeight: typography.bodyMdLineHeight,
-  },
-  settingBody: {
-    color: colors.textSubtle,
-    fontSize: typography.bodySm,
-    lineHeight: typography.bodySmLineHeight,
-  },
+
   editorPanel: {
     backgroundColor: colors.glassInput,
     borderColor: colors.glassBorder,
@@ -428,12 +445,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  detailActions: {
-    borderTopColor: colors.glassBorder,
-    borderTopWidth: 1,
-    gap: spacing.md,
-    paddingTop: spacing.lg,
   },
   deleteConfirmation: {
     backgroundColor: colors.dangerSurface,
