@@ -1,6 +1,7 @@
 package com.promptactions.app
 
 import android.graphics.Color
+import android.graphics.Typeface
 
 internal object NativePopupDesign {
   object Colors {
@@ -39,6 +40,12 @@ internal object NativePopupDesign {
     val manageTemplatesButtonBackground: Int = Color.argb(22, 255, 255, 255)
     val manageTemplatesButtonStroke: Int = Color.argb(28, 255, 255, 255)
     val manageTemplatesButtonText: Int = Color.rgb(255, 181, 149)
+  }
+
+  object Typefaces {
+    val sansSerifRegular: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    val sansSerifBold: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    val monospace: Typeface = Typeface.MONOSPACE
   }
 
   object Spacing {

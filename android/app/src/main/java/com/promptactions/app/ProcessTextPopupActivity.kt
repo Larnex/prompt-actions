@@ -6,7 +6,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
@@ -77,7 +76,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = "✦"
       textSize = NativePopupDesign.Typography.iconTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.iconTileText)
       setPadding(
@@ -96,7 +95,7 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = getString(R.string.app_name)
       textSize = NativePopupDesign.Typography.titleTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       setTextColor(NativePopupDesign.Colors.primaryText)
       gravity = Gravity.START
     }
@@ -108,7 +107,7 @@ class ProcessTextPopupActivity : Activity() {
         getString(R.string.process_text_empty_message)
       }
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+      typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START
     }
@@ -165,7 +164,7 @@ class ProcessTextPopupActivity : Activity() {
     val manageTemplatesButton = Button(this).apply {
       text = getString(R.string.process_text_manage_templates_action)
       textSize = NativePopupDesign.Typography.actionTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       isAllCaps = false
       setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
       background = GradientDrawable().apply {
@@ -186,7 +185,7 @@ class ProcessTextPopupActivity : Activity() {
       val preview = TextView(this).apply {
         text = selectedText
         textSize = NativePopupDesign.Typography.previewTextSizeSp
-        typeface = Typeface.MONOSPACE
+        typeface = NativePopupDesign.Typefaces.monospace
         setTextColor(NativePopupDesign.Colors.selectedTextCardText)
         gravity = Gravity.START
       }
@@ -223,7 +222,7 @@ class ProcessTextPopupActivity : Activity() {
       val templateHeading = TextView(this).apply {
         text = getString(R.string.process_text_template_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        typeface = NativePopupDesign.Typefaces.sansSerifBold
         setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
       }
@@ -241,7 +240,7 @@ class ProcessTextPopupActivity : Activity() {
       val generatedPromptHeading = TextView(this).apply {
         text = getString(R.string.process_text_generated_prompt_heading)
         textSize = NativePopupDesign.Typography.titleTextSizeSp
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        typeface = NativePopupDesign.Typefaces.sansSerifBold
         setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
         visibility = View.GONE
@@ -249,7 +248,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val generatedPromptSubheading = TextView(this).apply {
         textSize = NativePopupDesign.Typography.subtitleTextSizeSp
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = NativePopupDesign.Typefaces.sansSerifRegular
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
         visibility = View.GONE
@@ -257,7 +256,7 @@ class ProcessTextPopupActivity : Activity() {
 
       val generatedPromptPreview = TextView(this).apply {
         textSize = NativePopupDesign.Typography.previewTextSizeSp
-        typeface = Typeface.MONOSPACE
+        typeface = NativePopupDesign.Typefaces.monospace
         gravity = Gravity.START
         setTextColor(NativePopupDesign.Colors.generatedPromptCardText)
       }
@@ -297,7 +296,7 @@ class ProcessTextPopupActivity : Activity() {
       val handoffHeading = TextView(this).apply {
         text = getString(R.string.process_text_handoff_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        typeface = NativePopupDesign.Typefaces.sansSerifBold
         setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
         visibility = View.GONE
@@ -312,7 +311,7 @@ class ProcessTextPopupActivity : Activity() {
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
         textSize = NativePopupDesign.Typography.actionTextSizeSp
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = NativePopupDesign.Typefaces.sansSerifRegular
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
         visibility = View.GONE
@@ -806,7 +805,7 @@ class ProcessTextPopupActivity : Activity() {
     return TextView(this).apply {
       text = getString(messageResId)
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+      typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START
       visibility = if (isVisible) View.VISIBLE else View.GONE
@@ -838,7 +837,7 @@ class ProcessTextPopupActivity : Activity() {
     return Button(this).apply {
       text = label
       textSize = NativePopupDesign.Typography.actionTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       isAllCaps = false
       setTextColor(textColor)
       setPadding(
@@ -873,7 +872,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = iconText
       textSize = NativePopupDesign.Typography.aiTargetRowIconTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.aiTargetRowIconText)
       background = GradientDrawable().apply {
@@ -886,7 +885,7 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = label
       textSize = NativePopupDesign.Typography.aiTargetRowTitleTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       setTextColor(NativePopupDesign.Colors.aiTargetRowTitleText)
       gravity = Gravity.START
       maxLines = 1
@@ -896,7 +895,7 @@ class ProcessTextPopupActivity : Activity() {
     val body = TextView(this).apply {
       text = description
       textSize = NativePopupDesign.Typography.aiTargetRowDescriptionTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+      typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.aiTargetRowDescriptionText)
       gravity = Gravity.START
       maxLines = 2
@@ -927,7 +926,7 @@ class ProcessTextPopupActivity : Activity() {
     val chevron = TextView(this).apply {
       text = "›"
       textSize = NativePopupDesign.Typography.aiTargetRowChevronTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.aiTargetRowChevronText)
     }
@@ -984,7 +983,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = template.toTemplateIconText()
       textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.templateRowIconText)
       background = GradientDrawable().apply {
@@ -997,7 +996,7 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = template.title
       textSize = NativePopupDesign.Typography.templateRowTitleTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       setTextColor(NativePopupDesign.Colors.templateRowTitleText)
       gravity = Gravity.START
       maxLines = 1
@@ -1007,7 +1006,7 @@ class ProcessTextPopupActivity : Activity() {
     val description = TextView(this).apply {
       text = template.body.toTemplateRowDescription(template.title)
       textSize = NativePopupDesign.Typography.templateRowDescriptionTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+      typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.templateRowDescriptionText)
       gravity = Gravity.START
       maxLines = 1
@@ -1038,7 +1037,7 @@ class ProcessTextPopupActivity : Activity() {
     val chevron = TextView(this).apply {
       text = "›"
       textSize = NativePopupDesign.Typography.templateRowChevronTextSizeSp
-      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.templateRowChevronText)
     }
