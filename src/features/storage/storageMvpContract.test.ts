@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import * as storage from './index';
+
 vi.mock('expo-sqlite', () => ({
   openDatabaseAsync: vi.fn(),
 }));
-
-import * as storage from './index';
 
 const removedHistoryExports = [
   'initializeHistoryStorage',

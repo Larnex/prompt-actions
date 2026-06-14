@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { colors } from './designSystem';
+import { colors } from './tokens';
 import {
   getManagementKeyboardAvoidingBehavior,
   getManagementTabBarStyle,

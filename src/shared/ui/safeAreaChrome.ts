@@ -1,6 +1,6 @@
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
-import { colors } from './designSystem';
+import { colors } from './tokens';
 
 const TAB_BAR_BASE_HEIGHT = 68;
 const TAB_BAR_BASE_PADDING_BOTTOM = 10;

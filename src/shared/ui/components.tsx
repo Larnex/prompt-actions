@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, radii, spacing, typography } from './designSystem';
+import { colors, radii, spacing, typography } from './tokens';
 
 type ScreenContainerProps = ViewProps & {
   children: ReactNode;

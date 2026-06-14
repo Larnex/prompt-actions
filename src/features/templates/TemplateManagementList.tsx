@@ -1,7 +1,8 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, EmptyState, SearchField, colors, radii, spacing, typography } from '../../shared/ui';
+import { Button, EmptyState, SearchField, radii, spacing, typography } from '../../shared/ui';
 import { getTemplateBodyPreview } from './templateBodyPreview';
 import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
@@ -11,11 +12,21 @@ const RESET_DEFAULTS_MENU_ITEM = {
   label: 'Reset bundled defaults',
 } as const;
 
+const homeColors = {
+  glassPanel: 'rgba(49, 48, 48, 0.42)',
+  glassCard: 'rgba(252, 249, 248, 0.06)',
+  glassInput: 'rgba(255, 255, 255, 0.08)',
+  glassBorder: 'rgba(255, 255, 255, 0.11)',
+  text: '#fcf9f8',
+  textMuted: '#c8c6c2',
+  textSubtle: '#94928f',
+  primarySoft: '#ffb595',
+} as const;
+
 type TemplateManagementListProps = {
   templates: PromptTemplate[];
   onCancelResetDefaultTemplates: () => void;
   onConfirmResetDefaultTemplates: () => void;
-  onCreateTemplate: () => void;
   onEditTemplate: (template: PromptTemplate) => void;
   onRequestResetDefaultTemplates: () => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
@@ -27,7 +38,6 @@ export function TemplateManagementList({
   templates,
   onCancelResetDefaultTemplates,
   onConfirmResetDefaultTemplates,
-  onCreateTemplate,
   onEditTemplate,
   onRequestResetDefaultTemplates,
   onTogglePopupEnabled,
@@ -55,42 +65,21 @@ export function TemplateManagementList({
 
   return (
     <View style={styles.container} testID="template-management-root">
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <View style={styles.titleColumn}>
-            <Text style={styles.heading}>Templates</Text>
-            <Text style={styles.helperText}>
-              Search local prompt templates, edit them, and choose what appears in the selected-text popup.
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
-            <Pressable
-              accessibilityLabel="Templates menu"
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isOverflowMenuOpen }}
-              disabled={isUpdating}
-              onPress={handleToggleOverflowMenu}
-              style={({ pressed }) => [
-                styles.overflowButton,
-                isUpdating ? styles.disabled : null,
-                pressed ? styles.pressed : null,
-              ]}
-              testID="template-management-overflow-menu-button"
-            >
-              <Text style={styles.overflowButtonText}>⋯</Text>
-            </Pressable>
-            <Button
-              disabled={isUpdating}
-              label="+ New template"
-              onPress={onCreateTemplate}
-              testID="template-management-create-button"
-            />
-          </View>
-        </View>
-        <Text style={styles.summaryText}>
-          {listModel.totalTemplateCount} templates · {listModel.popupEnabledCount} shown in popup
-        </Text>
-      </View>
+      <Pressable
+        accessibilityLabel="Templates menu"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOverflowMenuOpen }}
+        disabled={isUpdating}
+        onPress={handleToggleOverflowMenu}
+        style={({ pressed }) => [
+          styles.overflowMenuButton,
+          isUpdating ? styles.disabled : null,
+          pressed ? styles.pressed : null,
+        ]}
+        testID="template-management-overflow-menu-button"
+      >
+        <MaterialIcons color={homeColors.textMuted} name="more-vert" size={24} />
+      </Pressable>
 
       {isOverflowMenuOpen ? (
         <TemplateOverflowMenu
@@ -98,6 +87,14 @@ export function TemplateManagementList({
           onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
         />
       ) : null}
+
+      <View style={styles.hero}>
+        <Text style={styles.heading}>Prompt Actions</Text>
+        <Text style={styles.helperText}>Reusable templates for selected text.</Text>
+        <Text style={styles.summaryText}>
+          {listModel.totalTemplateCount} templates · {listModel.popupEnabledCount} shown in popup
+        </Text>
+      </View>
 
       {resetDefaultTemplatesPending ? (
         <View style={styles.resetConfirmation} testID="template-management-reset-defaults-confirmation">
@@ -123,13 +120,18 @@ export function TemplateManagementList({
         </View>
       ) : null}
 
-      <SearchField
-        label="Search templates"
-        onChangeText={setSearchQuery}
-        placeholder="Search templates"
-        testID="template-management-search-input"
-        value={searchQuery}
-      />
+      <View style={styles.searchShell}>
+        <MaterialIcons color={homeColors.textSubtle} name="search" size={24} style={styles.searchIcon} />
+        <SearchField
+          label="Search templates"
+          onChangeText={setSearchQuery}
+          placeholder="Find a template..."
+          placeholderTextColor={homeColors.textSubtle}
+          style={styles.searchField}
+          testID="template-management-search-input"
+          value={searchQuery}
+        />
+      </View>
 
       {listModel.isEmpty ? (
         <EmptyState
@@ -222,7 +224,7 @@ function TemplateCompactRow({
         <Text numberOfLines={1} style={styles.templateTitle}>
           {template.title}
         </Text>
-        <Text numberOfLines={1} style={styles.bodyPreview}>
+        <Text numberOfLines={2} style={styles.bodyPreview}>
           {bodyPreview}
         </Text>
       </View>
@@ -243,10 +245,11 @@ function TemplateCompactRow({
         ]}
         testID="template-management-popup-toggle-button"
       >
-        <View style={[styles.popupToggleThumb, template.isEnabledInPopup ? styles.popupToggleThumbOn : null]} />
-        <Text style={template.isEnabledInPopup ? styles.popupToggleTextOn : styles.popupToggleText}>
-          {template.isEnabledInPopup ? 'On' : 'Off'}
-        </Text>
+        <MaterialIcons
+          color={template.isEnabledInPopup ? homeColors.primarySoft : homeColors.textSubtle}
+          name="open-in-new"
+          size={24}
+        />
       </Pressable>
     </Pressable>
   );
@@ -254,69 +257,56 @@ function TemplateCompactRow({
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.lg,
+    gap: spacing.xxl,
+    paddingBottom: 92,
+    position: 'relative',
   },
-  header: {
-    gap: spacing.sm,
-  },
-  titleRow: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-  },
-  titleColumn: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  heading: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: '800',
-  },
-  helperText: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 20,
-  },
-  summaryText: {
-    color: colors.textMuted,
-    fontSize: typography.small,
-    fontWeight: '700',
-  },
-  headerActions: {
-    alignItems: 'flex-end',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    justifyContent: 'flex-end',
-  },
-  overflowButton: {
+  overflowMenuButton: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
+    alignSelf: 'flex-end',
+    backgroundColor: homeColors.glassPanel,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: radii.pill,
     borderWidth: 1,
+    height: 42,
     justifyContent: 'center',
-    minHeight: 46,
-    minWidth: 46,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    width: 42,
   },
-  overflowButtonText: {
-    color: colors.primaryDark,
-    fontSize: 22,
+  hero: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  heading: {
+    color: homeColors.text,
+    fontSize: 46,
     fontWeight: '900',
-    lineHeight: 22,
+    letterSpacing: -1.1,
+    lineHeight: 54,
+  },
+  helperText: {
+    color: homeColors.textMuted,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  summaryText: {
+    color: homeColors.textSubtle,
+    fontSize: typography.small,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
   overflowMenu: {
     alignSelf: 'flex-end',
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
+    backgroundColor: homeColors.glassPanel,
+    borderColor: homeColors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     maxWidth: 340,
     padding: spacing.xs,
+    shadowColor: '#000000',
+    shadowOffset: { height: 10, width: 0 },
+    shadowOpacity: 0.24,
+    shadowRadius: 24,
   },
   overflowMenuItem: {
     borderRadius: radii.sm,
@@ -325,30 +315,30 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   overflowMenuItemTitle: {
-    color: colors.text,
+    color: homeColors.text,
     fontSize: typography.body,
     fontWeight: '800',
   },
   overflowMenuItemText: {
-    color: colors.textMuted,
+    color: homeColors.textMuted,
     fontSize: typography.small,
     lineHeight: 18,
   },
   resetConfirmation: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    backgroundColor: homeColors.glassCard,
+    borderColor: homeColors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.md,
   },
   resetConfirmationTitle: {
-    color: colors.text,
+    color: homeColors.text,
     fontSize: typography.subheading,
     fontWeight: '800',
   },
   resetConfirmationText: {
-    color: colors.textMuted,
+    color: homeColors.textMuted,
     fontSize: typography.body,
     lineHeight: 20,
   },
@@ -357,74 +347,78 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
+  searchShell: {
+    alignItems: 'center',
+    backgroundColor: homeColors.glassInput,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    minHeight: 56,
+    paddingLeft: spacing.xl,
+  },
+  searchIcon: {
+    marginRight: spacing.sm,
+  },
+  searchField: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    borderWidth: 0,
+    color: homeColors.text,
+    flex: 1,
+    fontSize: 16,
+    minHeight: 56,
+    paddingHorizontal: 0,
+    paddingRight: spacing.xl,
+  },
   rowList: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   templateRow: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    alignItems: 'flex-start',
+    backgroundColor: homeColors.glassCard,
+    borderColor: homeColors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: spacing.sm,
-    minHeight: 68,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: spacing.md,
+    minHeight: 116,
+    padding: spacing.xl,
+    shadowColor: '#000000',
+    shadowOffset: { height: 4, width: 0 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
   },
   disabled: {
     opacity: 0.55,
   },
   pressed: {
     opacity: 0.78,
+    transform: [{ scale: 0.99 }],
   },
   rowTextColumn: {
     flex: 1,
-    gap: spacing.xs,
+    gap: spacing.sm,
     minWidth: 0,
   },
   templateTitle: {
-    color: colors.text,
-    fontSize: typography.subheading,
+    color: homeColors.text,
+    fontSize: 27,
     fontWeight: '800',
+    letterSpacing: -0.2,
+    lineHeight: 34,
   },
   bodyPreview: {
-    color: colors.textMuted,
-    fontSize: typography.body,
+    color: homeColors.textMuted,
+    fontSize: 16,
+    lineHeight: 24,
   },
   popupToggle: {
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
-    borderColor: colors.border,
     borderRadius: radii.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.xs,
-    minWidth: 70,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xs,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
   },
   popupToggleOn: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  popupToggleThumb: {
-    backgroundColor: colors.textSubtle,
-    borderRadius: radii.pill,
-    height: 18,
-    width: 18,
-  },
-  popupToggleThumbOn: {
-    backgroundColor: colors.primary,
-  },
-  popupToggleText: {
-    color: colors.textMuted,
-    fontSize: typography.small,
-    fontWeight: '800',
-  },
-  popupToggleTextOn: {
-    color: colors.primaryDark,
-    fontSize: typography.small,
-    fontWeight: '800',
+    backgroundColor: 'rgba(255, 181, 149, 0.14)',
   },
 });

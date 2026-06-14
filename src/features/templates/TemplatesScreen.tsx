@@ -1,7 +1,10 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useState, type ComponentProps } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader, Card, ScreenContainer } from '../../shared/ui';
+import { AppHeader, ScreenContainer } from '../../shared/ui';
 import {
   deleteStoredTemplate,
   getAllStoredTemplates,
@@ -52,6 +55,7 @@ export function TemplatesScreen({
   reloadToken = 0,
   externalStatusMessage = null,
 }: TemplatesScreenProps) {
+  const safeAreaInsets = useSafeAreaInsets();
   const [storedTemplatesState, setStoredTemplatesState] =
     useState<StoredTemplatesState>({ status: 'loading' });
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
@@ -67,11 +71,6 @@ export function TemplatesScreen({
   useEffect(() => {
     let isMounted = true;
 
-    setStoredTemplatesState({ status: 'loading' });
-    setUpdatingTemplateId(null);
-    clearTemplateInteractionState();
-    setTemplateStorageStatus(externalStatusMessage);
-
     async function loadTemplates() {
       const nextState = await loadStoredTemplatesState(templateStorage);
 
@@ -80,7 +79,17 @@ export function TemplatesScreen({
       }
     }
 
-    void loadTemplates();
+    void Promise.resolve().then(() => {
+      if (!isMounted) {
+        return;
+      }
+
+      setStoredTemplatesState({ status: 'loading' });
+      setUpdatingTemplateId(null);
+      clearTemplateInteractionState();
+      setTemplateStorageStatus(externalStatusMessage);
+      void loadTemplates();
+    });
 
     return () => {
       isMounted = false;
@@ -370,75 +379,89 @@ export function TemplatesScreen({
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer style={styles.homeScreen}>
+      <LinearGradient
+        colors={['#4a4441', '#3a423a']}
+        end={{ x: 1, y: 1 }}
+        start={{ x: 0, y: 0 }}
+        style={styles.homeGradient}
+      />
       <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
-        <AppHeader
-          eyebrow="Management app"
-          subtitle="Manage which templates appear in the native selected-text popup."
-          title="Prompt Actions"
-        />
-
-        <Card>
-          {storedTemplatesState.status === 'loading' ? (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Loading template management</Text>
-              <Text style={styles.emptyText}>Opening local templates for this device…</Text>
-            </View>
-          ) : null}
-          {storedTemplatesState.status === 'failure' ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.emptyTitle}>Template management is unavailable</Text>
-              <Text style={styles.emptyText}>
-                Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
+        {storedTemplatesState.status === 'loading' ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>Loading template management</Text>
+            <Text style={styles.emptyText}>Opening local templates for this device…</Text>
+          </View>
+        ) : null}
+        {storedTemplatesState.status === 'failure' ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.emptyTitle}>Template management is unavailable</Text>
+            <Text style={styles.emptyText}>
+              Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setStoredTemplatesState({ status: 'loading' });
+                void refreshStoredTemplates();
+              }}
+              style={({ pressed }) => [
+                styles.retryButton,
+                pressed ? styles.buttonPressed : null,
+              ]}
+              testID="template-storage-retry-button"
+            >
+              <Text style={styles.buttonText}>Retry local template storage</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {storedTemplatesState.status === 'success' ? (
+          <>
+            <TemplateManagementList
+              onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
+              onConfirmResetDefaultTemplates={() => {
+                void handleConfirmResetDefaultTemplates();
+              }}
+              onEditTemplate={(template) => {
+                clearTemplateInteractionState();
+                setTemplateEditorState({ mode: 'edit', template });
+              }}
+              onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
+              onTogglePopupEnabled={(template) => {
+                void handleTogglePopupEnabled(template);
+              }}
+              resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
+              templates={storedTemplatesState.templates}
+              updatingTemplateId={updatingTemplateId}
+            />
+            {templateStorageStatus ? (
+              <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+                {templateStorageStatus}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setStoredTemplatesState({ status: 'loading' });
-                  void refreshStoredTemplates();
-                }}
-                style={({ pressed }) => [
-                  styles.retryButton,
-                  pressed ? styles.buttonPressed : null,
-                ]}
-                testID="template-storage-retry-button"
-              >
-                <Text style={styles.buttonText}>Retry local template storage</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          {storedTemplatesState.status === 'success' ? (
-            <>
-              <TemplateManagementList
-                onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
-                onConfirmResetDefaultTemplates={() => {
-                  void handleConfirmResetDefaultTemplates();
-                }}
-                onCreateTemplate={() => {
-                  clearTemplateInteractionState();
-                  setTemplateEditorState({ mode: 'create' });
-                }}
-                onEditTemplate={(template) => {
-                  clearTemplateInteractionState();
-                  setTemplateEditorState({ mode: 'edit', template });
-                }}
-                onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
-                onTogglePopupEnabled={(template) => {
-                  void handleTogglePopupEnabled(template);
-                }}
-                resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
-                templates={storedTemplatesState.templates}
-                updatingTemplateId={updatingTemplateId}
-              />
-              {templateStorageStatus ? (
-                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-                  {templateStorageStatus}
-                </Text>
-              ) : null}
-            </>
-          ) : null}
-        </Card>
+            ) : null}
+          </>
+        ) : null}
       </ScrollView>
+      {storedTemplatesState.status === 'success' ? (
+        <Pressable
+          accessibilityLabel="Add new template"
+          accessibilityRole="button"
+          disabled={updatingTemplateId !== null}
+          onPress={() => {
+            clearTemplateInteractionState();
+            setTemplateEditorState({ mode: 'create' });
+          }}
+          style={({ pressed }) => [
+            styles.fixedCreateButton,
+            { bottom: 20 + safeAreaInsets.bottom },
+            updatingTemplateId !== null ? styles.disabled : null,
+            pressed ? styles.fixedCreateButtonPressed : null,
+          ]}
+          testID="template-management-create-button"
+        >
+          <MaterialIcons color="#4f1b00" name="add" size={32} />
+        </Pressable>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -460,6 +483,17 @@ function getTemplateStorageStatusTextStyle(message: string) {
 }
 
 const styles = StyleSheet.create({
+  homeScreen: {
+    backgroundColor: '#3f413b',
+    overflow: 'hidden',
+  },
+  homeGradient: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
   retryButton: {
     alignSelf: 'flex-start',
     marginTop: 12,
@@ -471,6 +505,27 @@ const styles = StyleSheet.create({
   buttonPressed: {
     opacity: 0.8,
   },
+  fixedCreateButton: {
+    alignItems: 'center',
+    backgroundColor: '#d17d56',
+    borderRadius: 18,
+    height: 64,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 20,
+    shadowColor: '#d17d56',
+    shadowOffset: { height: 8, width: 0 },
+    shadowOpacity: 0.32,
+    shadowRadius: 22,
+    width: 64,
+  },
+  fixedCreateButtonPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.96 }],
+  },
+  disabled: {
+    opacity: 0.55,
+  },
   buttonText: {
     color: '#ffffff',
     fontSize: 14,
@@ -478,10 +533,11 @@ const styles = StyleSheet.create({
   },
   statusText: {
     marginTop: 10,
-    color: '#475569',
+    color: '#c8c6c2',
     fontSize: 14,
     lineHeight: 20,
   },
+
   statusTextSuccess: {
     color: '#166534',
   },
@@ -490,11 +546,12 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: 'rgba(255, 255, 255, 0.11)',
     borderRadius: 14,
     padding: 18,
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(252, 249, 248, 0.06)',
   },
+
   errorBox: {
     borderWidth: 1,
     borderColor: '#fecaca',
@@ -504,12 +561,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     marginBottom: 8,
-    color: '#0f172a',
+    color: '#fcf9f8',
     fontSize: 16,
     fontWeight: '700',
   },
   emptyText: {
-    color: '#475569',
+    color: '#c8c6c2',
     fontSize: 15,
     lineHeight: 22,
   },
