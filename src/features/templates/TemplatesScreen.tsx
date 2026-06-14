@@ -1,10 +1,19 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollView as ScrollViewType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader, ScreenContainer, colors, controls, radii, spacing, typography } from '../../shared/ui';
+import {
+  AppHeader,
+  ManagementScreenTransition,
+  ScreenContainer,
+  colors,
+  controls,
+  radii,
+  spacing,
+  typography,
+} from '../../shared/ui';
 import {
   deleteStoredTemplate,
   getAllStoredTemplates,
@@ -20,6 +29,7 @@ import {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
+import { getTemplateEditorFocusScrollY, type TemplateEditorFocusField } from './templateEditorFocusScroll';
 import {
   getTemplateManagementErrorMessage,
   loadStoredTemplatesState,
@@ -34,6 +44,7 @@ type TemplateEditorState =
 
 type TemplatesScreenProps = {
   contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
+  onOpenSettings: () => void;
   reloadToken?: number;
   externalStatusMessage?: string | null;
 };
@@ -52,9 +63,11 @@ const RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE =
 
 export function TemplatesScreen({
   contentContainerStyle,
+  onOpenSettings,
   reloadToken = 0,
   externalStatusMessage = null,
 }: TemplatesScreenProps) {
+  const editorScrollViewRef = useRef<ScrollViewType | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
   const [storedTemplatesState, setStoredTemplatesState] =
     useState<StoredTemplatesState>({ status: 'loading' });
@@ -299,6 +312,13 @@ export function TemplatesScreen({
     }
   }
 
+  function handleFocusTemplateEditorField(field: TemplateEditorFocusField) {
+    editorScrollViewRef.current?.scrollTo({
+      animated: true,
+      y: getTemplateEditorFocusScrollY(field),
+    });
+  }
+
   function renderTemplateStorageStatus() {
     if (!templateStorageStatus) {
       return null;
@@ -325,7 +345,11 @@ export function TemplatesScreen({
           start={{ x: 0, y: 0 }}
           style={styles.homeGradient}
         />
-        <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={contentContainerStyle}
+          keyboardShouldPersistTaps="handled"
+          ref={editorScrollViewRef}
+        >
           <AppHeader
             eyebrow="Template editor"
             subtitle="Manage the title, prompt body, and selected-text popup visibility."
@@ -343,6 +367,7 @@ export function TemplatesScreen({
               setTemplateEditorState(null);
               setTemplateEditorError(null);
             }}
+            onFocusField={handleFocusTemplateEditorField}
             onCancelDelete={() => {
               setPendingDeleteTemplateId(null);
             }}
@@ -381,10 +406,15 @@ export function TemplatesScreen({
   }
 
   if (storedTemplatesState.status === 'success' && templateEditorState) {
-    return renderTemplateEditorScreen(templateEditorState);
+    return (
+      <ManagementScreenTransition direction="forward" screenKey={`editor-${templateEditorState.mode}`}>
+        {renderTemplateEditorScreen(templateEditorState)}
+      </ManagementScreenTransition>
+    );
   }
 
   return (
+    <ManagementScreenTransition direction="back" screenKey="templates-home">
     <ScreenContainer style={styles.homeScreen}>
       <LinearGradient
         colors={[colors.gradientStart, colors.gradientEnd]}
@@ -432,6 +462,7 @@ export function TemplatesScreen({
                 clearTemplateInteractionState();
                 setTemplateEditorState({ mode: 'edit', template });
               }}
+              onOpenSettings={onOpenSettings}
               onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
               onTogglePopupEnabled={(template) => {
                 void handleTogglePopupEnabled(template);
@@ -469,6 +500,7 @@ export function TemplatesScreen({
         </Pressable>
       ) : null}
     </ScreenContainer>
+    </ManagementScreenTransition>
   );
 }
 

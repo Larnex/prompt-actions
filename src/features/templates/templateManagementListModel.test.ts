@@ -31,6 +31,21 @@ describe('getTemplateManagementListModel', () => {
     expect(model.filteredTemplates).toEqual([hiddenTemplate]);
   });
 
+  it('allows every template to be hidden from the popup without hiding management rows', () => {
+    const allHiddenModel = getTemplateManagementListModel(
+      [shownTemplate, secondTemplate].map((template) => ({
+        ...template,
+        isEnabledInPopup: false,
+      })),
+      '',
+    );
+
+    expect(allHiddenModel.totalTemplateCount).toBe(2);
+    expect(allHiddenModel.popupEnabledCount).toBe(0);
+    expect(allHiddenModel.filteredTemplates).toHaveLength(2);
+    expect(allHiddenModel.isEmpty).toBe(false);
+  });
+
   it('distinguishes an empty template list from an empty search result', () => {
     expect(getTemplateManagementListModel([], '')).toMatchObject({
       filteredTemplates: [],

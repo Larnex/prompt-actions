@@ -8,6 +8,7 @@ import {
   validateTemplateEditorDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
+import type { TemplateEditorFocusField } from './templateEditorFocusScroll';
 import { SELECTION_VARIABLE } from './templateInterpolation';
 import type { PromptTemplate } from './templateTypes';
 
@@ -18,6 +19,7 @@ type TemplateEditorProps = {
   isSaving?: boolean;
   saveError?: string | null;
   onCancel: () => void;
+  onFocusField?: (field: TemplateEditorFocusField) => void;
   onCancelDelete?: () => void;
   onConfirmDelete?: () => void;
   onDuplicate?: () => void;
@@ -33,6 +35,7 @@ export function TemplateEditor({
   saveError = null,
   onCancel,
   onCancelDelete,
+  onFocusField,
   onConfirmDelete,
   onDuplicate,
   onRequestDelete,
@@ -68,6 +71,9 @@ export function TemplateEditor({
           onChangeText={(title) => {
             setDraft((currentDraft) => ({ ...currentDraft, title }));
           }}
+          onFocus={() => {
+            onFocusField?.('title');
+          }}
           placeholder="Summarize for study"
           placeholderTextColor={colors.textSubtle}
           style={[styles.textInput, shouldShowTitleError ? styles.inputError : null]}
@@ -100,6 +106,9 @@ export function TemplateEditor({
           testID="template-editor-body-input"
           onChangeText={(body) => {
             setDraft((currentDraft) => ({ ...currentDraft, body }));
+          }}
+          onFocus={() => {
+            onFocusField?.('body');
           }}
           placeholder={`Explain the selected text clearly.\n\nSelected text:\n${SELECTION_VARIABLE}`}
           placeholderTextColor={colors.textSubtle}

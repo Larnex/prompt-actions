@@ -25,7 +25,7 @@ const templateEditorSource = readFileSync(
 describe('full-screen template editor flow', () => {
   it('shows the editor as its own screen instead of an inline panel above the template list', () => {
     expect(templatesScreenSource).toContain('testID="template-editor-screen"');
-    expect(templatesScreenSource).toContain('return renderTemplateEditorScreen(templateEditorState);');
+    expect(templatesScreenSource).toContain('{renderTemplateEditorScreen(templateEditorState)}');
     expect(templatesScreenSource).not.toContain('styles.editorPanel');
   });
 

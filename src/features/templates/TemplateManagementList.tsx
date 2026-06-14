@@ -20,6 +20,11 @@ import { getTemplateBodyPreview } from './templateBodyPreview';
 import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
 
+const SETTINGS_MENU_ITEM = {
+  description: 'Open local-first recovery and app status.',
+  label: 'Settings',
+} as const;
+
 const RESET_DEFAULTS_MENU_ITEM = {
   description: 'Restore bundled default prompt templates. Custom templates will be kept.',
   label: 'Reset bundled defaults',
@@ -30,6 +35,7 @@ type TemplateManagementListProps = {
   onCancelResetDefaultTemplates: () => void;
   onConfirmResetDefaultTemplates: () => void;
   onEditTemplate: (template: PromptTemplate) => void;
+  onOpenSettings: () => void;
   onRequestResetDefaultTemplates: () => void;
   onTogglePopupEnabled: (template: PromptTemplate) => void;
   resetDefaultTemplatesPending?: boolean;
@@ -41,6 +47,7 @@ export function TemplateManagementList({
   onCancelResetDefaultTemplates,
   onConfirmResetDefaultTemplates,
   onEditTemplate,
+  onOpenSettings,
   onRequestResetDefaultTemplates,
   onTogglePopupEnabled,
   resetDefaultTemplatesPending = false,
@@ -58,6 +65,11 @@ export function TemplateManagementList({
 
   function handleToggleOverflowMenu() {
     setIsOverflowMenuOpen((isOpen) => !isOpen);
+  }
+
+  function handleOpenSettings() {
+    setIsOverflowMenuOpen(false);
+    onOpenSettings();
   }
 
   function handleRequestResetDefaultTemplates() {
@@ -86,6 +98,7 @@ export function TemplateManagementList({
       {isOverflowMenuOpen ? (
         <TemplateOverflowMenu
           disabled={isUpdating}
+          onOpenSettings={handleOpenSettings}
           onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
         />
       ) : null}
@@ -175,12 +188,27 @@ type TemplateCompactRowProps = {
 
 type TemplateOverflowMenuProps = {
   disabled: boolean;
+  onOpenSettings: () => void;
   onRequestResetDefaultTemplates: () => void;
 };
 
-function TemplateOverflowMenu({ disabled, onRequestResetDefaultTemplates }: TemplateOverflowMenuProps) {
+function TemplateOverflowMenu({ disabled, onOpenSettings, onRequestResetDefaultTemplates }: TemplateOverflowMenuProps) {
   return (
     <View style={styles.overflowMenu} testID="template-management-overflow-menu">
+      <Pressable
+        accessibilityRole="menuitem"
+        disabled={disabled}
+        onPress={onOpenSettings}
+        style={({ pressed }) => [
+          styles.overflowMenuItem,
+          disabled ? styles.disabled : null,
+          pressed ? styles.pressed : null,
+        ]}
+        testID="template-management-settings-menu-item"
+      >
+        <Text style={styles.overflowMenuItemTitle}>{SETTINGS_MENU_ITEM.label}</Text>
+        <Text style={styles.overflowMenuItemText}>{SETTINGS_MENU_ITEM.description}</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="menuitem"
         disabled={disabled}
@@ -247,11 +275,7 @@ function TemplateCompactRow({
         ]}
         testID="template-management-popup-toggle-button"
       >
-        <MaterialIcons
-          color={template.isEnabledInPopup ? colors.primarySoft : colors.textSubtle}
-          name="open-in-new"
-          size={controls.iconMd}
-        />
+        <View style={[styles.popupToggleThumb, template.isEnabledInPopup ? styles.popupToggleThumbOn : null]} />
       </Pressable>
     </Pressable>
   );
@@ -423,12 +447,27 @@ const styles = StyleSheet.create({
   },
   popupToggle: {
     alignItems: 'center',
+    backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
     borderRadius: radii.pill,
-    height: controls.overflowMenuButton,
+    borderWidth: 1,
+    height: 28,
     justifyContent: 'center',
-    width: controls.overflowMenuButton,
+    paddingHorizontal: 3,
+    width: 50,
   },
   popupToggleOn: {
+    alignItems: 'flex-end',
     backgroundColor: colors.primarySoftWash,
+    borderColor: colors.primarySoft,
+  },
+  popupToggleThumb: {
+    backgroundColor: colors.textSubtle,
+    borderRadius: radii.pill,
+    height: 20,
+    width: 20,
+  },
+  popupToggleThumbOn: {
+    backgroundColor: colors.primarySoft,
   },
 });
