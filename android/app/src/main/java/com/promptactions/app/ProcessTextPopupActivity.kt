@@ -321,12 +321,7 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
-      val enabledAiTargets = when (val settingsResult = SharedAiHandoffSettingsStorage(this).loadEnabledAiTargetIds()) {
-        is AiHandoffSettingsLoadResult.Available -> settingsResult.enabledTargetIds
-        AiHandoffSettingsLoadResult.BootstrapDefaults -> AiTargetPackages.functionalTargets.map { it.id }.toSet()
-        AiHandoffSettingsLoadResult.Unavailable -> emptySet()
-      }
-      val visibleAiTargets = detectedAiTargets.intersect(enabledAiTargets)
+      val visibleAiTargets = SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)

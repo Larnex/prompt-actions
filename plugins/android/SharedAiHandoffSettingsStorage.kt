@@ -25,7 +25,19 @@ internal class SharedAiHandoffSettingsStorage(
     NativePopupTemplateContract.databaseName
   )
 
-  fun loadEnabledAiTargetIds(): AiHandoffSettingsLoadResult {
+  fun loadVisibleAiTargetIds(detectedTargetIds: Set<AiTargetId>): Set<AiTargetId> {
+    val enabledTargetIds = when (val loadResult = loadEnabledAiTargetIds()) {
+      is AiHandoffSettingsLoadResult.Available -> loadResult.enabledTargetIds
+      AiHandoffSettingsLoadResult.BootstrapDefaults -> AiTargetPackages.functionalTargets
+        .map { target -> target.id }
+        .toSet()
+      AiHandoffSettingsLoadResult.Unavailable -> emptySet()
+    }
+
+    return detectedTargetIds.intersect(enabledTargetIds)
+  }
+
+  private fun loadEnabledAiTargetIds(): AiHandoffSettingsLoadResult {
     if (!databaseFile.isFile) {
       return AiHandoffSettingsLoadResult.BootstrapDefaults
     }

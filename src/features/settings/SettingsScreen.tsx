@@ -3,7 +3,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { detectAiHandoffTargetAvailability, type AiHandoffTargetAvailability } from '../native/aiHandoffTargetAvailability';
+import {
+  DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY,
+  detectAiHandoffTargetAvailability,
+  type AiHandoffTargetAvailability,
+} from '../native/aiHandoffTargetAvailability';
 import {
   DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
   getAppSettings,
@@ -39,10 +43,8 @@ const SETTINGS_CARDS: SettingsCardContent[] = [
   },
 ];
 
-const INITIAL_TARGET_AVAILABILITY: AiHandoffTargetAvailability = {
-  chatgpt: false,
-  claude: false,
-  gemini: false,
+const FALLBACK_APP_SETTINGS = {
+  aiTargets: DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
 };
 
 export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreenProps) {
@@ -50,7 +52,7 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
     DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
   );
   const [targetAvailability, setTargetAvailability] = useState<AiHandoffTargetAvailability>(
-    INITIAL_TARGET_AVAILABILITY,
+    DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY,
   );
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
 
     async function loadSettings(): Promise<void> {
       const [settings, availability] = await Promise.all([
-        getAppSettings().catch(() => ({ aiTargets: DEFAULT_AI_HANDOFF_TARGET_SETTINGS })),
+        getAppSettings().catch(() => FALLBACK_APP_SETTINGS),
         detectAiHandoffTargetAvailability(),
       ]);
 
@@ -84,18 +86,14 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
 
     const nextIsEnabled = !target.isEnabled;
     setAiTargets((currentTargets) =>
-      currentTargets.map((currentTarget) =>
-        currentTarget.id === target.id ? { ...currentTarget, isEnabled: nextIsEnabled } : currentTarget,
-      ),
+      updateAiTargetEnabledState(currentTargets, target.id, nextIsEnabled),
     );
 
     try {
       await setAiHandoffTargetEnabled(target.id, nextIsEnabled);
     } catch {
       setAiTargets((currentTargets) =>
-        currentTargets.map((currentTarget) =>
-          currentTarget.id === target.id ? { ...currentTarget, isEnabled: target.isEnabled } : currentTarget,
-        ),
+        updateAiTargetEnabledState(currentTargets, target.id, target.isEnabled),
       );
     }
   }
@@ -172,6 +170,16 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
         </View>
       </ScrollView>
     </ScreenContainer>
+  );
+}
+
+function updateAiTargetEnabledState(
+  targets: AiHandoffTargetSetting[],
+  targetId: AiHandoffTargetSetting['id'],
+  isEnabled: boolean,
+): AiHandoffTargetSetting[] {
+  return targets.map((target) =>
+    target.id === targetId ? { ...target, isEnabled } : target,
   );
 }
 

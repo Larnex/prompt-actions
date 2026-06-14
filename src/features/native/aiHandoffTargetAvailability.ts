@@ -2,7 +2,7 @@ import { NativeModules, Platform } from 'react-native';
 
 import { DEFAULT_AI_HANDOFF_TARGET_SETTINGS, type AiHandoffTargetId } from '../storage';
 
-const supportedTargetIds = new Set<AiHandoffTargetId>(
+const SUPPORTED_TARGET_IDS = new Set<string>(
   DEFAULT_AI_HANDOFF_TARGET_SETTINGS.map((target) => target.id),
 );
 
@@ -31,17 +31,24 @@ export async function detectAiHandoffTargetAvailability(): Promise<AiHandoffTarg
 
   try {
     const availableTargetIds = await module.detectAvailableTargetIds();
-    return availableTargetIds.reduce<AiHandoffTargetAvailability>(
-      (availability, targetId) => {
-        if (supportedTargetIds.has(targetId as AiHandoffTargetId)) {
-          availability[targetId as AiHandoffTargetId] = true;
-        }
-
-        return availability;
-      },
-      { ...DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY },
-    );
+    return createAvailabilityFromTargetIds(availableTargetIds);
   } catch {
     return DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY;
   }
+}
+
+function createAvailabilityFromTargetIds(targetIds: string[]): AiHandoffTargetAvailability {
+  const availability = { ...DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY };
+
+  for (const targetId of targetIds) {
+    if (isSupportedAiHandoffTargetId(targetId)) {
+      availability[targetId] = true;
+    }
+  }
+
+  return availability;
+}
+
+function isSupportedAiHandoffTargetId(targetId: string): targetId is AiHandoffTargetId {
+  return SUPPORTED_TARGET_IDS.has(targetId);
 }
