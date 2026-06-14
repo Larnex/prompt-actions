@@ -15,7 +15,7 @@ import {
   setAiHandoffTargetEnabled,
   type AiHandoffTargetSetting,
 } from '../storage';
-import { AppHeader, Card, ScreenContainer, colors, controls, radii, spacing, typography } from '../../shared/ui';
+import { AppHeader, Card, ScreenContainer, ToggleControl, colors, controls, radii, spacing, typography } from '../../shared/ui';
 
 type SettingsCardContent = {
   body: string;
@@ -181,9 +181,11 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
                         {isInstalled ? 'Show in selected-text popup' : 'Not installed'}
                       </Text>
                     </View>
-                    <View style={[styles.toggleTrack, target.isEnabled && isInstalled ? styles.toggleTrackOn : null]}>
-                      <View style={[styles.toggleThumb, target.isEnabled && isInstalled ? styles.toggleThumbOn : null]} />
-                    </View>
+                    <ToggleControl
+                      accessibilityLabel={`${target.label} handoff target visibility`}
+                      disabled={!isInstalled}
+                      isOn={target.isEnabled && isInstalled}
+                    />
                   </Pressable>
                 );
               })}
@@ -370,31 +372,6 @@ const styles = StyleSheet.create({
   },
   disabledText: {
     color: colors.textSubtle,
-  },
-  toggleTrack: {
-    backgroundColor: colors.glassPanel,
-    borderColor: colors.glassBorderSubtle,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 30,
-    paddingHorizontal: 3,
-    width: 54,
-  },
-  toggleTrackOn: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primarySoft,
-  },
-  toggleThumb: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.textMuted,
-    borderRadius: radii.pill,
-    height: 22,
-    width: 22,
-  },
-  toggleThumbOn: {
-    alignSelf: 'flex-end',
-    backgroundColor: colors.text,
   },
   buttonRow: {
     flexDirection: 'row',

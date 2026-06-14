@@ -66,9 +66,9 @@ describe('Templates home app shell', () => {
   });
 
   it('renders template popup visibility as a switch rather than an external app action', () => {
-    expect(templateManagementListSource).toContain('accessibilityRole="switch"');
-    expect(templateManagementListSource).toContain('accessibilityState={{ checked: template.isEnabledInPopup }}');
-    expect(templateManagementListSource).toContain('popupToggleThumb');
+    expect(templateManagementListSource).toContain('<ToggleControl');
+    expect(templateManagementListSource).toContain('isOn={template.isEnabledInPopup}');
+    expect(templateManagementListSource).toContain('testID="template-management-popup-toggle-button"');
     expect(templateManagementListSource).not.toContain('name="open-in-new"');
   });
 });

@@ -5,9 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   EmptyState,
   SearchField,
+  ToggleControl,
   colors,
   controls,
-  layout,
   opacity,
   radii,
   scale,
@@ -153,24 +153,16 @@ function TemplateCompactRow({
         </Text>
       </View>
 
-      <Pressable
+      <ToggleControl
         accessibilityLabel={`${template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'} ${template.title}`}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: template.isEnabledInPopup }}
         disabled={disabled}
+        isOn={template.isEnabledInPopup}
         onPress={(event) => {
           event.stopPropagation();
           onTogglePopupEnabled(template);
         }}
-        style={({ pressed }) => [
-          styles.popupToggle,
-          template.isEnabledInPopup ? styles.popupToggleOn : null,
-          pressed ? styles.pressed : null,
-        ]}
         testID="template-management-popup-toggle-button"
-      >
-        <View style={[styles.popupToggleThumb, template.isEnabledInPopup ? styles.popupToggleThumbOn : null]} />
-      </Pressable>
+      />
     </Pressable>
   );
 }
@@ -289,30 +281,5 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: typography.bodyMd,
     lineHeight: typography.bodyMdLineHeight,
-  },
-  popupToggle: {
-    alignItems: 'center',
-    backgroundColor: colors.glassInput,
-    borderColor: colors.glassBorder,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    height: 28,
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-    width: 50,
-  },
-  popupToggleOn: {
-    alignItems: 'flex-end',
-    backgroundColor: colors.primarySoftWash,
-    borderColor: colors.primarySoft,
-  },
-  popupToggleThumb: {
-    backgroundColor: colors.textSubtle,
-    borderRadius: radii.pill,
-    height: 20,
-    width: 20,
-  },
-  popupToggleThumbOn: {
-    backgroundColor: colors.primarySoft,
   },
 });

@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button, SectionHeader, colors, opacity, radii, spacing, typography } from '../../shared/ui';
+import { Button, SectionHeader, ToggleControl, colors, opacity, radii, spacing, typography } from '../../shared/ui';
 import {
   createEmptyTemplateDraft,
   draftFromTemplate,
@@ -143,9 +143,7 @@ export function TemplateEditor({
             <Text style={styles.settingTitle}>Context Menu Action</Text>
             <Text style={styles.settingBody}>Show when text is selected globally</Text>
           </View>
-          <View style={[styles.toggleTrack, draft.isEnabledInPopup ? styles.toggleTrackOn : null]}>
-            <View style={[styles.toggleThumb, draft.isEnabledInPopup ? styles.toggleThumbOn : null]} />
-          </View>
+          <ToggleControl isOn={draft.isEnabledInPopup} />
         </Pressable>
 
         <View style={[styles.editorPanel, shouldShowBodyError ? styles.inputError : null]}>
@@ -349,26 +347,6 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
     fontSize: typography.bodySm,
     lineHeight: typography.bodySmLineHeight,
-  },
-  toggleTrack: {
-    backgroundColor: colors.glassInput,
-    borderRadius: radii.pill,
-    height: 32,
-    justifyContent: 'center',
-    padding: spacing.xs,
-    width: 56,
-  },
-  toggleTrackOn: {
-    backgroundColor: colors.primary,
-  },
-  toggleThumb: {
-    backgroundColor: colors.text,
-    borderRadius: radii.pill,
-    height: 24,
-    width: 24,
-  },
-  toggleThumbOn: {
-    alignSelf: 'flex-end',
   },
   editorPanel: {
     backgroundColor: colors.glassInput,

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Animated,
   Pressable,
   StyleSheet,
   Text,
@@ -150,6 +151,69 @@ export function SearchField({ label, style, ...props }: SearchFieldProps) {
   );
 }
 
+type ToggleControlProps = Pick<PressableProps, 'accessibilityLabel' | 'onPress' | 'testID'> & {
+  disabled?: boolean;
+  isOn: boolean;
+};
+
+export function ToggleControl({ accessibilityLabel, disabled, isOn, onPress, testID }: ToggleControlProps) {
+  const [progress] = useState(() => new Animated.Value(isOn ? 1 : 0));
+  const toggleStyle = [
+    styles.toggleControl,
+    isOn ? styles.toggleControlOn : null,
+    disabled ? styles.toggleControlDisabled : null,
+  ];
+  const thumbStyle = [
+    styles.toggleThumb,
+    isOn ? styles.toggleThumbOn : null,
+    {
+      transform: [
+        {
+          translateX: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 26],
+          }),
+        },
+      ],
+    },
+  ];
+
+  useEffect(() => {
+    Animated.spring(progress, {
+      damping: 16,
+      mass: 0.6,
+      stiffness: 220,
+      toValue: isOn ? 1 : 0,
+      useNativeDriver: true,
+    }).start();
+  }, [isOn, progress]);
+
+  if (!onPress) {
+    return (
+      <View style={toggleStyle}>
+        <Animated.View style={thumbStyle} />
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: isOn, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        ...toggleStyle,
+        pressed ? styles.toggleControlPressed : null,
+      ]}
+      testID={testID}
+    >
+      <Animated.View style={thumbStyle} />
+    </Pressable>
+  );
+}
+
 type ToggleRowProps = {
   body?: string;
   isOn: boolean;
@@ -171,9 +235,7 @@ export function ToggleRow({ body, isOn, onPress, testID, title }: ToggleRowProps
         <Text style={styles.rowTitle}>{title}</Text>
         {body ? <Text style={styles.rowBody}>{body}</Text> : null}
       </View>
-      <View style={[styles.toggleTrack, isOn ? styles.toggleTrackOn : null]}>
-        <View style={[styles.toggleThumb, isOn ? styles.toggleThumbOn : null]} />
-      </View>
+      <ToggleControl isOn={isOn} />
     </Pressable>
   );
 }
@@ -374,28 +436,35 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
   },
-  toggleTrack: {
+  toggleControl: {
+    alignItems: 'flex-start',
     backgroundColor: colors.glassInput,
     borderColor: colors.glassBorder,
     borderRadius: radii.pill,
     borderWidth: 1,
-    height: 28,
+    height: 30,
     justifyContent: 'center',
-    padding: 3,
-    width: 50,
+    paddingHorizontal: 3,
+    width: 54,
   },
-  toggleTrackOn: {
-    backgroundColor: 'rgba(255, 181, 149, 0.24)',
+  toggleControlOn: {
+    backgroundColor: colors.primarySoftWash,
     borderColor: colors.primarySoft,
+  },
+  toggleControlDisabled: {
+    opacity: 0.55,
+  },
+  toggleControlPressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.96 }],
   },
   toggleThumb: {
     backgroundColor: colors.textSubtle,
     borderRadius: radii.pill,
-    height: 20,
-    width: 20,
+    height: 22,
+    width: 22,
   },
   toggleThumbOn: {
-    alignSelf: 'flex-end',
     backgroundColor: colors.primarySoft,
   },
   emptyState: {

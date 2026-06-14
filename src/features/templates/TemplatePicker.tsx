@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../shared/ui';
+import { ToggleControl, colors, radii, spacing, typography } from '../../shared/ui';
 import { filterTemplates } from './templateFilters';
 import { groupTemplatesByPopupVisibility } from './templateGrouping';
 import type { PromptTemplate } from './templateTypes';
@@ -86,32 +86,19 @@ export function TemplatePicker({
                     </Text>
                   </Pressable>
                   <View style={styles.templateActions}>
-                    <Pressable
+                    <ToggleControl
                       accessibilityLabel={`${
                         template.isEnabledInPopup ? 'Hide from popup' : 'Show in popup'
                       } ${template.title}`}
-                      accessibilityRole="button"
                       disabled={isUpdating}
+                      isOn={template.isEnabledInPopup}
                       onPress={() => {
                         onTogglePopupEnabled(template);
                       }}
-                      style={({ pressed }) => [
-                        styles.popupToggleButton,
-                        template.isEnabledInPopup ? styles.popupToggleButtonActive : null,
-                        isUpdating ? styles.smallActionButtonDisabled : null,
-                        pressed ? styles.templateButtonPressed : null,
-                      ]}
-                    >
-                      <Text
-                        style={
-                          template.isEnabledInPopup
-                            ? styles.popupToggleButtonTextActive
-                            : styles.popupToggleButtonText
-                        }
-                      >
-                        {template.isEnabledInPopup ? 'Popup on' : 'Popup off'}
-                      </Text>
-                    </Pressable>
+                    />
+                    <Text style={styles.popupToggleLabel}>
+                      {template.isEnabledInPopup ? 'Popup on' : 'Popup off'}
+                    </Text>
                   </View>
                 </View>
               );
@@ -220,34 +207,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   templateActions: {
+    alignItems: 'center',
     gap: 6,
     width: 92,
   },
-  smallActionButtonDisabled: {
-    opacity: 0.55,
-  },
-  popupToggleButton: {
-    alignItems: 'center',
-    backgroundColor: colors.glassInput,
-    borderColor: colors.glassBorder,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 42,
-    paddingHorizontal: 6,
-  },
-  popupToggleButtonActive: {
-    backgroundColor: 'rgba(255, 181, 149, 0.14)',
-    borderColor: colors.primarySoft,
-  },
-  popupToggleButtonText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  popupToggleButtonTextActive: {
-    color: colors.primarySoft,
+  popupToggleLabel: {
+    color: colors.textSubtle,
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
