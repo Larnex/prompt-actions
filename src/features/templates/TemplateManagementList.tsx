@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, EmptyState, SearchField, radii, spacing, typography } from '../../shared/ui';
+import { Button, EmptyState, SearchField, colors, controls, radii, spacing, typography } from '../../shared/ui';
 import { getTemplateBodyPreview } from './templateBodyPreview';
 import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
@@ -10,17 +10,6 @@ import type { PromptTemplate } from './templateTypes';
 const RESET_DEFAULTS_MENU_ITEM = {
   description: 'Restore bundled default prompt templates. Custom templates will be kept.',
   label: 'Reset bundled defaults',
-} as const;
-
-const homeColors = {
-  glassPanel: 'rgba(49, 48, 48, 0.42)',
-  glassCard: 'rgba(252, 249, 248, 0.06)',
-  glassInput: 'rgba(255, 255, 255, 0.08)',
-  glassBorder: 'rgba(255, 255, 255, 0.11)',
-  text: '#fcf9f8',
-  textMuted: '#c8c6c2',
-  textSubtle: '#94928f',
-  primarySoft: '#ffb595',
 } as const;
 
 type TemplateManagementListProps = {
@@ -78,7 +67,7 @@ export function TemplateManagementList({
         ]}
         testID="template-management-overflow-menu-button"
       >
-        <MaterialIcons color={homeColors.textMuted} name="more-vert" size={24} />
+        <MaterialIcons color={colors.textMuted} name="more-vert" size={24} />
       </Pressable>
 
       {isOverflowMenuOpen ? (
@@ -121,12 +110,12 @@ export function TemplateManagementList({
       ) : null}
 
       <View style={styles.searchShell}>
-        <MaterialIcons color={homeColors.textSubtle} name="search" size={24} style={styles.searchIcon} />
+        <MaterialIcons color={colors.textSubtle} name="search" size={24} style={styles.searchIcon} />
         <SearchField
           label="Search templates"
           onChangeText={setSearchQuery}
           placeholder="Find a template..."
-          placeholderTextColor={homeColors.textSubtle}
+          placeholderTextColor={colors.textSubtle}
           style={styles.searchField}
           testID="template-management-search-input"
           value={searchQuery}
@@ -246,7 +235,7 @@ function TemplateCompactRow({
         testID="template-management-popup-toggle-button"
       >
         <MaterialIcons
-          color={template.isEnabledInPopup ? homeColors.primarySoft : homeColors.textSubtle}
+          color={template.isEnabledInPopup ? colors.primarySoft : colors.textSubtle}
           name="open-in-new"
           size={24}
         />
@@ -258,47 +247,47 @@ function TemplateCompactRow({
 const styles = StyleSheet.create({
   container: {
     gap: spacing.xxl,
-    paddingBottom: 92,
+    paddingBottom: spacing.listBottomPadding,
     position: 'relative',
   },
   overflowMenuButton: {
     alignItems: 'center',
     alignSelf: 'flex-end',
-    backgroundColor: homeColors.glassPanel,
+    backgroundColor: colors.glassPanel,
     borderColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: radii.pill,
     borderWidth: 1,
-    height: 42,
+    height: controls.overflowMenuButton,
     justifyContent: 'center',
-    width: 42,
+    width: controls.overflowMenuButton,
   },
   hero: {
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
   heading: {
-    color: homeColors.text,
-    fontSize: 46,
+    color: colors.text,
+    fontSize: typography.display,
     fontWeight: '900',
     letterSpacing: -1.1,
-    lineHeight: 54,
+    lineHeight: typography.displayLineHeight,
   },
   helperText: {
-    color: homeColors.textMuted,
-    fontSize: 16,
-    lineHeight: 24,
+    color: colors.textMuted,
+    fontSize: typography.bodyMd,
+    lineHeight: typography.bodyMdLineHeight,
   },
   summaryText: {
-    color: homeColors.textSubtle,
-    fontSize: typography.small,
+    color: colors.textSubtle,
+    fontSize: typography.labelCaps,
     fontWeight: '700',
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
   overflowMenu: {
     alignSelf: 'flex-end',
-    backgroundColor: homeColors.glassPanel,
-    borderColor: homeColors.glassBorder,
+    backgroundColor: colors.glassPanel,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     maxWidth: 340,
@@ -315,31 +304,31 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   overflowMenuItemTitle: {
-    color: homeColors.text,
-    fontSize: typography.body,
+    color: colors.text,
+    fontSize: typography.bodySm,
     fontWeight: '800',
   },
   overflowMenuItemText: {
-    color: homeColors.textMuted,
-    fontSize: typography.small,
+    color: colors.textMuted,
+    fontSize: typography.labelCaps,
     lineHeight: 18,
   },
   resetConfirmation: {
-    backgroundColor: homeColors.glassCard,
-    borderColor: homeColors.glassBorder,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.md,
   },
   resetConfirmationTitle: {
-    color: homeColors.text,
-    fontSize: typography.subheading,
+    color: colors.text,
+    fontSize: typography.panelTitle,
     fontWeight: '800',
   },
   resetConfirmationText: {
-    color: homeColors.textMuted,
-    fontSize: typography.body,
+    color: colors.textMuted,
+    fontSize: typography.bodySm,
     lineHeight: 20,
   },
   resetConfirmationActions: {
@@ -349,10 +338,10 @@ const styles = StyleSheet.create({
   },
   searchShell: {
     alignItems: 'center',
-    backgroundColor: homeColors.glassInput,
+    backgroundColor: colors.glassInput,
     borderRadius: radii.md,
     flexDirection: 'row',
-    minHeight: 56,
+    minHeight: controls.searchHeight,
     paddingLeft: spacing.xl,
   },
   searchIcon: {
@@ -362,10 +351,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: 'transparent',
     borderWidth: 0,
-    color: homeColors.text,
+    color: colors.text,
     flex: 1,
-    fontSize: 16,
-    minHeight: 56,
+    fontSize: typography.bodyMd,
+    minHeight: controls.searchHeight,
     paddingHorizontal: 0,
     paddingRight: spacing.xl,
   },
@@ -374,13 +363,13 @@ const styles = StyleSheet.create({
   },
   templateRow: {
     alignItems: 'flex-start',
-    backgroundColor: homeColors.glassCard,
-    borderColor: homeColors.glassBorder,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
-    minHeight: 116,
+    minHeight: controls.templateRowMinHeight,
     padding: spacing.xl,
     shadowColor: '#000000',
     shadowOffset: { height: 4, width: 0 },
@@ -400,23 +389,23 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   templateTitle: {
-    color: homeColors.text,
-    fontSize: 27,
+    color: colors.text,
+    fontSize: typography.cardTitle,
     fontWeight: '800',
     letterSpacing: -0.2,
-    lineHeight: 34,
+    lineHeight: typography.cardTitleLineHeight,
   },
   bodyPreview: {
-    color: homeColors.textMuted,
-    fontSize: 16,
-    lineHeight: 24,
+    color: colors.textMuted,
+    fontSize: typography.bodyMd,
+    lineHeight: typography.bodyMdLineHeight,
   },
   popupToggle: {
     alignItems: 'center',
     borderRadius: radii.pill,
-    height: 42,
+    height: controls.overflowMenuButton,
     justifyContent: 'center',
-    width: 42,
+    width: controls.overflowMenuButton,
   },
   popupToggleOn: {
     backgroundColor: 'rgba(255, 181, 149, 0.14)',

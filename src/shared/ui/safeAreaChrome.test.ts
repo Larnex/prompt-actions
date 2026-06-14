@@ -24,7 +24,7 @@ describe('management app safe-area chrome', () => {
 
   it('extends the bottom tab background and padding through the bottom inset', () => {
     expect(getManagementTabBarStyle({ bottom: 32 })).toMatchObject({
-      backgroundColor: colors.surface,
+      backgroundColor: colors.glassPanel,
       height: 100,
       paddingBottom: 42,
     });

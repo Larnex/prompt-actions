@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader, ScreenContainer } from '../../shared/ui';
+import { AppHeader, ScreenContainer, colors, controls, radii, spacing, typography } from '../../shared/ui';
 import {
   deleteStoredTemplate,
   getAllStoredTemplates,
@@ -318,7 +318,13 @@ export function TemplatesScreen({
     const editorTitle = isEditingTemplate ? 'Edit template' : 'Create template';
 
     return (
-      <ScreenContainer testID="template-editor-screen">
+      <ScreenContainer style={styles.editorScreen} testID="template-editor-screen">
+        <LinearGradient
+          colors={[colors.gradientStart, colors.gradientEnd]}
+          end={{ x: 1, y: 1 }}
+          start={{ x: 0, y: 0 }}
+          style={styles.homeGradient}
+        />
         <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
           <AppHeader
             eyebrow="Template editor"
@@ -381,7 +387,7 @@ export function TemplatesScreen({
   return (
     <ScreenContainer style={styles.homeScreen}>
       <LinearGradient
-        colors={['#4a4441', '#3a423a']}
+        colors={[colors.gradientStart, colors.gradientEnd]}
         end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
         style={styles.homeGradient}
@@ -459,7 +465,7 @@ export function TemplatesScreen({
           ]}
           testID="template-management-create-button"
         >
-          <MaterialIcons color="#4f1b00" name="add" size={32} />
+          <MaterialIcons color={colors.onPrimary} name="add" size={32} />
         </Pressable>
       ) : null}
     </ScreenContainer>
@@ -483,8 +489,11 @@ function getTemplateStorageStatusTextStyle(message: string) {
 }
 
 const styles = StyleSheet.create({
+  editorScreen: {
+    backgroundColor: colors.background,
+  },
   homeScreen: {
-    backgroundColor: '#3f413b',
+    backgroundColor: colors.background,
     overflow: 'hidden',
   },
   homeGradient: {
@@ -496,28 +505,28 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     alignSelf: 'flex-start',
-    marginTop: 12,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#2563eb',
+    marginTop: spacing.md,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.primary,
   },
   buttonPressed: {
     opacity: 0.8,
   },
   fixedCreateButton: {
     alignItems: 'center',
-    backgroundColor: '#d17d56',
-    borderRadius: 18,
-    height: 64,
+    backgroundColor: colors.primary,
+    borderRadius: radii.fab,
+    height: controls.fabSize,
     justifyContent: 'center',
     position: 'absolute',
-    right: 20,
-    shadowColor: '#d17d56',
+    right: spacing.screenPadding,
+    shadowColor: colors.primary,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.32,
     shadowRadius: 22,
-    width: 64,
+    width: controls.fabSize,
   },
   fixedCreateButtonPressed: {
     opacity: 0.9,
@@ -527,47 +536,47 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   buttonText: {
-    color: '#ffffff',
-    fontSize: 14,
+    color: colors.onPrimary,
+    fontSize: typography.bodySm,
     fontWeight: '700',
   },
   statusText: {
     marginTop: 10,
-    color: '#c8c6c2',
-    fontSize: 14,
-    lineHeight: 20,
+    color: colors.textMuted,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
 
   statusTextSuccess: {
-    color: '#166534',
+    color: colors.success,
   },
   statusTextFailure: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   emptyBox: {
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.11)',
-    borderRadius: 14,
+    borderColor: colors.glassBorder,
+    borderRadius: radii.md,
     padding: 18,
-    backgroundColor: 'rgba(252, 249, 248, 0.06)',
+    backgroundColor: colors.glassCard,
   },
 
   errorBox: {
     borderWidth: 1,
-    borderColor: '#fecaca',
-    borderRadius: 14,
+    borderColor: colors.dangerBorder,
+    borderRadius: radii.md,
     padding: 18,
-    backgroundColor: '#fef2f2',
+    backgroundColor: colors.dangerSurface,
   },
   emptyTitle: {
     marginBottom: 8,
-    color: '#fcf9f8',
-    fontSize: 16,
+    color: colors.text,
+    fontSize: typography.panelTitle,
     fontWeight: '700',
   },
   emptyText: {
-    color: '#c8c6c2',
-    fontSize: 15,
-    lineHeight: 22,
+    color: colors.textMuted,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
 });

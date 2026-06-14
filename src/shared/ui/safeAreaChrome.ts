@@ -14,8 +14,8 @@ export function getManagementKeyboardAvoidingBehavior(os: string): 'height' | 'p
 
 export function getManagementTabBarStyle(insets: Pick<EdgeInsets, 'bottom'>) {
   return {
-    backgroundColor: colors.surface,
-    borderTopColor: '#dbeafe',
+    backgroundColor: colors.glassPanel,
+    borderTopColor: colors.glassBorder,
     height: TAB_BAR_BASE_HEIGHT + insets.bottom,
     paddingBottom: TAB_BAR_BASE_PADDING_BOTTOM + insets.bottom,
     paddingTop: TAB_BAR_PADDING_TOP,

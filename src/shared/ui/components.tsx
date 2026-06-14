@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { NativeWindView } from './nativewind';
 import { colors, radii, spacing, typography } from './tokens';
 
 type ScreenContainerProps = ViewProps & {
@@ -20,9 +21,9 @@ type ScreenContainerProps = ViewProps & {
 
 export function ScreenContainer({ children, style, ...props }: ScreenContainerProps) {
   return (
-    <View style={[styles.screen, style]} {...props}>
+    <NativeWindView className="flex-1 bg-pa-background" style={[styles.screen, style]} {...props}>
       {children}
-    </View>
+    </NativeWindView>
   );
 }
 
@@ -67,9 +68,9 @@ export function SectionHeader({ title, count, helperText }: SectionHeaderProps) 
 
 export function Card({ children, style, ...props }: ScreenContainerProps) {
   return (
-    <View style={[styles.card, style]} {...props}>
+    <NativeWindView className="rounded-pa-lg border border-pa-glass-border bg-pa-glass-card" style={[styles.card, style]} {...props}>
       {children}
-    </View>
+    </NativeWindView>
   );
 }
 
@@ -200,17 +201,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
+    paddingBottom: spacing.sm,
   },
   iconTile: {
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.lg,
+    borderWidth: 1,
     height: 52,
     justifyContent: 'center',
     width: 52,
   },
   iconTileText: {
-    color: colors.surface,
+    color: colors.primarySoft,
     fontSize: 24,
     fontWeight: '800',
   },
@@ -219,21 +223,22 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   eyebrow: {
-    color: colors.primary,
-    fontSize: typography.eyebrow,
+    color: colors.primarySoft,
+    fontSize: typography.labelCaps,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
     color: colors.text,
-    fontSize: typography.title,
-    fontWeight: '800',
+    fontSize: 32,
+    fontWeight: '900',
+    letterSpacing: -0.5,
   },
   subtitle: {
     color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 20,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
   sectionHeader: {
     gap: spacing.xs,
@@ -245,14 +250,14 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.text,
-    fontSize: typography.heading,
+    fontSize: typography.panelTitle,
     fontWeight: '800',
   },
   countBadge: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: 'rgba(255, 181, 149, 0.14)',
     borderRadius: radii.pill,
-    color: colors.primaryDark,
-    fontSize: typography.small,
+    color: colors.primarySoft,
+    fontSize: typography.labelCaps,
     fontWeight: '700',
     overflow: 'hidden',
     paddingHorizontal: spacing.sm,
@@ -260,12 +265,12 @@ const styles = StyleSheet.create({
   },
   helperText: {
     color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 20,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.lg,
     borderWidth: 1,
     gap: spacing.md,
@@ -273,8 +278,8 @@ const styles = StyleSheet.create({
   },
   compactRow: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -288,76 +293,81 @@ const styles = StyleSheet.create({
   rowTextColumn: {
     flex: 1,
     gap: spacing.xs,
+    minWidth: 0,
   },
   rowTitle: {
     color: colors.text,
-    fontSize: typography.subheading,
-    fontWeight: '700',
+    fontSize: typography.panelTitle,
+    fontWeight: '800',
   },
   rowBody: {
     color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 20,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
   rowTrailing: {
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   button: {
     alignItems: 'center',
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
     borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 44,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
   primaryButton: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   secondaryButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
   },
   dangerButton: {
-    backgroundColor: colors.dangerSoft,
-    borderColor: colors.dangerSoft,
-  },
-  buttonDisabled: {
-    backgroundColor: colors.disabled,
-    borderColor: colors.disabled,
+    backgroundColor: colors.dangerSurface,
+    borderColor: colors.dangerBorder,
   },
   buttonPressed: {
-    opacity: 0.8,
+    opacity: 0.82,
+    transform: [{ scale: 0.98 }],
+  },
+  buttonDisabled: {
+    opacity: 0.55,
   },
   buttonText: {
-    fontSize: typography.body,
+    fontSize: typography.bodySm,
     fontWeight: '800',
   },
   primaryButtonText: {
-    color: colors.surface,
+    color: colors.onPrimary,
   },
   secondaryButtonText: {
-    color: colors.primaryDark,
+    color: colors.text,
   },
   dangerButtonText: {
     color: colors.danger,
   },
   buttonTextDisabled: {
-    color: colors.textSubtle,
+    opacity: 0.8,
   },
   searchField: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.pill,
+    backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
+    borderRadius: radii.md,
     borderWidth: 1,
     color: colors.text,
-    fontSize: typography.body,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    fontSize: typography.bodyMd,
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   toggleRow: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -365,41 +375,45 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   toggleTrack: {
-    backgroundColor: colors.disabled,
+    backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
     borderRadius: radii.pill,
+    borderWidth: 1,
     height: 28,
     justifyContent: 'center',
     padding: 3,
-    width: 48,
+    width: 50,
   },
   toggleTrackOn: {
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255, 181, 149, 0.24)',
+    borderColor: colors.primarySoft,
   },
   toggleThumb: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.textSubtle,
     borderRadius: radii.pill,
-    height: 22,
-    width: 22,
+    height: 20,
+    width: 20,
   },
   toggleThumbOn: {
     alignSelf: 'flex-end',
+    backgroundColor: colors.primarySoft,
   },
   emptyState: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
+    backgroundColor: colors.glassCard,
+    borderColor: colors.glassBorder,
+    borderRadius: radii.md,
     borderWidth: 1,
     gap: spacing.xs,
     padding: spacing.lg,
   },
   emptyTitle: {
     color: colors.text,
-    fontSize: typography.subheading,
+    fontSize: typography.panelTitle,
     fontWeight: '800',
   },
   emptyBody: {
     color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 20,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
   },
 });
