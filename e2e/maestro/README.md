@@ -30,7 +30,6 @@ Hard rules:
 Top-level scenario flows:
 
 - `template-editor-create-edit.yaml` is a legacy broad flow: it resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it. Prefer splitting future editor coverage into focused validation-only, create-only, and edit-only flows.
-- `template-editor-duplicate-delete.yaml` resets app state, creates its own prerequisite template, then validates duplicate, cancel delete, and confirm delete.
 - `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the Templates overflow reset action, then verifies the default returns and the custom template remains.
 - `management-ui-cleanup.yaml` validates the React Native Templates home shell, searchable template list, Templates overflow reset action, absence of History/Favorites/standalone Settings navigation, absence of the removed local draft preview, and absence of removed storage-smoke surfaces.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
@@ -42,7 +41,7 @@ Shared subflows:
 
 - `_shared/open-template-management.yaml` clears app state, opens the Expo dev client with Maestro `openLink`, dismisses any Expo development UI, and waits for the template-management root.
 - `_shared/dismiss-expo-dev-client-ui.yaml` defensively handles Expo dev-client launcher/menu/onboarding screens if they appear despite the automation deep link.
-- `_shared/create-edited-popup-template.yaml` creates the deterministic popup-enabled template used by duplicate/delete setup.
+- `_shared/create-edited-popup-template.yaml` creates the deterministic popup-enabled template used by popup sync setup.
 
 ## What they cover
 
@@ -53,7 +52,6 @@ Shared subflows:
 - Blank/whitespace process text shows the no-selected-text state.
 - Very long process text keeps the popup usable enough to select a template and reach handoff actions after prompt generation.
 - Template editor create/edit validation in the React Native full app.
-- Template duplicate/delete flows in the React Native full app.
 - Reset-default-template behavior from the React Native Templates overflow action, including explicit confirmation, cancel, local success status, restored bundled defaults, and preserved custom templates.
 - React Native management UI cleanup behavior: the full app opens on Templates home, exposes one searchable prompt-template list without History or standalone Settings navigation, does not expose Favorites, does not expose the removed local draft preview utility, and does not show the old storage-smoke debug UI on launch.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
@@ -107,8 +105,6 @@ The wrapper scripts detect `ANDROID_SERIAL` or require exactly one connected And
 Run any scenario directly by passing the flow path after the single npm E2E script:
 
 npm run e2e -- e2e/maestro/template-editor-create-edit.yaml
-
-npm run e2e -- e2e/maestro/template-editor-duplicate-delete.yaml
 
 npm run e2e -- e2e/maestro/template-reset-defaults.yaml
 

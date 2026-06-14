@@ -48,6 +48,10 @@ appId: com.promptactions.app
     element:
       id: "template-management-delete-button"
     direction: DOWN
+- swipe:
+    direction: UP
+- assertVisible:
+    id: "template-management-delete-button"
 - tapOn:
     id: "template-management-delete-button"
 - assertVisible:
@@ -55,9 +59,13 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-management-confirm-delete-button"
 - waitForAnimationToEnd
-- scrollUntilVisible:
-    element: "No templates found"
-    direction: UP
+- assertVisible:
+    id: "template-management-search-input"
+- tapOn:
+    id: "template-management-search-input"
+- eraseText
+- inputText: "Summarize"
+- hideKeyboard
 - assertVisible: "No templates found"
 - tapOn:
     id: "template-management-overflow-menu-button"

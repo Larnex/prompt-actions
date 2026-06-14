@@ -21,6 +21,7 @@ appId: com.promptactions.app
 - tapOn:
     id: "template-editor-title-input"
 - inputText: "E2E Template"
+- hideKeyboard
 - scrollUntilVisible:
     element:
       id: "template-editor-body-input"
