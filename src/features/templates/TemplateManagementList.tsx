@@ -44,20 +44,23 @@ export function TemplateManagementList({
 
   return (
     <View style={styles.container} testID="template-management-root">
-      <Pressable
-        accessibilityLabel="Open Settings"
-        accessibilityRole="button"
-        disabled={isUpdating}
-        onPress={onOpenSettings}
-        style={({ pressed }) => [
-          styles.overflowMenuButton,
-          isUpdating ? styles.disabled : null,
-          pressed ? styles.pressed : null,
-        ]}
-        testID="template-management-settings-button"
-      >
-        <MaterialIcons color={colors.textMuted} name="settings" size={controls.iconMd} />
-      </Pressable>
+      <View style={styles.headerActionRow}>
+        <Pressable
+          accessibilityLabel="Open Settings"
+          accessibilityRole="button"
+          disabled={isUpdating}
+          onPress={onOpenSettings}
+          style={({ pressed }) => [
+            styles.settingsButton,
+            isUpdating ? styles.disabled : null,
+            pressed ? styles.pressed : null,
+          ]}
+          testID="template-management-settings-button"
+        >
+          <MaterialIcons color={colors.textMuted} name="settings" size={controls.iconMd} />
+          <Text style={styles.settingsButtonText}>Settings</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.hero}>
         <Text style={styles.heading}>Prompt Actions</Text>
@@ -178,23 +181,29 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.listBottomPadding,
     position: 'relative',
   },
-  overflowMenuButton: {
+  headerActionRow: {
+    alignItems: 'flex-end',
+    marginTop: spacing.xs,
+  },
+  settingsButton: {
     alignItems: 'center',
     backgroundColor: colors.glassPanel,
     borderColor: colors.glassBorderSubtle,
     borderRadius: radii.pill,
     borderWidth: 1,
-    height: controls.overflowMenuButton,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    width: controls.overflowMenuButton,
-    zIndex: layout.overlayControlZIndex,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  settingsButtonText: {
+    color: colors.textMuted,
+    fontSize: typography.bodySm,
+    fontWeight: '800',
   },
   hero: {
     gap: spacing.sm,
-    marginTop: layout.homeHeroTopOffset,
   },
   heading: {
     color: colors.text,
