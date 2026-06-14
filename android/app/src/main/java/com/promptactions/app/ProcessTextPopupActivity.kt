@@ -43,9 +43,6 @@ class ProcessTextPopupActivity : Activity() {
     val handoffTarget: AiHandoffTarget
   )
 
-  private var isGeneratedPromptState = false
-  private var navigateBackFromGeneratedPrompt: (() -> Unit)? = null
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
@@ -235,18 +232,6 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
 
-      val generatedPromptBackButton = TextView(this).apply {
-        text = getString(R.string.process_text_back_to_templates_action)
-        contentDescription = getString(R.string.process_text_back_to_templates_action)
-        textSize = NativePopupDesign.Typography.actionTextSizeSp
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.START
-        setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
-        isClickable = true
-        isFocusable = true
-        visibility = View.GONE
-      }
-
       val generatedPromptHeading = TextView(this).apply {
         text = getString(R.string.process_text_generated_prompt_heading)
         textSize = NativePopupDesign.Typography.titleTextSizeSp
@@ -431,38 +416,10 @@ class ProcessTextPopupActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
           )
         )
-      }
-
-      fun showTemplatePickerState() {
-        isGeneratedPromptState = false
-        currentGeneratedPrompt = null
-        title.text = getString(R.string.app_name)
-        subtitle.text = getString(R.string.process_text_header_subtitle)
-        previewScrollContainer.visibility = View.VISIBLE
-        templateHeading.visibility = View.VISIBLE
-        templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
-        emptyTemplateStateMessage.visibility = if (shouldShowEmptyTemplateState) View.VISIBLE else View.GONE
-        templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
-        generatedPromptBackButton.visibility = View.GONE
-        generatedPromptHeading.visibility = View.GONE
-        generatedPromptSubheading.visibility = View.GONE
-        generatedPromptPreview.text = ""
-        generatedPromptPreviewScrollContainer.visibility = View.GONE
-        handoffHeading.visibility = View.GONE
-        noAiTargetsMessage.visibility = View.GONE
-        aiTargetRows.forEach { (_, row) ->
-          row.visibility = View.GONE
-        }
-        bottomActionBar.visibility = View.GONE
-        manageTemplatesButton.visibility = View.VISIBLE
-        previewScrollContainer.post {
-          (container.parent as? ScrollView)?.scrollTo(0, 0)
-          templateListScrollContainer.scrollTo(0, 0)
-        }
+        visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
       }
 
       fun showGeneratedPromptState(templateTitle: String, generatedPrompt: String) {
-        isGeneratedPromptState = false
         currentGeneratedPrompt = generatedPrompt
         title.text = getString(R.string.app_name)
         subtitle.text = getString(R.string.process_text_header_subtitle)
@@ -471,7 +428,6 @@ class ProcessTextPopupActivity : Activity() {
         templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
         emptyTemplateStateMessage.visibility = if (shouldShowEmptyTemplateState) View.VISIBLE else View.GONE
         templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
-        generatedPromptBackButton.visibility = View.GONE
         generatedPromptPreview.text = generatedPrompt
         generatedPromptHeading.text = getString(R.string.process_text_generated_prompt_heading)
         generatedPromptSubheading.text = templateTitle
@@ -485,13 +441,6 @@ class ProcessTextPopupActivity : Activity() {
         }
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.VISIBLE
-      }
-
-      navigateBackFromGeneratedPrompt = {
-        showTemplatePickerState()
-      }
-      generatedPromptBackButton.setOnClickListener {
-        showTemplatePickerState()
       }
 
       popupTemplates.forEachIndexed { index, template ->
@@ -530,16 +479,6 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
           topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.selectedTextPreviewTopMarginDp, density)
-        }
-      )
-
-      container.addView(
-        generatedPromptBackButton,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.generatedPromptHeadingTopMarginDp, density)
         }
       )
 
@@ -641,12 +580,6 @@ class ProcessTextPopupActivity : Activity() {
 
   @Deprecated("Deprecated in Android API; retained because app disables OnBackInvokedCallback.")
   override fun onBackPressed() {
-    val navigateBack = navigateBackFromGeneratedPrompt
-    if (isGeneratedPromptState && navigateBack != null) {
-      navigateBack()
-      return
-    }
-
     finish()
   }
 
