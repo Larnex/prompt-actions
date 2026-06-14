@@ -44,7 +44,8 @@ describe('native AI handoff targets', () => {
     expect(processTextPopupSource).toContain('SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)');
     expect(sharedAiHandoffSettingsSource).toContain('return detectedTargetIds.intersect(enabledTargetIds)');
     expect(processTextPopupSource).toContain('aiTargetRows.forEach { (targetId, row) ->');
-    expect(processTextPopupSource).toContain('row.visibility = if (visibleAiTargets.contains(targetId)) View.VISIBLE else View.GONE');
+    expect(processTextPopupSource).toContain('row.visibility = if (singletonAiTarget == null && visibleAiTargetIds.contains(targetId)) View.VISIBLE else View.GONE');
+    expect(processTextPopupSource).toContain('singletonAiTargetButton.visibility = if (singletonAiTarget == null) View.GONE else View.VISIBLE');
     expect(processTextPopupSource).toContain('copyGeneratedPrompt(currentGeneratedPrompt)');
     expect(processTextPopupSource).toContain('shareGeneratedPrompt(currentGeneratedPrompt)');
   });

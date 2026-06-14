@@ -6,11 +6,13 @@ internal object NativePopupDesign {
   object Colors {
     val containerBackground: Int = Color.rgb(63, 65, 59)
     val previewBackground: Int = Color.rgb(58, 66, 58)
+    val primaryText: Int = Color.rgb(252, 249, 248)
     val generatedPromptCardBackground: Int = Color.argb(34, 252, 249, 248)
     val generatedPromptCardStroke: Int = Color.argb(34, 255, 255, 255)
-    val generatedPromptCardText: Int = Color.rgb(252, 249, 248)
+    val generatedPromptCardText: Int = primaryText
     val selectedTextCardBackground: Int = Color.argb(24, 255, 255, 255)
     val selectedTextCardStroke: Int = Color.argb(28, 255, 255, 255)
+    val selectedTextCardText: Int = primaryText
     val iconTileBackground: Int = Color.argb(36, 255, 181, 149)
     val iconTileText: Int = Color.rgb(255, 181, 149)
     val subtitleText: Int = Color.rgb(200, 198, 194)

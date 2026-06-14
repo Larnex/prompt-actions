@@ -7,13 +7,17 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.database.sqlite.SQLiteDatabase
+import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,8 +159,8 @@ class ProcessTextPopupActivityTest {
     assertTrue(initialTexts.contains("First generated Selected text"))
     assertAppearsBefore(initialTexts, string(R.string.process_text_template_heading), "Selected text")
     assertAppearsBefore(initialTexts, "Selected text", "First generated Selected text")
+    assertAppearsBefore(initialTexts, "First generated Selected text", "Open ChatGPT")
     assertAppearsBefore(initialTexts, "First generated Selected text", string(R.string.process_text_copy_prompt_action))
-    assertAppearsBefore(initialTexts, "First generated Selected text", string(R.string.process_text_handoff_chatgpt_action))
 
     activity.window.decorView.findClickableViewByText("Second popup template").performClick()
 
@@ -229,10 +233,128 @@ class ProcessTextPopupActivityTest {
 
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
+    assertTrue(generatedPromptTexts.contains("Open Gemini"))
+    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
+  }
+
+  @Test
+  fun singletonTemplateAndSingletonAiTargetShowsCompactPreviewWithoutAutoOpening() {
+    markPackageLaunchable(AiTargetPackages.GEMINI)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Compact popup template",
+      body = "Compact generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val activity = launchPopupActivity()
+    val texts = activity.window.decorView.visibleTextValues()
+
+    assertTrue(texts.contains("Compact popup template"))
+    assertTrue(texts.contains("Selected text"))
+    assertTrue(texts.contains("Compact generated Selected text"))
+    assertTrue(texts.contains("Open Gemini"))
+    assertTrue(texts.contains(string(R.string.process_text_copy_prompt_action)))
+    assertTrue(texts.contains(string(R.string.process_text_share_prompt_action)))
+    assertFalse(texts.contains(string(R.string.process_text_template_heading)))
+    assertFalse(texts.contains(string(R.string.process_text_handoff_heading)))
+    assertFalse(texts.contains(string(R.string.process_text_handoff_gemini_action)))
+    assertAppearsBefore(texts, "Selected text", "Compact generated Selected text")
+    assertAppearsBefore(texts, "Compact generated Selected text", "Open Gemini")
+    assertNull(shadowOf(activity).nextStartedActivity)
+
+    activity.window.decorView.findClickableViewByText("Open Gemini").performClick()
+
+    val startedIntent = shadowOf(activity).nextStartedActivity
+    assertEquals(Intent.ACTION_SEND, startedIntent.action)
+    assertEquals(AiTargetPackages.GEMINI, startedIntent.`package`)
+  }
+
+  @Test
+  fun oneTemplateOnlyCollapsesTemplateChooserWhileKeepingTargetChoices() {
+    markPackageLaunchable(AiTargetPackages.CHATGPT)
+    markPackageLaunchable(AiTargetPackages.CLAUDE)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Only popup template",
+      body = "Only generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val texts = launchPopupTexts()
+
+    assertTrue(texts.contains("Only popup template"))
+    assertTrue(texts.contains("Only generated Selected text"))
+    assertFalse(texts.contains(string(R.string.process_text_template_heading)))
+    assertTrue(texts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+    assertTrue(texts.contains(string(R.string.process_text_handoff_claude_action)))
+  }
+
+  @Test
+  fun oneAiTargetOnlyEmphasizesPrimaryOpenActionWithoutHandoffChooserRows() {
+    markPackageLaunchable(AiTargetPackages.CHATGPT)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "first",
+      title = "First popup template",
+      body = "First generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+    insertTemplate(
+      id = "second",
+      title = "Second popup template",
+      body = "Second generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 2
+    )
+
+    val texts = launchPopupTexts()
+
+    assertTrue(texts.contains(string(R.string.process_text_template_heading)))
+    assertTrue(texts.contains("First popup template"))
+    assertTrue(texts.contains("Second popup template"))
+    assertTrue(texts.contains("Open ChatGPT"))
+    assertFalse(texts.contains(string(R.string.process_text_handoff_heading)))
+    assertFalse(texts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+  }
+
+  @Test
+  fun nativePopupUsesReadableExplicitColorsAndExpectedTypefaceRoles() {
+    markPackageLaunchable(AiTargetPackages.GEMINI)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "custom",
+      title = "Readable popup template",
+      body = "Readable generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+
+    val visibleTextViews = launchPopupActivity().window.decorView.visibleTextViews()
+    val promptActionsTitle = visibleTextViews.first { it.text.toString() == string(R.string.app_name) }
+    val selectedTextPreview = visibleTextViews.first { it.text.toString() == "Selected text" }
+    val generatedPromptPreview = visibleTextViews.first { it.text.toString() == "Readable generated Selected text" }
+    val templateIdentity = visibleTextViews.first { it.text.toString() == "Readable popup template" }
+    val openGeminiButton = visibleTextViews.first { it.text.toString() == "Open Gemini" }
+
+    visibleTextViews.forEach { textView ->
+      assertNotEquals("Expected explicit readable color for '${textView.text}'", 0, textView.currentTextColor)
+    }
+    assertEquals(NativePopupDesign.Colors.primaryText, promptActionsTitle.currentTextColor)
+    assertEquals(NativePopupDesign.Colors.selectedTextCardText, selectedTextPreview.currentTextColor)
+    assertEquals(NativePopupDesign.Colors.generatedPromptCardText, generatedPromptPreview.currentTextColor)
+    assertEquals(Typeface.MONOSPACE, selectedTextPreview.typeface)
+    assertEquals(Typeface.MONOSPACE, generatedPromptPreview.typeface)
+    assertNotEquals(Typeface.MONOSPACE, templateIdentity.typeface)
+    assertNotEquals(Typeface.MONOSPACE, openGeminiButton.typeface)
   }
 
   @Test
@@ -311,19 +433,23 @@ class ProcessTextPopupActivityTest {
   }
 
   private fun View.visibleTextValues(): List<String> {
+    return visibleTextViews().map { textView -> textView.text.toString() }
+  }
+
+  private fun View.visibleTextViews(): List<TextView> {
     if (visibility != View.VISIBLE) {
       return emptyList()
     }
 
     if (this is TextView) {
-      return listOf(text.toString())
+      return listOf(this)
     }
 
     if (this !is ViewGroup) {
       return emptyList()
     }
 
-    return (0 until childCount).flatMap { index -> getChildAt(index).visibleTextValues() }
+    return (0 until childCount).flatMap { index -> getChildAt(index).visibleTextViews() }
   }
 
   private fun View.findClickableViewByText(expectedText: String): View {

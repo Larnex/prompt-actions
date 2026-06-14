@@ -11,10 +11,14 @@
   <string name="process_text_generated_prompt_heading">Generated prompt</string>
   <string name="process_text_back_to_templates_action">‹ Templates</string>
   <string name="process_text_handoff_heading">Choose a handoff target</string>
+  <string name="process_text_open_ai_target_action">Open %1$s</string>
+  <string name="process_text_handoff_chatgpt_name">ChatGPT</string>
   <string name="process_text_handoff_chatgpt_action">Send to ChatGPT</string>
   <string name="process_text_handoff_chatgpt_description">Copies prompt, then shares or opens ChatGPT for you to send manually.</string>
+  <string name="process_text_handoff_claude_name">Claude</string>
   <string name="process_text_handoff_claude_action">Send to Claude</string>
   <string name="process_text_handoff_claude_description">Copies prompt, then shares or opens Claude for you to send manually.</string>
+  <string name="process_text_handoff_gemini_name">Gemini</string>
   <string name="process_text_handoff_gemini_action">Send to Gemini</string>
   <string name="process_text_handoff_gemini_description">Copies prompt, then shares or opens Gemini for you to send manually.</string>
   <string name="process_text_no_ai_targets_detected_message">No installed AI apps detected. Use Copy prompt or Share.</string>

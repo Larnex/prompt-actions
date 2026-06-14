@@ -37,6 +37,7 @@ class ProcessTextPopupActivity : Activity() {
 
   private data class AiHandoffUiTarget(
     val id: AiTargetId,
+    val nameResId: Int,
     val labelResId: Int,
     val descriptionResId: Int,
     val iconText: String,
@@ -76,7 +77,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = "✦"
       textSize = NativePopupDesign.Typography.iconTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.iconTileText)
       setPadding(
@@ -95,7 +96,8 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = getString(R.string.app_name)
       textSize = NativePopupDesign.Typography.titleTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
+      setTextColor(NativePopupDesign.Colors.primaryText)
       gravity = Gravity.START
     }
 
@@ -106,6 +108,7 @@ class ProcessTextPopupActivity : Activity() {
         getString(R.string.process_text_empty_message)
       }
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START
     }
@@ -162,6 +165,7 @@ class ProcessTextPopupActivity : Activity() {
     val manageTemplatesButton = Button(this).apply {
       text = getString(R.string.process_text_manage_templates_action)
       textSize = NativePopupDesign.Typography.actionTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       isAllCaps = false
       setTextColor(NativePopupDesign.Colors.manageTemplatesButtonText)
       background = GradientDrawable().apply {
@@ -183,6 +187,7 @@ class ProcessTextPopupActivity : Activity() {
         text = selectedText
         textSize = NativePopupDesign.Typography.previewTextSizeSp
         typeface = Typeface.MONOSPACE
+        setTextColor(NativePopupDesign.Colors.selectedTextCardText)
         gravity = Gravity.START
       }
 
@@ -218,7 +223,8 @@ class ProcessTextPopupActivity : Activity() {
       val templateHeading = TextView(this).apply {
         text = getString(R.string.process_text_template_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
       }
 
@@ -235,13 +241,15 @@ class ProcessTextPopupActivity : Activity() {
       val generatedPromptHeading = TextView(this).apply {
         text = getString(R.string.process_text_generated_prompt_heading)
         textSize = NativePopupDesign.Typography.titleTextSizeSp
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
         visibility = View.GONE
       }
 
       val generatedPromptSubheading = TextView(this).apply {
         textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
         visibility = View.GONE
@@ -289,22 +297,28 @@ class ProcessTextPopupActivity : Activity() {
       val handoffHeading = TextView(this).apply {
         text = getString(R.string.process_text_handoff_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
         visibility = View.GONE
       }
 
       val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
-      val visibleAiTargets = SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)
+      val visibleAiTargetIds = SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)
+      val allAiHandoffTargets = createAiHandoffTargets()
+      val visibleAiTargets = allAiHandoffTargets.filter { target -> visibleAiTargetIds.contains(target.id) }
+      val singletonAiTarget = visibleAiTargets.singleOrNull()
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
         textSize = NativePopupDesign.Typography.actionTextSizeSp
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
         visibility = View.GONE
       }
 
-      val aiTargetRows = createAiHandoffTargets().map { target ->
+      val aiTargetRows = allAiHandoffTargets.map { target ->
         target.id to createAiTargetRow(
           label = getString(target.labelResId),
           description = getString(target.descriptionResId),
@@ -317,10 +331,22 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
+      val singletonAiTargetButton = createBottomActionButton(
+        label = singletonAiTarget?.let { target ->
+          getString(R.string.process_text_open_ai_target_action, getString(target.nameResId))
+        } ?: "",
+        density = density,
+        isPrimary = true
+      ) {
+        singletonAiTarget?.let { target -> handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget) }
+      }.apply {
+        visibility = View.GONE
+      }
+
       val copyPromptButton = createBottomActionButton(
         label = getString(R.string.process_text_copy_prompt_action),
         density = density,
-        isPrimary = true
+        isPrimary = singletonAiTarget == null
       ) {
         copyGeneratedPrompt(currentGeneratedPrompt)
       }
@@ -333,10 +359,9 @@ class ProcessTextPopupActivity : Activity() {
         shareGeneratedPrompt(currentGeneratedPrompt)
       }
 
-      val bottomActionBar = LinearLayout(this).apply {
+      val bottomSecondaryActionBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        visibility = View.GONE
         addView(
           copyPromptButton,
           LinearLayout.LayoutParams(
@@ -357,12 +382,35 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
+      val bottomActionBar = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+        addView(
+          singletonAiTargetButton,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          )
+        )
+        addView(
+          bottomSecondaryActionBar,
+          LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+          ).apply {
+            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionGapDp, density)
+          }
+        )
+      }
+
       val popupTemplatePickerContent = resolvePopupTemplatePickerContent(
         SharedTemplateStorage(this).loadPopupEnabledTemplates()
       )
       val popupTemplates = popupTemplatePickerContent.templates
       val shouldShowTemplateStorageNotice = popupTemplatePickerContent.shouldShowStorageNotice
       val shouldShowEmptyTemplateState = popupTemplatePickerContent.shouldShowEmptyTemplateState
+      val shouldCollapseTemplateChooser = popupTemplates.size == 1 && !shouldShowEmptyTemplateState
       val templateStorageNotice = createTemplateStatusMessage(
         R.string.process_text_template_storage_unavailable_notice,
         shouldShowTemplateStorageNotice
@@ -424,21 +472,22 @@ class ProcessTextPopupActivity : Activity() {
         title.text = getString(R.string.app_name)
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
-        templateHeading.visibility = View.VISIBLE
+        templateHeading.visibility = if (shouldCollapseTemplateChooser) View.GONE else View.VISIBLE
         templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
         emptyTemplateStateMessage.visibility = if (shouldShowEmptyTemplateState) View.VISIBLE else View.GONE
-        templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
+        templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState || shouldCollapseTemplateChooser) View.GONE else View.VISIBLE
         generatedPromptPreview.text = generatedPrompt
         generatedPromptHeading.text = getString(R.string.process_text_generated_prompt_heading)
         generatedPromptSubheading.text = templateTitle
         generatedPromptHeading.visibility = View.VISIBLE
         generatedPromptSubheading.visibility = View.VISIBLE
         generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
-        handoffHeading.visibility = View.VISIBLE
+        handoffHeading.visibility = if (singletonAiTarget == null) View.VISIBLE else View.GONE
         noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE
         aiTargetRows.forEach { (targetId, row) ->
-          row.visibility = if (visibleAiTargets.contains(targetId)) View.VISIBLE else View.GONE
+          row.visibility = if (singletonAiTarget == null && visibleAiTargetIds.contains(targetId)) View.VISIBLE else View.GONE
         }
+        singletonAiTargetButton.visibility = if (singletonAiTarget == null) View.GONE else View.VISIBLE
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.VISIBLE
       }
@@ -629,6 +678,7 @@ class ProcessTextPopupActivity : Activity() {
     return listOf(
       AiHandoffUiTarget(
         id = AiTargetId.CHATGPT,
+        nameResId = R.string.process_text_handoff_chatgpt_name,
         labelResId = R.string.process_text_handoff_chatgpt_action,
         descriptionResId = R.string.process_text_handoff_chatgpt_description,
         iconText = "C",
@@ -641,6 +691,7 @@ class ProcessTextPopupActivity : Activity() {
       ),
       AiHandoffUiTarget(
         id = AiTargetId.CLAUDE,
+        nameResId = R.string.process_text_handoff_claude_name,
         labelResId = R.string.process_text_handoff_claude_action,
         descriptionResId = R.string.process_text_handoff_claude_description,
         iconText = "A",
@@ -653,6 +704,7 @@ class ProcessTextPopupActivity : Activity() {
       ),
       AiHandoffUiTarget(
         id = AiTargetId.GEMINI,
+        nameResId = R.string.process_text_handoff_gemini_name,
         labelResId = R.string.process_text_handoff_gemini_action,
         descriptionResId = R.string.process_text_handoff_gemini_description,
         iconText = "G",
@@ -754,6 +806,7 @@ class ProcessTextPopupActivity : Activity() {
     return TextView(this).apply {
       text = getString(messageResId)
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START
       visibility = if (isVisible) View.VISIBLE else View.GONE
@@ -785,6 +838,7 @@ class ProcessTextPopupActivity : Activity() {
     return Button(this).apply {
       text = label
       textSize = NativePopupDesign.Typography.actionTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       isAllCaps = false
       setTextColor(textColor)
       setPadding(
@@ -819,7 +873,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = iconText
       textSize = NativePopupDesign.Typography.aiTargetRowIconTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.aiTargetRowIconText)
       background = GradientDrawable().apply {
@@ -832,7 +886,7 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = label
       textSize = NativePopupDesign.Typography.aiTargetRowTitleTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       setTextColor(NativePopupDesign.Colors.aiTargetRowTitleText)
       gravity = Gravity.START
       maxLines = 1
@@ -842,6 +896,7 @@ class ProcessTextPopupActivity : Activity() {
     val body = TextView(this).apply {
       text = description
       textSize = NativePopupDesign.Typography.aiTargetRowDescriptionTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
       setTextColor(NativePopupDesign.Colors.aiTargetRowDescriptionText)
       gravity = Gravity.START
       maxLines = 2
@@ -872,7 +927,7 @@ class ProcessTextPopupActivity : Activity() {
     val chevron = TextView(this).apply {
       text = "›"
       textSize = NativePopupDesign.Typography.aiTargetRowChevronTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.aiTargetRowChevronText)
     }
@@ -929,7 +984,7 @@ class ProcessTextPopupActivity : Activity() {
     val iconTile = TextView(this).apply {
       text = template.toTemplateIconText()
       textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.templateRowIconText)
       background = GradientDrawable().apply {
@@ -942,7 +997,7 @@ class ProcessTextPopupActivity : Activity() {
     val title = TextView(this).apply {
       text = template.title
       textSize = NativePopupDesign.Typography.templateRowTitleTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       setTextColor(NativePopupDesign.Colors.templateRowTitleText)
       gravity = Gravity.START
       maxLines = 1
@@ -952,6 +1007,7 @@ class ProcessTextPopupActivity : Activity() {
     val description = TextView(this).apply {
       text = template.body.toTemplateRowDescription(template.title)
       textSize = NativePopupDesign.Typography.templateRowDescriptionTextSizeSp
+      typeface = Typeface.create("sans-serif", Typeface.NORMAL)
       setTextColor(NativePopupDesign.Colors.templateRowDescriptionText)
       gravity = Gravity.START
       maxLines = 1
@@ -982,7 +1038,7 @@ class ProcessTextPopupActivity : Activity() {
     val chevron = TextView(this).apply {
       text = "›"
       textSize = NativePopupDesign.Typography.templateRowChevronTextSizeSp
-      typeface = Typeface.DEFAULT_BOLD
+      typeface = Typeface.create("sans-serif", Typeface.BOLD)
       gravity = Gravity.CENTER
       setTextColor(NativePopupDesign.Colors.templateRowChevronText)
     }
