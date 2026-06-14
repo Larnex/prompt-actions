@@ -43,6 +43,11 @@ class ProcessTextPopupActivity : Activity() {
     val handoffTarget: AiHandoffTarget
   )
 
+  private data class TemplateRowUi(
+    val row: LinearLayout,
+    val marker: TextView
+  )
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
@@ -466,8 +471,22 @@ class ProcessTextPopupActivity : Activity() {
         visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
       }
 
-      fun showGeneratedPromptState(templateTitle: String, generatedPrompt: String) {
+      val templateRowMarkers = mutableMapOf<String, TextView>()
+      var selectedTemplateId = popupTemplates.firstOrNull()?.id
+
+      fun showGeneratedPromptState(templateId: String, templateTitle: String, generatedPrompt: String) {
         currentGeneratedPrompt = generatedPrompt
+        selectedTemplateId = templateId
+        templateRowMarkers.forEach { (rowTemplateId, marker) ->
+          marker.text = if (rowTemplateId == selectedTemplateId) "✓" else "›"
+          marker.setTextColor(
+            if (rowTemplateId == selectedTemplateId) {
+              NativePopupDesign.Colors.templateRowSelectedMarkerText
+            } else {
+              NativePopupDesign.Colors.templateRowChevronText
+            }
+          )
+        }
         title.text = getString(R.string.app_name)
         subtitle.text = getString(R.string.process_text_header_subtitle)
         previewScrollContainer.visibility = View.VISIBLE
@@ -492,13 +511,14 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       popupTemplates.forEachIndexed { index, template ->
-        val templateRow = createTemplateRow(template, density) {
+        val templateRow = createTemplateRow(template, density, template.id == selectedTemplateId) {
           val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-          showGeneratedPromptState(template.title, generatedPrompt)
+          showGeneratedPromptState(template.id, template.title, generatedPrompt)
         }
+        templateRowMarkers[template.id] = templateRow.marker
 
         templateListContent.addView(
-          templateRow,
+          templateRow.row,
           LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -604,7 +624,7 @@ class ProcessTextPopupActivity : Activity() {
 
       popupTemplates.firstOrNull()?.let { template ->
         val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-        showGeneratedPromptState(template.title, generatedPrompt)
+        showGeneratedPromptState(template.id, template.title, generatedPrompt)
       }
     }
 
@@ -976,7 +996,7 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
-  private fun createTemplateRow(template: PopupTemplate, density: Float, onClick: () -> Unit): LinearLayout {
+  private fun createTemplateRow(template: PopupTemplate, density: Float, isSelected: Boolean, onClick: () -> Unit): TemplateRowUi {
     val rowPaddingHorizontal = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingHorizontalDp, density)
     val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
 
@@ -1034,15 +1054,21 @@ class ProcessTextPopupActivity : Activity() {
       )
     }
 
-    val chevron = TextView(this).apply {
-      text = "›"
+    val marker = TextView(this).apply {
+      text = if (isSelected) "✓" else "›"
       textSize = NativePopupDesign.Typography.templateRowChevronTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
-      setTextColor(NativePopupDesign.Colors.templateRowChevronText)
+      setTextColor(
+        if (isSelected) {
+          NativePopupDesign.Colors.templateRowSelectedMarkerText
+        } else {
+          NativePopupDesign.Colors.templateRowChevronText
+        }
+      )
     }
 
-    return LinearLayout(this).apply {
+    val row = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       isClickable = true
@@ -1076,7 +1102,7 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
       addView(
-        chevron,
+        marker,
         LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.WRAP_CONTENT,
           ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1085,6 +1111,8 @@ class ProcessTextPopupActivity : Activity() {
         }
       )
     }
+
+    return TemplateRowUi(row, marker)
   }
 
   private fun String.toTemplateRowDescription(fallback: String): String {

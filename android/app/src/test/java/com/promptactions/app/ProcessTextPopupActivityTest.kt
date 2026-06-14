@@ -162,11 +162,18 @@ class ProcessTextPopupActivityTest {
     assertAppearsBefore(initialTexts, "First generated Selected text", "Open ChatGPT")
     assertAppearsBefore(initialTexts, "First generated Selected text", string(R.string.process_text_copy_prompt_action))
 
-    activity.window.decorView.findClickableViewByText("Second popup template").performClick()
+    val firstTemplateRow = activity.window.decorView.findClickableViewByText("First popup template")
+    val secondTemplateRow = activity.window.decorView.findClickableViewByText("Second popup template")
+    assertTrue(firstTemplateRow.visibleTextValues().contains("✓"))
+    assertTrue(secondTemplateRow.visibleTextValues().contains("›"))
+
+    secondTemplateRow.performClick()
 
     val updatedTexts = activity.window.decorView.visibleTextValues()
     assertTrue(updatedTexts.contains("Second generated Selected text"))
     assertFalse(updatedTexts.contains("First generated Selected text"))
+    assertTrue(firstTemplateRow.visibleTextValues().contains("›"))
+    assertTrue(secondTemplateRow.visibleTextValues().contains("✓"))
   }
 
   @Test

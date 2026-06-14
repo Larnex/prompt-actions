@@ -22,6 +22,7 @@ internal object NativePopupDesign {
     val templateRowTitleText: Int = Color.rgb(252, 249, 248)
     val templateRowDescriptionText: Int = Color.rgb(200, 198, 194)
     val templateRowChevronText: Int = Color.rgb(148, 146, 143)
+    val templateRowSelectedMarkerText: Int = Color.rgb(255, 181, 149)
     val templateRowIconBackground: Int = Color.argb(36, 255, 181, 149)
     val templateRowIconText: Int = Color.rgb(255, 181, 149)
     val aiTargetRowBackground: Int = Color.argb(24, 252, 249, 248)
