@@ -52,16 +52,16 @@ describe('Templates home app shell', () => {
     expect(templateManagementListSource).not.toContain('testID="template-management-reset-defaults-button"');
   });
 
-  it('opens Settings as a secondary local-first shell with a back path and no handoff controls', () => {
+  it('opens Settings as a secondary local-first shell with AI handoff target visibility controls', () => {
     expect(appSource).toContain('<SettingsScreen contentContainerStyle={contentContainerStyle} onBack={returnToTemplates} />');
     expect(settingsScreenSource).toContain('testID="settings-back-button"');
     expect(settingsScreenSource).toContain('Local-first');
     expect(settingsScreenSource).toContain('Recovery');
-    expect(settingsScreenSource).toContain('Status');
-    expect(settingsScreenSource).not.toContain('ChatGPT');
-    expect(settingsScreenSource).not.toContain('Claude');
-    expect(settingsScreenSource).not.toContain('Gemini');
-    expect(settingsScreenSource).not.toContain('accessibilityRole="switch"');
+    expect(settingsScreenSource).toContain('DEFAULT_AI_HANDOFF_TARGET_SETTINGS');
+    expect(settingsScreenSource).toContain('testID="settings-ai-handoff-targets-card"');
+    expect(settingsScreenSource).toContain('accessibilityRole="switch"');
+    expect(settingsScreenSource).toContain('Not installed');
+    expect(settingsScreenSource).toContain('setAiHandoffTargetEnabled');
   });
 
   it('renders template popup visibility as a switch rather than an external app action', () => {

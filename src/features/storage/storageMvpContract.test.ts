@@ -15,10 +15,6 @@ const removedHistoryExports = [
   'PROMPT_HISTORY_TABLE_NAME',
 ] as const;
 
-const removedAiTargetSettingsExports = [
-  'setAiHandoffTargetEnabled',
-] as const;
-
 describe('MVP storage contract', () => {
   it('does not expose saved prompt history APIs', () => {
     for (const removedExport of removedHistoryExports) {
@@ -26,9 +22,15 @@ describe('MVP storage contract', () => {
     }
   });
 
-  it('does not expose per-target AI handoff enablement actions in the MVP contract', () => {
-    for (const removedExport of removedAiTargetSettingsExports) {
-      expect(removedExport in storage).toBe(false);
-    }
+  it('exposes local AI handoff target visibility settings in the MVP contract', () => {
+    expect('getAppSettings' in storage).toBe(true);
+    expect('initializeSettingsStorage' in storage).toBe(true);
+    expect('setAiHandoffTargetEnabled' in storage).toBe(true);
+    expect('DEFAULT_AI_HANDOFF_TARGET_SETTINGS' in storage).toBe(true);
+    expect(storage.DEFAULT_AI_HANDOFF_TARGET_SETTINGS.map((target) => target.id)).toEqual([
+      'chatgpt',
+      'claude',
+      'gemini',
+    ]);
   });
 });

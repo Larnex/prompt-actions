@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
 export type ManagementTransitionDirection = 'forward' | 'back';
@@ -17,7 +17,7 @@ export function ManagementScreenTransition({
   direction,
   screenKey,
 }: ManagementScreenTransitionProps) {
-  const progress = useRef(new Animated.Value(1)).current;
+  const progress = useMemo(() => new Animated.Value(1), []);
   const previousScreenKey = useRef(screenKey);
 
   useEffect(() => {

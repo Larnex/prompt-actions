@@ -16,9 +16,16 @@ if (!readFileSync || !join) {
 const pluginSource = readFileSync(join(process.cwd(), 'plugins/withPromptActionsAndroid.js'), 'utf8');
 const aiTargetDetectorSource = readFileSync(join(process.cwd(), 'plugins/android/AiTargetDetector.kt'), 'utf8');
 const processTextPopupSource = readFileSync(join(process.cwd(), 'plugins/android/ProcessTextPopupActivity.kt'), 'utf8');
+const sharedAiHandoffSettingsSource = readFileSync(
+  join(process.cwd(), 'plugins/android/SharedAiHandoffSettingsStorage.kt'),
+  'utf8',
+);
 
 describe('native AI handoff targets', () => {
   it('registers Claude and Gemini as installed functional Android handoff targets', () => {
+    expect(pluginSource).toContain('PromptActionsAiTargetsModule.kt');
+    expect(pluginSource).toContain('SharedAiHandoffSettingsStorage.kt');
+    expect(pluginSource).toContain('PromptActionsPackage()');
     expect(pluginSource).toContain("'com.anthropic.claude'");
     expect(pluginSource).toContain("'com.google.android.apps.bard'");
     expect(pluginSource).toContain('process_text_handoff_claude_action');
@@ -34,10 +41,21 @@ describe('native AI handoff targets', () => {
   it('shows Claude and Gemini only from generated-prompt state while preserving universal Copy and Share actions', () => {
     expect(processTextPopupSource).toContain('id = AiTargetId.CLAUDE');
     expect(processTextPopupSource).toContain('id = AiTargetId.GEMINI');
+    expect(processTextPopupSource).toContain('SharedAiHandoffSettingsStorage(this).loadEnabledAiTargetIds()');
+    expect(processTextPopupSource).toContain('val visibleAiTargets = detectedAiTargets.intersect(enabledAiTargets)');
     expect(processTextPopupSource).toContain('aiTargetRows.forEach { (targetId, row) ->');
-    expect(processTextPopupSource).toContain('row.visibility = if (detectedAiTargets.contains(targetId)) View.VISIBLE else View.GONE');
+    expect(processTextPopupSource).toContain('row.visibility = if (visibleAiTargets.contains(targetId)) View.VISIBLE else View.GONE');
     expect(processTextPopupSource).toContain('copyGeneratedPrompt(currentGeneratedPrompt)');
     expect(processTextPopupSource).toContain('shareGeneratedPrompt(currentGeneratedPrompt)');
+  });
+
+  it('fails safe to Copy and Share when AI handoff settings are unreadable', () => {
+    expect(sharedAiHandoffSettingsSource).toContain('const val tableName = "ai_handoff_targets"');
+    expect(sharedAiHandoffSettingsSource).toContain('const val isEnabledColumn = "is_enabled"');
+    expect(sharedAiHandoffSettingsSource).toContain('AiHandoffSettingsLoadResult.Unavailable');
+    expect(processTextPopupSource).toContain('AiHandoffSettingsLoadResult.Unavailable -> emptySet()');
+    expect(processTextPopupSource).toContain('noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE');
+    expect(processTextPopupSource).toContain('bottomActionBar.visibility = View.VISIBLE');
   });
 
   it('hands off to Claude and Gemini through explicit copy/share/open fallback without auto-submit automation', () => {

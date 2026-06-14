@@ -1,6 +1,7 @@
 export {
   getAppSettings,
   initializeSettingsStorage,
+  setAiHandoffTargetEnabled,
 } from './settingsSqliteStorage';
 export {
   AI_HANDOFF_TARGETS_TABLE_NAME,

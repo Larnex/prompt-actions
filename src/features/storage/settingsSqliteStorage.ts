@@ -68,6 +68,23 @@ export async function getAppSettings(database?: SQLiteDatabase): Promise<AppSett
   });
 }
 
+export async function setAiHandoffTargetEnabled(
+  id: AiHandoffTargetSetting['id'],
+  isEnabled: boolean,
+  database?: SQLiteDatabase,
+): Promise<void> {
+  if (database) {
+    await initializeSettingsStorageWithDatabase(database);
+    await setAiHandoffTargetEnabledWithDatabase(database, id, isEnabled);
+    return;
+  }
+
+  await runQueuedStorageOperation(async (activeDatabase) => {
+    await initializeSettingsStorageWithDatabase(activeDatabase);
+    await setAiHandoffTargetEnabledWithDatabase(activeDatabase, id, isEnabled);
+  });
+}
+
 async function initializeSettingsStorageWithDatabase(database: SQLiteDatabase): Promise<void> {
   await database.execAsync(CREATE_APP_SETTINGS_TABLE_SQL);
   await database.execAsync(CREATE_AI_HANDOFF_TARGETS_TABLE_SQL);
@@ -104,6 +121,21 @@ async function getAppSettingsWithDatabase(database: SQLiteDatabase): Promise<App
   return {
     aiTargets: normalizeAiTargetRows(aiTargetRows),
   };
+}
+
+async function setAiHandoffTargetEnabledWithDatabase(
+  database: SQLiteDatabase,
+  id: AiHandoffTargetSetting['id'],
+  isEnabled: boolean,
+): Promise<void> {
+  await database.runAsync(
+    `UPDATE ${AI_HANDOFF_TARGETS_TABLE_NAME}
+     SET is_enabled = ?, updated_at = ?
+     WHERE id = ?`,
+    isEnabled ? 1 : 0,
+    new Date().toISOString(),
+    id,
+  );
 }
 
 function normalizeAiTargetRows(rows: AiHandoffTargetSettingRow[]): AiHandoffTargetSetting[] {

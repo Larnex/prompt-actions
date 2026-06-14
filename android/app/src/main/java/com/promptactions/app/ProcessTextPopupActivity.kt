@@ -321,6 +321,12 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
+      val enabledAiTargets = when (val settingsResult = SharedAiHandoffSettingsStorage(this).loadEnabledAiTargetIds()) {
+        is AiHandoffSettingsLoadResult.Available -> settingsResult.enabledTargetIds
+        AiHandoffSettingsLoadResult.BootstrapDefaults -> AiTargetPackages.functionalTargets.map { it.id }.toSet()
+        AiHandoffSettingsLoadResult.Unavailable -> emptySet()
+      }
+      val visibleAiTargets = detectedAiTargets.intersect(enabledAiTargets)
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
@@ -488,9 +494,9 @@ class ProcessTextPopupActivity : Activity() {
         generatedPromptSubheading.visibility = View.VISIBLE
         generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
         handoffHeading.visibility = View.VISIBLE
-        noAiTargetsMessage.visibility = if (detectedAiTargets.isEmpty()) View.VISIBLE else View.GONE
+        noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE
         aiTargetRows.forEach { (targetId, row) ->
-          row.visibility = if (detectedAiTargets.contains(targetId)) View.VISIBLE else View.GONE
+          row.visibility = if (visibleAiTargets.contains(targetId)) View.VISIBLE else View.GONE
         }
         bottomActionBar.visibility = View.VISIBLE
         manageTemplatesButton.visibility = View.GONE

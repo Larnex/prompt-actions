@@ -1,8 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentProps } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { detectAiHandoffTargetAvailability, type AiHandoffTargetAvailability } from '../native/aiHandoffTargetAvailability';
+import {
+  DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
+  getAppSettings,
+  setAiHandoffTargetEnabled,
+  type AiHandoffTargetSetting,
+} from '../storage';
 import { AppHeader, Card, ScreenContainer, colors, controls, radii, spacing, typography } from '../../shared/ui';
 
 type SettingsCardContent = {
@@ -30,15 +37,69 @@ const SETTINGS_CARDS: SettingsCardContent[] = [
     testID: 'settings-recovery-card',
     title: 'Restore bundled defaults from Templates',
   },
-  {
-    body: 'Settings is a secondary screen for local status and recovery notes. Handoff target switches are intentionally not shown in this slice.',
-    eyebrow: 'Status',
-    testID: 'settings-status-card',
-    title: 'Management app shell',
-  },
 ];
 
+const INITIAL_TARGET_AVAILABILITY: AiHandoffTargetAvailability = {
+  chatgpt: false,
+  claude: false,
+  gemini: false,
+};
+
 export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreenProps) {
+  const [aiTargets, setAiTargets] = useState<AiHandoffTargetSetting[]>(
+    DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
+  );
+  const [targetAvailability, setTargetAvailability] = useState<AiHandoffTargetAvailability>(
+    INITIAL_TARGET_AVAILABILITY,
+  );
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadSettings(): Promise<void> {
+      const [settings, availability] = await Promise.all([
+        getAppSettings().catch(() => ({ aiTargets: DEFAULT_AI_HANDOFF_TARGET_SETTINGS })),
+        detectAiHandoffTargetAvailability(),
+      ]);
+
+      if (!isActive) {
+        return;
+      }
+
+      setAiTargets(settings.aiTargets);
+      setTargetAvailability(availability);
+    }
+
+    void loadSettings();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  async function toggleAiTarget(target: AiHandoffTargetSetting): Promise<void> {
+    if (!targetAvailability[target.id]) {
+      return;
+    }
+
+    const nextIsEnabled = !target.isEnabled;
+    setAiTargets((currentTargets) =>
+      currentTargets.map((currentTarget) =>
+        currentTarget.id === target.id ? { ...currentTarget, isEnabled: nextIsEnabled } : currentTarget,
+      ),
+    );
+
+    try {
+      await setAiHandoffTargetEnabled(target.id, nextIsEnabled);
+    } catch {
+      setAiTargets((currentTargets) =>
+        currentTargets.map((currentTarget) =>
+          currentTarget.id === target.id ? { ...currentTarget, isEnabled: target.isEnabled } : currentTarget,
+        ),
+      );
+    }
+  }
+
   return (
     <ScreenContainer style={styles.screen} testID="settings-screen">
       <LinearGradient
@@ -61,11 +122,46 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
 
         <AppHeader
           eyebrow="Settings"
-          subtitle="Local-first recovery and app status. AI handoff controls will arrive in a later slice."
+          subtitle="Choose which installed AI apps appear in the selected-text popup. Copy and Share always remain available."
           title="Settings"
         />
 
         <View style={styles.cardList}>
+          <Card style={styles.card} testID="settings-ai-handoff-targets-card">
+            <Text style={styles.cardEyebrow}>AI handoff</Text>
+            <Text style={styles.cardTitle}>Popup targets</Text>
+            <Text style={styles.cardBody}>
+              Installed targets are enabled by default. Turn off any or all AI app targets to hide them from the native selected-text popup.
+            </Text>
+            <View style={styles.targetList}>
+              {aiTargets.map((target) => {
+                const isInstalled = targetAvailability[target.id];
+                return (
+                  <Pressable
+                    accessibilityLabel={`${target.label} handoff target visibility`}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: target.isEnabled && isInstalled, disabled: !isInstalled }}
+                    disabled={!isInstalled}
+                    key={target.id}
+                    onPress={() => void toggleAiTarget(target)}
+                    style={[styles.targetRow, !isInstalled ? styles.targetRowDisabled : null]}
+                    testID={`settings-ai-target-${target.id}-switch`}
+                  >
+                    <View style={styles.rowTextColumn}>
+                      <Text style={[styles.rowTitle, !isInstalled ? styles.disabledText : null]}>{target.label}</Text>
+                      <Text style={styles.rowBody}>
+                        {isInstalled ? 'Show in selected-text popup' : 'Not installed'}
+                      </Text>
+                    </View>
+                    <View style={[styles.toggleTrack, target.isEnabled && isInstalled ? styles.toggleTrackOn : null]}>
+                      <View style={[styles.toggleThumb, target.isEnabled && isInstalled ? styles.toggleThumbOn : null]} />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Card>
+
           {SETTINGS_CARDS.map((card) => (
             <Card key={card.testID} style={styles.card} testID={card.testID}>
               <Text style={styles.cardEyebrow}>{card.eyebrow}</Text>
@@ -131,6 +227,65 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: typography.bodySm,
     lineHeight: typography.bodySmLineHeight,
+  },
+  targetList: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  targetRow: {
+    alignItems: 'center',
+    backgroundColor: colors.glassPanel,
+    borderColor: colors.glassBorderSubtle,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: spacing.md,
+  },
+  targetRowDisabled: {
+    opacity: 0.62,
+  },
+  rowTextColumn: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  rowTitle: {
+    color: colors.text,
+    fontSize: typography.bodyMd,
+    fontWeight: '800',
+  },
+  rowBody: {
+    color: colors.textMuted,
+    fontSize: typography.bodySm,
+    lineHeight: typography.bodySmLineHeight,
+  },
+  disabledText: {
+    color: colors.textSubtle,
+  },
+  toggleTrack: {
+    backgroundColor: colors.glassPanel,
+    borderColor: colors.glassBorderSubtle,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 30,
+    paddingHorizontal: 3,
+    width: 54,
+  },
+  toggleTrackOn: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primarySoft,
+  },
+  toggleThumb: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.textMuted,
+    borderRadius: radii.pill,
+    height: 22,
+    width: 22,
+  },
+  toggleThumbOn: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.text,
   },
   pressed: {
     opacity: 0.78,

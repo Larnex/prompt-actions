@@ -69,7 +69,10 @@ const KOTLIN_SOURCE_TEMPLATES = [
   'NativePopupDesign.kt',
   'ProcessTextPopupActivity.kt',
   'ProcessTextState.kt',
+  'PromptActionsAiTargetsModule.kt',
+  'PromptActionsPackage.kt',
   'PromptTemplateRenderer.kt',
+  'SharedAiHandoffSettingsStorage.kt',
   'SharedTemplateStorage.kt',
 ];
 
@@ -158,6 +161,24 @@ const withPromptActionsAndroidSources = config => {
 
       for (const fileName of KOTLIN_SOURCE_TEMPLATES) {
         fs.copyFileSync(path.join(templateDirectory, fileName), path.join(targetDirectory, fileName));
+      }
+
+      const mainApplicationPath = path.join(targetDirectory, 'MainApplication.kt');
+      if (fs.existsSync(mainApplicationPath)) {
+        const mainApplicationSource = fs.readFileSync(mainApplicationPath, 'utf8');
+        const packageListExpression = 'packageList = PackageList(this).packages';
+        if (
+          mainApplicationSource.includes(packageListExpression) &&
+          !mainApplicationSource.includes('PromptActionsPackage()')
+        ) {
+          fs.writeFileSync(
+            mainApplicationPath,
+            mainApplicationSource.replace(
+              packageListExpression,
+              'packageList = PackageList(this).packages + PromptActionsPackage()'
+            )
+          );
+        }
       }
 
       return config;

@@ -18,7 +18,7 @@ class MainApplication : Application(), ReactApplication {
   override val reactHost: ReactHost by lazy {
     ExpoReactHostFactory.getDefaultReactHost(
       context = applicationContext,
-      packageList = PackageList(this).packages
+      packageList = PackageList(this).packages + PromptActionsPackage()
     )
   }
 
