@@ -128,7 +128,45 @@ class ProcessTextPopupActivityTest {
   }
 
   @Test
-  fun generatedPromptStateShowsCopyAndShareActionsWithoutSaveAction() {
+  fun oneScreenFlowShowsTemplateSelectedTextPreviewThenHandoffAndUpdatesPreview() {
+    markPackageLaunchable(AiTargetPackages.CHATGPT)
+    createPromptTemplatesTable()
+    insertTemplate(
+      id = "first",
+      title = "First popup template",
+      body = "First generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 1
+    )
+    insertTemplate(
+      id = "second",
+      title = "Second popup template",
+      body = "Second generated {{selection}}",
+      popupEnabled = true,
+      sortOrder = 2
+    )
+
+    val activity = launchPopupActivity()
+    val initialTexts = activity.window.decorView.visibleTextValues()
+
+    assertTrue(initialTexts.contains("First popup template"))
+    assertTrue(initialTexts.contains("Second popup template"))
+    assertTrue(initialTexts.contains("Selected text"))
+    assertTrue(initialTexts.contains("First generated Selected text"))
+    assertAppearsBefore(initialTexts, string(R.string.process_text_template_heading), "Selected text")
+    assertAppearsBefore(initialTexts, "Selected text", "First generated Selected text")
+    assertAppearsBefore(initialTexts, "First generated Selected text", string(R.string.process_text_copy_prompt_action))
+    assertAppearsBefore(initialTexts, "First generated Selected text", string(R.string.process_text_handoff_chatgpt_action))
+
+    activity.window.decorView.findClickableViewByText("Second popup template").performClick()
+
+    val updatedTexts = activity.window.decorView.visibleTextValues()
+    assertTrue(updatedTexts.contains("Second generated Selected text"))
+    assertFalse(updatedTexts.contains("First generated Selected text"))
+  }
+
+  @Test
+  fun oneScreenFlowShowsCopyAndShareActionsWithoutSaveAction() {
     createPromptTemplatesTable()
     insertTemplate(
       id = "custom",
@@ -138,10 +176,7 @@ class ProcessTextPopupActivityTest {
       sortOrder = 1
     )
 
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
-
-    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
+    val generatedPromptTexts = launchPopupTexts()
 
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
     assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
@@ -222,6 +257,15 @@ class ProcessTextPopupActivityTest {
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
     assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
+  }
+
+  private fun assertAppearsBefore(texts: List<String>, earlierText: String, laterText: String) {
+    val earlierIndex = texts.indexOf(earlierText)
+    val laterIndex = texts.indexOf(laterText)
+
+    assertTrue("Expected '$earlierText' to be visible", earlierIndex >= 0)
+    assertTrue("Expected '$laterText' to be visible", laterIndex >= 0)
+    assertTrue("Expected '$earlierText' to appear before '$laterText'", earlierIndex < laterIndex)
   }
 
   private fun assertBundledTemplateTitlesVisible(texts: List<String>) {

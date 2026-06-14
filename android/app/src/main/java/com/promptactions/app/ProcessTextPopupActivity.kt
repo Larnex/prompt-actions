@@ -218,16 +218,6 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      container.addView(
-        previewScrollContainer,
-        LinearLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.selectedTextPreviewTopMarginDp, density)
-        }
-      )
-
       val templateHeading = TextView(this).apply {
         text = getString(R.string.process_text_template_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
@@ -266,7 +256,6 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       val generatedPromptSubheading = TextView(this).apply {
-        text = getString(R.string.process_text_handoff_heading)
         textSize = NativePopupDesign.Typography.subtitleTextSizeSp
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
@@ -473,18 +462,19 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       fun showGeneratedPromptState(templateTitle: String, generatedPrompt: String) {
-        isGeneratedPromptState = true
+        isGeneratedPromptState = false
         currentGeneratedPrompt = generatedPrompt
-        title.text = getString(R.string.process_text_generated_prompt_heading)
-        subtitle.text = getString(R.string.process_text_handoff_heading)
-        previewScrollContainer.visibility = View.GONE
-        templateHeading.visibility = View.GONE
-        templateStorageNotice.visibility = View.GONE
-        emptyTemplateStateMessage.visibility = View.GONE
-        templateListScrollContainer.visibility = View.GONE
-        generatedPromptBackButton.visibility = View.VISIBLE
+        title.text = getString(R.string.app_name)
+        subtitle.text = getString(R.string.process_text_header_subtitle)
+        previewScrollContainer.visibility = View.VISIBLE
+        templateHeading.visibility = View.VISIBLE
+        templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
+        emptyTemplateStateMessage.visibility = if (shouldShowEmptyTemplateState) View.VISIBLE else View.GONE
+        templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
+        generatedPromptBackButton.visibility = View.GONE
         generatedPromptPreview.text = generatedPrompt
-        generatedPromptHeading.text = templateTitle
+        generatedPromptHeading.text = getString(R.string.process_text_generated_prompt_heading)
+        generatedPromptSubheading.text = templateTitle
         generatedPromptHeading.visibility = View.VISIBLE
         generatedPromptSubheading.visibility = View.VISIBLE
         generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
@@ -494,11 +484,7 @@ class ProcessTextPopupActivity : Activity() {
           row.visibility = if (visibleAiTargets.contains(targetId)) View.VISIBLE else View.GONE
         }
         bottomActionBar.visibility = View.VISIBLE
-        manageTemplatesButton.visibility = View.GONE
-        generatedPromptPreviewScrollContainer.post {
-          (container.parent as? ScrollView)?.scrollTo(0, 0)
-          generatedPromptPreviewScrollContainer.scrollTo(0, 0)
-        }
+        manageTemplatesButton.visibility = View.VISIBLE
       }
 
       navigateBackFromGeneratedPrompt = {
@@ -534,6 +520,16 @@ class ProcessTextPopupActivity : Activity() {
           ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
           topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowTopMarginDp, density)
+        }
+      )
+
+      container.addView(
+        previewScrollContainer,
+        LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.selectedTextPreviewTopMarginDp, density)
         }
       )
 
@@ -618,6 +614,11 @@ class ProcessTextPopupActivity : Activity() {
           topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionBarTopMarginDp, density)
         }
       )
+
+      popupTemplates.firstOrNull()?.let { template ->
+        val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
+        showGeneratedPromptState(template.title, generatedPrompt)
+      }
     }
 
     container.addView(
