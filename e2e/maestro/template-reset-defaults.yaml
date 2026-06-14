@@ -60,7 +60,9 @@ appId: com.promptactions.app
     direction: UP
 - assertVisible: "No templates found"
 - tapOn:
-    id: "template-management-reset-defaults-button"
+    id: "template-management-overflow-menu-button"
+- tapOn:
+    id: "template-management-reset-defaults-menu-item"
 - assertVisible:
     id: "template-management-reset-defaults-cancel-button"
 - assertVisible:
@@ -69,7 +71,9 @@ appId: com.promptactions.app
     id: "template-management-reset-defaults-cancel-button"
 - assertVisible: "Reset default templates canceled."
 - tapOn:
-    id: "template-management-reset-defaults-button"
+    id: "template-management-overflow-menu-button"
+- tapOn:
+    id: "template-management-reset-defaults-menu-item"
 - tapOn:
     id: "template-management-reset-defaults-confirm-button"
 - waitForAnimationToEnd

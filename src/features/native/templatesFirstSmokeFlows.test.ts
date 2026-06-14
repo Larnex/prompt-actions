@@ -45,7 +45,8 @@ describe('templates-first smoke flow contracts', () => {
     expectContentToInclude(managementSmokeFlow, [
       'id: "template-management-root"',
       'Search templates',
-      'id: "template-management-reset-defaults-button"',
+      'id: "template-management-overflow-menu-button"',
+      'id: "template-management-reset-defaults-menu-item"',
       'assertNotVisible: "History"',
       'assertNotVisible: "Settings"',
     ]);
