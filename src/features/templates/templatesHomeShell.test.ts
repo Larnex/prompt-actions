@@ -41,15 +41,16 @@ describe('Templates home app shell', () => {
     expect(templatesScreenSource).toContain('<ManagementScreenTransition direction="back" screenKey="templates-home">');
   });
 
-  it('exposes Settings and reset bundled defaults from the Templates overflow menu', () => {
-    expect(templateManagementListSource).toContain('testID="template-management-overflow-menu-button"');
-    expect(templateManagementListSource).toContain('accessibilityLabel="Templates menu"');
-    expect(templateManagementListSource).toContain('testID="template-management-settings-menu-item"');
-    expect(templateManagementListSource).toContain('Settings');
-    expect(templateManagementListSource).toContain('testID="template-management-reset-defaults-menu-item"');
-    expect(templateManagementListSource).toContain('Reset bundled defaults');
-    expect(templateManagementListSource).toContain('Custom templates will be kept');
-    expect(templateManagementListSource).not.toContain('testID="template-management-reset-defaults-button"');
+  it('opens Settings from a direct Templates settings button and keeps reset in Settings recovery', () => {
+    expect(templateManagementListSource).toContain('testID="template-management-settings-button"');
+    expect(templateManagementListSource).toContain('accessibilityLabel="Open Settings"');
+    expect(templateManagementListSource).toContain('name="settings"');
+    expect(templateManagementListSource).not.toContain('template-management-reset-defaults-menu-item');
+    expect(settingsScreenSource).toContain('testID="settings-recovery-card"');
+    expect(settingsScreenSource).toContain('testID="settings-reset-default-templates-button"');
+    expect(settingsScreenSource).toContain('testID="settings-reset-default-templates-confirm-button"');
+    expect(settingsScreenSource).toContain('Reset bundled defaults');
+    expect(settingsScreenSource).toContain('Custom templates are kept');
   });
 
   it('opens Settings as a secondary local-first shell with AI handoff target visibility controls', () => {

@@ -520,10 +520,10 @@ const workHooks = {
   },
 };
 
-// Copy node_modules from the host into the worktree before each sandbox
-// starts. Avoids a full npm install from scratch; the hook above handles
-// platform-specific binaries and any packages added since the last copy.
-const copyToWorktree = ["node_modules"];
+// Do not copy host node_modules into each worktree. This repo's dependency tree is
+// large enough that recursive `cp node_modules` can exhaust macOS file handles
+// (`spawn cp ENFILE`), and workHooks already runs npm install inside the sandbox.
+const copyToWorktree: string[] = [];
 
 // ---------------------------------------------------------------------------
 // Main loop

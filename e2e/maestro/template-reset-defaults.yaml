@@ -68,27 +68,30 @@ appId: com.promptactions.app
 - hideKeyboard
 - assertVisible: "No templates found"
 - tapOn:
-    id: "template-management-overflow-menu-button"
-- tapOn:
-    id: "template-management-reset-defaults-menu-item"
+    id: "template-management-settings-button"
 - assertVisible:
-    id: "template-management-reset-defaults-cancel-button"
-- assertVisible:
-    id: "template-management-reset-defaults-confirm-button"
+    id: "settings-screen"
+- scrollUntilVisible:
+    element:
+      id: "settings-reset-default-templates-button"
+    direction: DOWN
 - tapOn:
-    id: "template-management-reset-defaults-cancel-button"
+    id: "settings-reset-default-templates-button"
+- assertVisible:
+    id: "settings-reset-default-templates-cancel-button"
+- assertVisible:
+    id: "settings-reset-default-templates-confirm-button"
+- tapOn:
+    id: "settings-reset-default-templates-cancel-button"
 - assertVisible: "Reset default templates canceled."
 - tapOn:
-    id: "template-management-overflow-menu-button"
+    id: "settings-reset-default-templates-button"
 - tapOn:
-    id: "template-management-reset-defaults-menu-item"
-- tapOn:
-    id: "template-management-reset-defaults-confirm-button"
+    id: "settings-reset-default-templates-confirm-button"
 - waitForAnimationToEnd
-- scrollUntilVisible:
-    element: "Bundled default templates restored locally. Custom templates were kept."
-    direction: DOWN
-- assertNotVisible: "Settings"
+- assertVisible: "Bundled default templates restored locally. Custom templates were kept."
+- tapOn:
+    id: "settings-back-button"
 - assertVisible:
     id: "template-management-search-input"
 - tapOn:

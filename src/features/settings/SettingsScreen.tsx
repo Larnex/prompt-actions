@@ -11,6 +11,7 @@ import {
 import {
   DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
   getAppSettings,
+  resetDefaultStoredTemplates,
   setAiHandoffTargetEnabled,
   type AiHandoffTargetSetting,
 } from '../storage';
@@ -35,17 +36,14 @@ const SETTINGS_CARDS: SettingsCardContent[] = [
     testID: 'settings-local-first-card',
     title: 'Templates stay on this device',
   },
-  {
-    body: 'Use Templates menu › Reset bundled defaults to recover missing bundled prompt templates while keeping custom templates.',
-    eyebrow: 'Recovery',
-    testID: 'settings-recovery-card',
-    title: 'Restore bundled defaults from Templates',
-  },
 ];
 
 const FALLBACK_APP_SETTINGS = {
   aiTargets: DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
 };
+
+const RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE =
+  'Bundled default templates restored locally. Custom templates were kept.';
 
 export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreenProps) {
   const [aiTargets, setAiTargets] = useState<AiHandoffTargetSetting[]>(
@@ -54,6 +52,9 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
   const [targetAvailability, setTargetAvailability] = useState<AiHandoffTargetAvailability>(
     DEFAULT_AI_HANDOFF_TARGET_AVAILABILITY,
   );
+  const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
+  const [isResettingDefaultTemplates, setIsResettingDefaultTemplates] = useState(false);
+  const [resetDefaultTemplatesStatus, setResetDefaultTemplatesStatus] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -78,6 +79,35 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
       isActive = false;
     };
   }, []);
+
+  function requestResetDefaultTemplates(): void {
+    setIsResetDefaultTemplatesPending(true);
+    setResetDefaultTemplatesStatus(null);
+  }
+
+  function cancelResetDefaultTemplates(): void {
+    setIsResetDefaultTemplatesPending(false);
+    setResetDefaultTemplatesStatus('Reset default templates canceled.');
+  }
+
+  async function confirmResetDefaultTemplates(): Promise<void> {
+    if (!isResetDefaultTemplatesPending || isResettingDefaultTemplates) {
+      return;
+    }
+
+    setIsResettingDefaultTemplates(true);
+    setResetDefaultTemplatesStatus(null);
+
+    try {
+      await resetDefaultStoredTemplates();
+      setIsResetDefaultTemplatesPending(false);
+      setResetDefaultTemplatesStatus(RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE);
+    } catch (error) {
+      setResetDefaultTemplatesStatus(`Could not reset default templates. ${getSettingsErrorMessage(error)}`);
+    } finally {
+      setIsResettingDefaultTemplates(false);
+    }
+  }
 
   async function toggleAiTarget(target: AiHandoffTargetSetting): Promise<void> {
     if (!targetAvailability[target.id]) {
@@ -160,6 +190,65 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
             </View>
           </Card>
 
+          <Card style={styles.card} testID="settings-recovery-card">
+            <Text style={styles.cardEyebrow}>Recovery</Text>
+            <Text style={styles.cardTitle}>Reset bundled defaults</Text>
+            <Text style={styles.cardBody}>
+              {isResetDefaultTemplatesPending
+                ? 'Confirm reset to restore bundled default templates. Custom templates and settings will be kept.'
+                : 'Restore bundled default templates if defaults were edited or deleted. Custom templates are kept.'}
+            </Text>
+            {isResetDefaultTemplatesPending ? (
+              <View style={styles.buttonRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isResettingDefaultTemplates}
+                  onPress={cancelResetDefaultTemplates}
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    isResettingDefaultTemplates ? styles.disabled : null,
+                    pressed ? styles.pressed : null,
+                  ]}
+                  testID="settings-reset-default-templates-cancel-button"
+                >
+                  <Text style={styles.secondaryButtonText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isResettingDefaultTemplates}
+                  onPress={() => void confirmResetDefaultTemplates()}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    isResettingDefaultTemplates ? styles.disabled : null,
+                    pressed ? styles.pressed : null,
+                  ]}
+                  testID="settings-reset-default-templates-confirm-button"
+                >
+                  <Text style={styles.primaryButtonText}>Confirm reset</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                disabled={isResettingDefaultTemplates}
+                onPress={requestResetDefaultTemplates}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  isResettingDefaultTemplates ? styles.disabled : null,
+                  pressed ? styles.pressed : null,
+                ]}
+                testID="settings-reset-default-templates-button"
+              >
+                <Text style={styles.secondaryButtonText}>Reset bundled defaults</Text>
+              </Pressable>
+            )}
+            {resetDefaultTemplatesStatus ? (
+              <Text style={getResetDefaultTemplatesStatusStyle(resetDefaultTemplatesStatus)}>
+                {resetDefaultTemplatesStatus}
+              </Text>
+            ) : null}
+          </Card>
+
           {SETTINGS_CARDS.map((card) => (
             <Card key={card.testID} style={styles.card} testID={card.testID}>
               <Text style={styles.cardEyebrow}>{card.eyebrow}</Text>
@@ -181,6 +270,18 @@ function updateAiTargetEnabledState(
   return targets.map((target) =>
     target.id === targetId ? { ...target, isEnabled } : target,
   );
+}
+
+function getSettingsErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown error.';
+}
+
+function getResetDefaultTemplatesStatusStyle(message: string) {
+  if (message.startsWith('Could not')) {
+    return [styles.statusText, styles.statusTextFailure];
+  }
+
+  return [styles.statusText, styles.statusTextSuccess];
 }
 
 const styles = StyleSheet.create({
@@ -294,6 +395,55 @@ const styles = StyleSheet.create({
   toggleThumbOn: {
     alignSelf: 'flex-end',
     backgroundColor: colors.text,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.glassPanel,
+    borderColor: colors.glassBorderSubtle,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  secondaryButtonText: {
+    color: colors.text,
+    fontSize: typography.bodySm,
+    fontWeight: '800',
+  },
+  primaryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderColor: colors.primarySoft,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  primaryButtonText: {
+    color: colors.onPrimary,
+    fontSize: typography.bodySm,
+    fontWeight: '800',
+  },
+  disabled: {
+    opacity: 0.55,
+  },
+  statusText: {
+    fontSize: typography.bodySm,
+    fontWeight: '700',
+    lineHeight: typography.bodySmLineHeight,
+    marginTop: spacing.xs,
+  },
+  statusTextFailure: {
+    color: colors.dangerBorder,
+  },
+  statusTextSuccess: {
+    color: colors.primarySoft,
   },
   pressed: {
     opacity: 0.78,

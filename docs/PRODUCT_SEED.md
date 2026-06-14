@@ -35,27 +35,35 @@ The MVP has two surfaces:
 
 1. Native Android selected-text popup
    - Remains the fast selected-text flow.
-   - User chooses a prompt template.
+   - The popup uses a single-screen flow ordered as prompt templates, selected text, generated-prompt preview, then handoff options.
+   - User chooses a prompt template when more than one template is enabled for the popup.
+   - If exactly one prompt template is enabled for the popup, the native popup can preselect it and collapse or skip the template choice UI.
+   - If exactly one prompt template and one enabled installed AI handoff target are available, the native popup shows a compact preview with one primary “Open {target}” action.
    - App shows a generated-prompt preview before any handoff.
    - User can explicitly Copy, Share, or hand off to a functional installed AI app target.
    - Visible AI targets must work; do not show placeholder targets.
+   - Supported installed AI handoff targets are enabled by default, and Settings can hide/show them.
+   - Users can hide all AI handoff targets; the native popup still offers Copy and Share.
+   - If exactly one AI handoff target is enabled and installed, the preview can emphasize that target, but must not open it without an explicit user action from the preview.
    - MVP targets: ChatGPT, Claude, and Gemini when functional handoff is implemented and the apps are installed.
 
-2. React Native template management app
+2. React Native management app
    - Opens to Templates as the home screen.
    - No bottom-tab shell for MVP.
+   - Settings is a secondary screen reachable from the Templates settings action.
+   - Settings lets the user manage which AI handoff targets appear in the native popup.
+   - Settings shows supported-but-uninstalled AI handoff targets as disabled “Not installed” options.
    - Shows a single searchable template list.
    - Each template row has an inline popup visibility toggle.
+   - Users can hide all templates from the popup; the native popup then shows its empty-template state and Manage Templates action.
    - Add/edit template opens a separate full-screen flow, not an inline editor.
    - Template editor fields: title, prompt body, and popup visibility only.
    - Bundled defaults and user-created templates behave as normal local templates.
-   - Reset bundled defaults belongs in a Templates overflow/menu action and restores bundled defaults while keeping custom templates.
+   - Reset bundled defaults belongs in the Settings screen as a recovery action, and restores bundled defaults while keeping custom templates.
 
 Deferred from MVP:
 
 - History / saved generated prompts.
-- Settings screen as a standalone surface.
-- Per-target AI handoff enable/disable settings.
 - Favorites and categories.
 - Placeholder AI targets.
 
@@ -64,8 +72,6 @@ Deferred from MVP:
 Ask the user before assuming:
 
 - Whether History should return, what job it serves, and whether saving is explicit or automatic.
-- Whether Settings needs a standalone screen again.
-- Whether per-target AI handoff settings are needed.
 - Whether favorites/categories or richer template organization are important.
 - Whether default templates should be changed, trimmed, or made more opinionated.
 - Whether the fast selected-text flow should change away from the native popup.

@@ -8,9 +8,9 @@ appId: com.promptactions.app
 - assertVisible: "Search templates"
 - assertVisible:
     id: "template-management-list"
-- tapOn:
-    id: "template-management-overflow-menu-button"
 - assertVisible:
+    id: "template-management-settings-button"
+- assertNotVisible:
     id: "template-management-reset-defaults-menu-item"
 - assertNotVisible: "History"
 - assertNotVisible: "Settings"

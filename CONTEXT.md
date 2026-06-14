@@ -69,6 +69,10 @@ _Avoid_: Prompt, favorite
 A generated prompt the user has explicitly saved for later reference. Deferred from the MVP unless the user re-opens saved-prompt workflows.
 _Avoid_: Archived template, prompt template, recent activity
 
+**Settings screen**:
+A secondary management surface for local app preferences and recovery actions. It is reachable from Templates but is not a primary home surface.
+_Avoid_: Settings tab, standalone home section
+
 **AI handoff target**:
-An installed AI app destination that can receive a generated prompt through an explicit user action. MVP should show all installed functional targets, without per-target enable/disable settings.
+An installed AI app destination that can receive a generated prompt through an explicit user action. It can be enabled or hidden in Settings, but opening it still requires an explicit action from the generated-prompt preview.
 _Avoid_: Auto-submit target, model integration, placeholder target

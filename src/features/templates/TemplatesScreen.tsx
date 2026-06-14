@@ -25,7 +25,6 @@ import {
   deleteStoredTemplate,
   getAllStoredTemplates,
   initializeTemplateStorage,
-  resetDefaultStoredTemplates,
   upsertStoredTemplate,
 } from '../storage';
 import { TemplateEditor } from './TemplateEditor';
@@ -64,13 +63,6 @@ const templateStorage = {
   getAllStoredTemplates,
 };
 
-const RESET_DEFAULT_TEMPLATES_UPDATING_ID = 'reset-default-templates';
-const RESET_DEFAULT_TEMPLATES_PROMPT_MESSAGE =
-  'Tap Confirm reset to restore bundled defaults. Custom templates will be kept.';
-const RESET_DEFAULT_TEMPLATES_CANCEL_MESSAGE = 'Reset default templates canceled.';
-const RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE =
-  'Bundled default templates restored locally. Custom templates were kept.';
-
 export function TemplatesScreen({
   contentContainerStyle,
   onOpenSettings,
@@ -89,7 +81,6 @@ export function TemplatesScreen({
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
   const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<string | null>(null);
-  const [isResetDefaultTemplatesPending, setIsResetDefaultTemplatesPending] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -129,7 +120,6 @@ export function TemplatesScreen({
     setTemplateEditorState(null);
     setTemplateEditorError(null);
     setPendingDeleteTemplateId(null);
-    setIsResetDefaultTemplatesPending(false);
   }
 
   async function handleTogglePopupEnabled(template: PromptTemplate) {
@@ -246,48 +236,6 @@ export function TemplatesScreen({
     } catch (error) {
       await refreshStoredTemplates();
       setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
-    } finally {
-      setUpdatingTemplateId(null);
-    }
-  }
-
-  function handleRequestResetDefaultTemplates() {
-    if (updatingTemplateId) {
-      return;
-    }
-
-    clearTemplateInteractionState();
-    setIsResetDefaultTemplatesPending(true);
-    setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_PROMPT_MESSAGE);
-  }
-
-  function handleCancelResetDefaultTemplates() {
-    if (updatingTemplateId) {
-      return;
-    }
-
-    setIsResetDefaultTemplatesPending(false);
-    setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_CANCEL_MESSAGE);
-  }
-
-  async function handleConfirmResetDefaultTemplates() {
-    if (updatingTemplateId || !isResetDefaultTemplatesPending) {
-      return;
-    }
-
-    setUpdatingTemplateId(RESET_DEFAULT_TEMPLATES_UPDATING_ID);
-    setTemplateStorageStatus(null);
-
-    try {
-      await resetDefaultStoredTemplates();
-      const refreshedState = await refreshStoredTemplates();
-
-      if (refreshedState.status === 'success') {
-        setIsResetDefaultTemplatesPending(false);
-        setTemplateStorageStatus(RESET_DEFAULT_TEMPLATES_SUCCESS_MESSAGE);
-      }
-    } catch (error) {
-      setTemplateStorageStatus(`Could not reset default templates. ${getTemplateManagementErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
     }
@@ -464,20 +412,14 @@ export function TemplatesScreen({
           {storedTemplatesState.status === 'success' ? (
             <>
               <TemplateManagementList
-                onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
-                onConfirmResetDefaultTemplates={() => {
-                  void handleConfirmResetDefaultTemplates();
-                }}
                 onEditTemplate={(template) => {
                   clearTemplateInteractionState();
                   setTemplateEditorState({ mode: 'edit', template });
                 }}
                 onOpenSettings={onOpenSettings}
-                onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
                 onTogglePopupEnabled={(template) => {
                   void handleTogglePopupEnabled(template);
                 }}
-                resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
               />

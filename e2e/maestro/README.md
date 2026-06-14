@@ -30,8 +30,8 @@ Hard rules:
 Top-level scenario flows:
 
 - `template-editor-create-edit.yaml` is a legacy broad flow: it resets app state, opens the dev client, validates create errors/warning, creates a template, then edits it. Prefer splitting future editor coverage into focused validation-only, create-only, and edit-only flows.
-- `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the Templates overflow reset action, then verifies the default returns and the custom template remains.
-- `management-ui-cleanup.yaml` validates the React Native Templates home shell, searchable template list, Templates overflow reset action, absence of History/Favorites/standalone Settings navigation, absence of the removed local draft preview, and absence of removed storage-smoke surfaces.
+- `template-reset-defaults.yaml` resets app state, creates a custom template, deletes a bundled default template, cancels and confirms the Settings recovery reset action, then verifies the default returns and the custom template remains.
+- `management-ui-cleanup.yaml` validates the React Native Templates home shell, searchable template list, direct Settings action, absence of History/Favorites/standalone Settings navigation, absence of the removed local draft preview, and absence of removed storage-smoke surfaces.
 - `template-editor-popup-sync.yaml` asserts that a previously-created popup-enabled template is visible in the native popup.
 - `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row reaches generated-prompt handoff actions, visible-back and Android Back return from generated state to template selection, and bottom actions remain reachable with long selected text.
 - `native-popup-extra-long-actions.yaml` asserts the focused extra-long selected-text reachability path after local adb process-text launch: selecting a template reaches generated-prompt state and repeated scroll gestures reveal `Copy prompt` and `Share` without tapping handoff actions.
@@ -52,7 +52,7 @@ Shared subflows:
 - Blank/whitespace process text shows the no-selected-text state.
 - Very long process text keeps the popup usable enough to select a template and reach handoff actions after prompt generation.
 - Template editor create/edit validation in the React Native full app.
-- Reset-default-template behavior from the React Native Templates overflow action, including explicit confirmation, cancel, local success status, restored bundled defaults, and preserved custom templates.
+- Reset-default-template behavior from the Settings recovery action, including explicit confirmation, cancel, local success status, restored bundled defaults, and preserved custom templates.
 - React Native management UI cleanup behavior: the full app opens on Templates home, exposes one searchable prompt-template list without History or standalone Settings navigation, does not expose Favorites, does not expose the removed local draft preview utility, and does not show the old storage-smoke debug UI on launch.
 - Shared SQLite sync from React Native-created templates to the native popup on the next process-text launch.
 - Native popup template ordering is primarily validated by code inspection and Android build checks: shared SQLite reads use `sort_order ASC`, then case-insensitive `title`, then case-insensitive `id` as a deterministic tie-breaker. Existing Maestro native popup flows can confirm expected template rows are visible, but they cannot reliably assert exact relative native row positions without native test IDs.
