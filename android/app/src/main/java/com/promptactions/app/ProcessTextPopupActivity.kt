@@ -471,7 +471,7 @@ class ProcessTextPopupActivity : Activity() {
         }
       }
 
-      fun showGeneratedPromptState(generatedPrompt: String) {
+      fun showGeneratedPromptState(templateTitle: String, generatedPrompt: String) {
         isGeneratedPromptState = true
         currentGeneratedPrompt = generatedPrompt
         title.text = getString(R.string.process_text_generated_prompt_heading)
@@ -483,7 +483,7 @@ class ProcessTextPopupActivity : Activity() {
         templateListScrollContainer.visibility = View.GONE
         generatedPromptBackButton.visibility = View.VISIBLE
         generatedPromptPreview.text = generatedPrompt
-        generatedPromptHeading.text = template.title
+        generatedPromptHeading.text = templateTitle
         generatedPromptHeading.visibility = View.VISIBLE
         generatedPromptSubheading.visibility = View.VISIBLE
         generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
@@ -510,7 +510,7 @@ class ProcessTextPopupActivity : Activity() {
       popupTemplates.forEachIndexed { index, template ->
         val templateRow = createTemplateRow(template, density) {
           val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-          showGeneratedPromptState(generatedPrompt)
+          showGeneratedPromptState(template.title, generatedPrompt)
         }
 
         templateListContent.addView(
