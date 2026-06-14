@@ -1,7 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollView as ScrollViewType } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollView as ScrollViewType,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -29,7 +36,10 @@ import {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
-import { getTemplateEditorFocusScrollY, type TemplateEditorFocusField } from './templateEditorFocusScroll';
+import {
+  getTemplateEditorFocusScrollY,
+  type TemplateEditorFocusField,
+} from './templateEditorFocusScroll';
 import {
   getTemplateManagementErrorMessage,
   loadStoredTemplatesState,
@@ -67,7 +77,7 @@ export function TemplatesScreen({
   reloadToken = 0,
   externalStatusMessage = null,
 }: TemplatesScreenProps) {
-  const editorScrollViewRef = useRef<ScrollViewType | null>(null);
+  const templateEditorScrollViewRef = useRef<ScrollViewType | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
   const [storedTemplatesState, setStoredTemplatesState] =
     useState<StoredTemplatesState>({ status: 'loading' });
@@ -313,7 +323,7 @@ export function TemplatesScreen({
   }
 
   function handleFocusTemplateEditorField(field: TemplateEditorFocusField) {
-    editorScrollViewRef.current?.scrollTo({
+    templateEditorScrollViewRef.current?.scrollTo({
       animated: true,
       y: getTemplateEditorFocusScrollY(field),
     });
@@ -348,7 +358,7 @@ export function TemplatesScreen({
         <ScrollView
           contentContainerStyle={contentContainerStyle}
           keyboardShouldPersistTaps="handled"
-          ref={editorScrollViewRef}
+          ref={templateEditorScrollViewRef}
         >
           <AppHeader
             eyebrow="Template editor"
@@ -415,91 +425,91 @@ export function TemplatesScreen({
 
   return (
     <ManagementScreenTransition direction="back" screenKey="templates-home">
-    <ScreenContainer style={styles.homeScreen}>
-      <LinearGradient
-        colors={[colors.gradientStart, colors.gradientEnd]}
-        end={{ x: 1, y: 1 }}
-        start={{ x: 0, y: 0 }}
-        style={styles.homeGradient}
-      />
-      <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
-        {storedTemplatesState.status === 'loading' ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Loading template management</Text>
-            <Text style={styles.emptyText}>Opening local templates for this device…</Text>
-          </View>
-        ) : null}
-        {storedTemplatesState.status === 'failure' ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.emptyTitle}>Template management is unavailable</Text>
-            <Text style={styles.emptyText}>
-              Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setStoredTemplatesState({ status: 'loading' });
-                void refreshStoredTemplates();
-              }}
-              style={({ pressed }) => [
-                styles.retryButton,
-                pressed ? styles.buttonPressed : null,
-              ]}
-              testID="template-storage-retry-button"
-            >
-              <Text style={styles.buttonText}>Retry local template storage</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {storedTemplatesState.status === 'success' ? (
-          <>
-            <TemplateManagementList
-              onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
-              onConfirmResetDefaultTemplates={() => {
-                void handleConfirmResetDefaultTemplates();
-              }}
-              onEditTemplate={(template) => {
-                clearTemplateInteractionState();
-                setTemplateEditorState({ mode: 'edit', template });
-              }}
-              onOpenSettings={onOpenSettings}
-              onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
-              onTogglePopupEnabled={(template) => {
-                void handleTogglePopupEnabled(template);
-              }}
-              resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
-              templates={storedTemplatesState.templates}
-              updatingTemplateId={updatingTemplateId}
-            />
-            {templateStorageStatus ? (
-              <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-                {templateStorageStatus}
+      <ScreenContainer style={styles.homeScreen}>
+        <LinearGradient
+          colors={[colors.gradientStart, colors.gradientEnd]}
+          end={{ x: 1, y: 1 }}
+          start={{ x: 0, y: 0 }}
+          style={styles.homeGradient}
+        />
+        <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
+          {storedTemplatesState.status === 'loading' ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>Loading template management</Text>
+              <Text style={styles.emptyText}>Opening local templates for this device…</Text>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === 'failure' ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.emptyTitle}>Template management is unavailable</Text>
+              <Text style={styles.emptyText}>
+                Local templates could not be opened. Nothing was sent off device. {storedTemplatesState.message}
               </Text>
-            ) : null}
-          </>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setStoredTemplatesState({ status: 'loading' });
+                  void refreshStoredTemplates();
+                }}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  pressed ? styles.buttonPressed : null,
+                ]}
+                testID="template-storage-retry-button"
+              >
+                <Text style={styles.buttonText}>Retry local template storage</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {storedTemplatesState.status === 'success' ? (
+            <>
+              <TemplateManagementList
+                onCancelResetDefaultTemplates={handleCancelResetDefaultTemplates}
+                onConfirmResetDefaultTemplates={() => {
+                  void handleConfirmResetDefaultTemplates();
+                }}
+                onEditTemplate={(template) => {
+                  clearTemplateInteractionState();
+                  setTemplateEditorState({ mode: 'edit', template });
+                }}
+                onOpenSettings={onOpenSettings}
+                onRequestResetDefaultTemplates={handleRequestResetDefaultTemplates}
+                onTogglePopupEnabled={(template) => {
+                  void handleTogglePopupEnabled(template);
+                }}
+                resetDefaultTemplatesPending={isResetDefaultTemplatesPending}
+                templates={storedTemplatesState.templates}
+                updatingTemplateId={updatingTemplateId}
+              />
+              {templateStorageStatus ? (
+                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
+                  {templateStorageStatus}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </ScrollView>
+        {storedTemplatesState.status === 'success' ? (
+          <Pressable
+            accessibilityLabel="Add new template"
+            accessibilityRole="button"
+            disabled={updatingTemplateId !== null}
+            onPress={() => {
+              clearTemplateInteractionState();
+              setTemplateEditorState({ mode: 'create' });
+            }}
+            style={({ pressed }) => [
+              styles.fixedCreateButton,
+              { bottom: 20 + safeAreaInsets.bottom },
+              updatingTemplateId !== null ? styles.disabled : null,
+              pressed ? styles.fixedCreateButtonPressed : null,
+            ]}
+            testID="template-management-create-button"
+          >
+            <MaterialIcons color={colors.onPrimary} name="add" size={32} />
+          </Pressable>
         ) : null}
-      </ScrollView>
-      {storedTemplatesState.status === 'success' ? (
-        <Pressable
-          accessibilityLabel="Add new template"
-          accessibilityRole="button"
-          disabled={updatingTemplateId !== null}
-          onPress={() => {
-            clearTemplateInteractionState();
-            setTemplateEditorState({ mode: 'create' });
-          }}
-          style={({ pressed }) => [
-            styles.fixedCreateButton,
-            { bottom: 20 + safeAreaInsets.bottom },
-            updatingTemplateId !== null ? styles.disabled : null,
-            pressed ? styles.fixedCreateButtonPressed : null,
-          ]}
-          testID="template-management-create-button"
-        >
-          <MaterialIcons color={colors.onPrimary} name="add" size={32} />
-        </Pressable>
-      ) : null}
-    </ScreenContainer>
+      </ScreenContainer>
     </ManagementScreenTransition>
   );
 }

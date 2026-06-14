@@ -5,10 +5,38 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Card, ScreenContainer, colors, controls, radii, spacing, typography } from '../../shared/ui';
 
+type SettingsCardContent = {
+  body: string;
+  eyebrow: string;
+  testID: string;
+  title: string;
+};
+
 type SettingsScreenProps = {
   contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
   onBack: () => void;
 };
+
+const SETTINGS_CARDS: SettingsCardContent[] = [
+  {
+    body: 'Prompt templates are stored locally for the management app and selected-text popup. Nothing is sent to an external AI app from Settings.',
+    eyebrow: 'Local-first',
+    testID: 'settings-local-first-card',
+    title: 'Templates stay on this device',
+  },
+  {
+    body: 'Use Templates menu › Reset bundled defaults to recover missing bundled prompt templates while keeping custom templates.',
+    eyebrow: 'Recovery',
+    testID: 'settings-recovery-card',
+    title: 'Restore bundled defaults from Templates',
+  },
+  {
+    body: 'Settings is a secondary screen for local status and recovery notes. Handoff target switches are intentionally not shown in this slice.',
+    eyebrow: 'Status',
+    testID: 'settings-status-card',
+    title: 'Management app shell',
+  },
+];
 
 export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreenProps) {
   return (
@@ -38,29 +66,13 @@ export function SettingsScreen({ contentContainerStyle, onBack }: SettingsScreen
         />
 
         <View style={styles.cardList}>
-          <Card style={styles.card} testID="settings-local-first-card">
-            <Text style={styles.cardEyebrow}>Local-first</Text>
-            <Text style={styles.cardTitle}>Templates stay on this device</Text>
-            <Text style={styles.cardBody}>
-              Prompt templates are stored locally for the management app and selected-text popup. Nothing is sent to an external AI app from Settings.
-            </Text>
-          </Card>
-
-          <Card style={styles.card} testID="settings-recovery-card">
-            <Text style={styles.cardEyebrow}>Recovery</Text>
-            <Text style={styles.cardTitle}>Restore bundled defaults from Templates</Text>
-            <Text style={styles.cardBody}>
-              Use Templates menu › Reset bundled defaults to recover missing bundled prompt templates while keeping custom templates.
-            </Text>
-          </Card>
-
-          <Card style={styles.card} testID="settings-status-card">
-            <Text style={styles.cardEyebrow}>Status</Text>
-            <Text style={styles.cardTitle}>Management app shell</Text>
-            <Text style={styles.cardBody}>
-              Settings is a secondary screen for local status and recovery notes. Handoff target switches are intentionally not shown in this slice.
-            </Text>
-          </Card>
+          {SETTINGS_CARDS.map((card) => (
+            <Card key={card.testID} style={styles.card} testID={card.testID}>
+              <Text style={styles.cardEyebrow}>{card.eyebrow}</Text>
+              <Text style={styles.cardTitle}>{card.title}</Text>
+              <Text style={styles.cardBody}>{card.body}</Text>
+            </Card>
+          ))}
         </View>
       </ScrollView>
     </ScreenContainer>

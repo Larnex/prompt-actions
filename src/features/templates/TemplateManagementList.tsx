@@ -195,35 +195,54 @@ type TemplateOverflowMenuProps = {
 function TemplateOverflowMenu({ disabled, onOpenSettings, onRequestResetDefaultTemplates }: TemplateOverflowMenuProps) {
   return (
     <View style={styles.overflowMenu} testID="template-management-overflow-menu">
-      <Pressable
-        accessibilityRole="menuitem"
+      <TemplateOverflowMenuItem
+        description={SETTINGS_MENU_ITEM.description}
         disabled={disabled}
+        label={SETTINGS_MENU_ITEM.label}
         onPress={onOpenSettings}
-        style={({ pressed }) => [
-          styles.overflowMenuItem,
-          disabled ? styles.disabled : null,
-          pressed ? styles.pressed : null,
-        ]}
         testID="template-management-settings-menu-item"
-      >
-        <Text style={styles.overflowMenuItemTitle}>{SETTINGS_MENU_ITEM.label}</Text>
-        <Text style={styles.overflowMenuItemText}>{SETTINGS_MENU_ITEM.description}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="menuitem"
+      />
+      <TemplateOverflowMenuItem
+        description={RESET_DEFAULTS_MENU_ITEM.description}
         disabled={disabled}
+        label={RESET_DEFAULTS_MENU_ITEM.label}
         onPress={onRequestResetDefaultTemplates}
-        style={({ pressed }) => [
-          styles.overflowMenuItem,
-          disabled ? styles.disabled : null,
-          pressed ? styles.pressed : null,
-        ]}
         testID="template-management-reset-defaults-menu-item"
-      >
-        <Text style={styles.overflowMenuItemTitle}>{RESET_DEFAULTS_MENU_ITEM.label}</Text>
-        <Text style={styles.overflowMenuItemText}>{RESET_DEFAULTS_MENU_ITEM.description}</Text>
-      </Pressable>
+      />
     </View>
+  );
+}
+
+type TemplateOverflowMenuItemProps = {
+  description: string;
+  disabled: boolean;
+  label: string;
+  onPress: () => void;
+  testID: string;
+};
+
+function TemplateOverflowMenuItem({
+  description,
+  disabled,
+  label,
+  onPress,
+  testID,
+}: TemplateOverflowMenuItemProps) {
+  return (
+    <Pressable
+      accessibilityRole="menuitem"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.overflowMenuItem,
+        disabled ? styles.disabled : null,
+        pressed ? styles.pressed : null,
+      ]}
+      testID={testID}
+    >
+      <Text style={styles.overflowMenuItemTitle}>{label}</Text>
+      <Text style={styles.overflowMenuItemText}>{description}</Text>
+    </Pressable>
   );
 }
 

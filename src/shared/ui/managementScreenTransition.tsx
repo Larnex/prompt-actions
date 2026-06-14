@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
 export type ManagementTransitionDirection = 'forward' | 'back';
@@ -17,22 +17,29 @@ export function ManagementScreenTransition({
   direction,
   screenKey,
 }: ManagementScreenTransitionProps) {
-  const [progress] = useState(() => new Animated.Value(1));
+  const progress = useRef(new Animated.Value(1)).current;
   const previousScreenKey = useRef(screenKey);
 
   useEffect(() => {
     if (previousScreenKey.current === screenKey) {
-      return;
+      return undefined;
     }
 
     previousScreenKey.current = screenKey;
     progress.setValue(0);
-    Animated.timing(progress, {
+
+    const animation = Animated.timing(progress, {
       duration: TRANSITION_DURATION_MS,
       toValue: 1,
       useNativeDriver: true,
-    }).start();
-  }, [direction, progress, screenKey]);
+    });
+
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
+  }, [progress, screenKey]);
 
   const initialOffset = direction === 'forward' ? TRANSITION_DISTANCE : -TRANSITION_DISTANCE;
 
