@@ -10,7 +10,7 @@ import {
 describe('management app safe-area chrome', () => {
   it('starts screen content below the status-bar safe area', () => {
     expect(getManagementTabContentStyle({ bottom: 0, top: 24 })).toMatchObject({
-      paddingTop: 44,
+      paddingTop: 48,
     });
   });
 

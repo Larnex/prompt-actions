@@ -5,16 +5,17 @@ colors:
   background: '#3f413b'
   gradient-start: '#4a4441'
   gradient-end: '#3a423a'
-  glass-panel: 'rgba(49, 48, 48, 0.42)'
-  glass-card: 'rgba(252, 249, 248, 0.06)'
-  glass-input: 'rgba(255, 255, 255, 0.08)'
-  glass-border: 'rgba(255, 255, 255, 0.11)'
+  glass-panel: 'rgba(49, 48, 48, 0.4)'
+  glass-card: 'rgba(49, 48, 48, 0.3)'
+  glass-input: 'rgba(49, 48, 48, 0.4)'
+  glass-border: 'rgba(135, 115, 107, 0.1)'
   glass-border-subtle: 'rgba(255, 255, 255, 0.05)'
   text: '#fcf9f8'
-  text-muted: '#c8c6c2'
+  text-muted: '#e5e2de'
   text-subtle: '#94928f'
   primary: '#d17d56'
   primary-soft: '#ffb595'
+  primary-soft-wash: 'rgba(255, 181, 149, 0.14)'
   on-primary: '#4f1b00'
   success: '#166534'
   danger: '#b91c1c'
@@ -22,15 +23,15 @@ colors:
   danger-surface: '#fef2f2'
 typography:
   display:
-    fontSize: 46px
-    fontWeight: '900'
-    lineHeight: 54px
-    letterSpacing: -1.1px
+    fontSize: 48px
+    fontWeight: '700'
+    lineHeight: 56px
+    letterSpacing: -0.96px
   card-title:
-    fontSize: 27px
-    fontWeight: '800'
-    lineHeight: 34px
-    letterSpacing: -0.2px
+    fontSize: 28px
+    fontWeight: '600'
+    lineHeight: 36px
+    letterSpacing: 0px
   body-md:
     fontSize: 16px
     lineHeight: 24px
@@ -50,9 +51,9 @@ typography:
     fontWeight: '800'
 rounded:
   sm: 10px
-  md: 14px
+  md: 16px
   lg: 20px
-  fab: 18px
+  fab: 16px
   pill: 999px
 spacing:
   xs: 4px
@@ -61,14 +62,14 @@ spacing:
   lg: 16px
   xl: 20px
   xxl: 24px
-  screen-padding: 20px
+  screen-padding: 24px
   screen-bottom-padding: 36px
-  list-bottom-padding: 92px
+  list-bottom-padding: 96px
 controls:
   overflow-menu-button: 42px
-  search-height: 56px
+  search-height: 64px
   fab-size: 64px
-  template-row-min-height: 116px
+  template-row-min-height: 124px
 ---
 
 ## Brand & Style
@@ -91,33 +92,34 @@ Text is warm off-white (`#fcf9f8`) with muted neutral tiers:
 
 Panels and rows use translucent glass fills:
 
-- Top app bar / menu: `rgba(49, 48, 48, 0.42)`
-- Cards / confirmations: `rgba(252, 249, 248, 0.06)`
-- Inputs: `rgba(255, 255, 255, 0.08)`
-- Borders: `rgba(255, 255, 255, 0.11)`
+- Top app bar / menu: `rgba(49, 48, 48, 0.4)`
+- Cards / confirmations: `rgba(49, 48, 48, 0.3)`
+- Inputs: `rgba(49, 48, 48, 0.4)`
+- Borders: `rgba(135, 115, 107, 0.1)`
 
 ## Typography
 
 The main screen currently relies on platform fonts and explicit sizes/weights rather than custom font families.
 
-- Main heading: 46px / 54px, weight 900, tight negative tracking.
-- Template row title: 27px / 34px, weight 800.
+- Main heading: 48px / 56px, weight 700, tight negative tracking.
+- Template row title: 28px / 36px, weight 600.
 - Body copy and previews: 16px / 24px.
 - Supporting labels: 12px, weight 700, uppercase with 0.4px tracking.
 - Menu and panel titles: bold 14–16px text.
 
-Use heavy weights intentionally. The current home screen is more assertive than a light editorial spec.
+Use lighter editorial weights on the home screen to mirror the HTML prototype; keep heavier weights for utility labels, menus, and confirmations.
 
 ## Layout & Spacing
 
-The spacing scale is 4/8/12/16/20/24px. The main scroll content uses 20px screen padding with safe-area top inset added, and 36px base bottom padding with safe-area bottom inset added.
+The spacing scale is 4/8/12/16/20/24px. The main scroll content uses 24px screen padding with safe-area top inset added, and 36px base bottom padding with safe-area bottom inset added.
 
 Main screen rhythm:
 
 - Root stack gap: 24px.
 - Top app bar padding: 8px.
+- Hero top offset: 32px.
 - Hero internal gap: 8px.
-- Template list row gap: 12px.
+- Template list row gap: 16px.
 - Template row internal gap: 12px.
 - Template row padding: 20px.
 - Search input left/right padding: 20px.
@@ -128,9 +130,9 @@ Main screen rhythm:
 Shapes are rounded but not fully organic:
 
 - Small menu item radius: 10px.
-- Standard cards, rows, search shell, confirmation panels: 14px.
+- Standard cards, rows, search shell, confirmation panels: 16px.
 - Top app bar: 20px.
-- Floating action button: 18px.
+- Floating action button: 16px.
 - Icon buttons and toggles: pill radius.
 
 ## Components
@@ -145,11 +147,11 @@ Large display heading followed by muted helper text and uppercase summary metada
 
 ### Search
 
-A 56px-tall translucent input shell with leading search icon, 14px radius, 20px side padding, and off-white input text.
+A 64px-tall translucent input shell with leading search icon, 16px radius, 16–24px side padding, and off-white input text.
 
 ### Template Rows
 
-Rows are translucent cards with a subtle white border, 14px radius, 20px padding, minimum height of 116px, and a soft dark shadow. Title uses the large 27px row-title style; preview uses 16px body text.
+Rows are translucent cards with a subtle outline-tinted border, 16px radius, 20px padding, minimum height of 124px, and a soft dark shadow. Title uses the large 28px row-title style; preview uses 16px body text.
 
 ### Popup Toggle
 
@@ -157,7 +159,7 @@ A 42px pill/circle icon button. Enabled state adds a soft clay tint: `rgba(255, 
 
 ### Floating Action Button
 
-A fixed 64x64 clay square button with 18px radius, screen bottom-right placement, bottom safe-area offset, dark clay icon, and clay-colored shadow. It stays visible while the template list scrolls.
+A fixed 64x64 clay square button with 16px radius, screen bottom-right placement, bottom safe-area offset, dark clay icon, and clay-colored shadow. It stays visible while the template list scrolls.
 
 ### Status and Error States
 

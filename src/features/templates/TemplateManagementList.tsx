@@ -2,7 +2,20 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, EmptyState, SearchField, colors, controls, radii, spacing, typography } from '../../shared/ui';
+import {
+  Button,
+  EmptyState,
+  SearchField,
+  colors,
+  controls,
+  layout,
+  opacity,
+  radii,
+  scale,
+  shadows,
+  spacing,
+  typography,
+} from '../../shared/ui';
 import { getTemplateBodyPreview } from './templateBodyPreview';
 import { getTemplateManagementListModel } from './templateManagementListModel';
 import type { PromptTemplate } from './templateTypes';
@@ -67,7 +80,7 @@ export function TemplateManagementList({
         ]}
         testID="template-management-overflow-menu-button"
       >
-        <MaterialIcons color={colors.textMuted} name="more-vert" size={24} />
+        <MaterialIcons color={colors.textMuted} name="more-vert" size={controls.iconMd} />
       </Pressable>
 
       {isOverflowMenuOpen ? (
@@ -110,7 +123,7 @@ export function TemplateManagementList({
       ) : null}
 
       <View style={styles.searchShell}>
-        <MaterialIcons color={colors.textSubtle} name="search" size={24} style={styles.searchIcon} />
+        <MaterialIcons color={colors.textSubtle} name="search" size={controls.iconMd} style={styles.searchIcon} />
         <SearchField
           label="Search templates"
           onChangeText={setSearchQuery}
@@ -210,7 +223,7 @@ function TemplateCompactRow({
       testID="template-management-card"
     >
       <View style={styles.rowTextColumn}>
-        <Text numberOfLines={1} style={styles.templateTitle}>
+        <Text style={styles.templateTitle}>
           {template.title}
         </Text>
         <Text numberOfLines={2} style={styles.bodyPreview}>
@@ -237,7 +250,7 @@ function TemplateCompactRow({
         <MaterialIcons
           color={template.isEnabledInPopup ? colors.primarySoft : colors.textSubtle}
           name="open-in-new"
-          size={24}
+          size={controls.iconMd}
         />
       </Pressable>
     </Pressable>
@@ -252,24 +265,27 @@ const styles = StyleSheet.create({
   },
   overflowMenuButton: {
     alignItems: 'center',
-    alignSelf: 'flex-end',
     backgroundColor: colors.glassPanel,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: colors.glassBorderSubtle,
     borderRadius: radii.pill,
     borderWidth: 1,
     height: controls.overflowMenuButton,
     justifyContent: 'center',
+    position: 'absolute',
+    right: 0,
+    top: 0,
     width: controls.overflowMenuButton,
+    zIndex: layout.overlayControlZIndex,
   },
   hero: {
     gap: spacing.sm,
-    marginTop: spacing.sm,
+    marginTop: layout.homeHeroTopOffset,
   },
   heading: {
     color: colors.text,
     fontSize: typography.display,
-    fontWeight: '900',
-    letterSpacing: -1.1,
+    fontWeight: '700',
+    letterSpacing: -0.96,
     lineHeight: typography.displayLineHeight,
   },
   helperText: {
@@ -285,17 +301,20 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   overflowMenu: {
-    alignSelf: 'flex-end',
     backgroundColor: colors.glassPanel,
     borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     maxWidth: 340,
     padding: spacing.xs,
-    shadowColor: '#000000',
-    shadowOffset: { height: 10, width: 0 },
-    shadowOpacity: 0.24,
-    shadowRadius: 24,
+    position: 'absolute',
+    right: 0,
+    shadowColor: shadows.menu.color,
+    shadowOffset: shadows.menu.offset,
+    shadowOpacity: shadows.menu.opacity,
+    shadowRadius: shadows.menu.radius,
+    top: layout.overflowMenuTopOffset,
+    zIndex: layout.overflowMenuZIndex,
   },
   overflowMenuItem: {
     borderRadius: radii.sm,
@@ -339,10 +358,12 @@ const styles = StyleSheet.create({
   searchShell: {
     alignItems: 'center',
     backgroundColor: colors.glassInput,
+    borderColor: colors.glassBorder,
     borderRadius: radii.md,
+    borderWidth: 1,
     flexDirection: 'row',
     minHeight: controls.searchHeight,
-    paddingLeft: spacing.xl,
+    paddingLeft: spacing.lg,
   },
   searchIcon: {
     marginRight: spacing.sm,
@@ -359,7 +380,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xl,
   },
   rowList: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   templateRow: {
     alignItems: 'flex-start',
@@ -371,17 +392,17 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: controls.templateRowMinHeight,
     padding: spacing.xl,
-    shadowColor: '#000000',
-    shadowOffset: { height: 4, width: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
+    shadowColor: shadows.templateRow.color,
+    shadowOffset: shadows.templateRow.offset,
+    shadowOpacity: shadows.templateRow.opacity,
+    shadowRadius: shadows.templateRow.radius,
   },
   disabled: {
-    opacity: 0.55,
+    opacity: opacity.disabled,
   },
   pressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.99 }],
+    opacity: opacity.pressed,
+    transform: [{ scale: scale.pressed }],
   },
   rowTextColumn: {
     flex: 1,
@@ -391,8 +412,8 @@ const styles = StyleSheet.create({
   templateTitle: {
     color: colors.text,
     fontSize: typography.cardTitle,
-    fontWeight: '800',
-    letterSpacing: -0.2,
+    fontWeight: '600',
+    letterSpacing: 0,
     lineHeight: typography.cardTitleLineHeight,
   },
   bodyPreview: {
@@ -408,6 +429,6 @@ const styles = StyleSheet.create({
     width: controls.overflowMenuButton,
   },
   popupToggleOn: {
-    backgroundColor: 'rgba(255, 181, 149, 0.14)',
+    backgroundColor: colors.primarySoftWash,
   },
 });

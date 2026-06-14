@@ -6,16 +6,17 @@
   --color-pa-background: #3f413b;
   --color-pa-gradient-start: #4a4441;
   --color-pa-gradient-end: #3a423a;
-  --color-pa-glass-panel: rgba(49, 48, 48, 0.42);
-  --color-pa-glass-card: rgba(252, 249, 248, 0.06);
-  --color-pa-glass-input: rgba(255, 255, 255, 0.08);
-  --color-pa-glass-border: rgba(255, 255, 255, 0.11);
+  --color-pa-glass-panel: rgba(49, 48, 48, 0.4);
+  --color-pa-glass-card: rgba(49, 48, 48, 0.3);
+  --color-pa-glass-input: rgba(49, 48, 48, 0.4);
+  --color-pa-glass-border: rgba(135, 115, 107, 0.1);
   --color-pa-glass-border-subtle: rgba(255, 255, 255, 0.05);
   --color-pa-text: #fcf9f8;
-  --color-pa-text-muted: #c8c6c2;
+  --color-pa-text-muted: #e5e2de;
   --color-pa-text-subtle: #94928f;
   --color-pa-primary: #d17d56;
   --color-pa-primary-soft: #ffb595;
+  --color-pa-primary-soft-wash: rgba(255, 181, 149, 0.14);
   --color-pa-on-primary: #4f1b00;
   --color-pa-success: #166534;
   --color-pa-danger: #b91c1c;
@@ -23,9 +24,9 @@
   --color-pa-danger-surface: #fef2f2;
 
   --radius-pa-sm: 10px;
-  --radius-pa-md: 14px;
+  --radius-pa-md: 16px;
   --radius-pa-lg: 20px;
-  --radius-pa-fab: 18px;
+  --radius-pa-fab: 16px;
   --radius-pa-pill: 999px;
 
   --spacing-pa-xs: 4px;

@@ -5,7 +5,7 @@ import { colors } from './tokens';
 const TAB_BAR_BASE_HEIGHT = 68;
 const TAB_BAR_BASE_PADDING_BOTTOM = 10;
 const TAB_BAR_PADDING_TOP = 8;
-const TAB_CONTENT_BASE_PADDING = 20;
+const TAB_CONTENT_BASE_PADDING = 24;
 const TAB_CONTENT_BASE_PADDING_BOTTOM = 36;
 
 export function getManagementKeyboardAvoidingBehavior(os: string): 'height' | 'position' | 'padding' | undefined {

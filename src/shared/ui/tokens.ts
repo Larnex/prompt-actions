@@ -2,16 +2,17 @@ export const colors = {
   background: '#3f413b',
   gradientStart: '#4a4441',
   gradientEnd: '#3a423a',
-  glassPanel: 'rgba(49, 48, 48, 0.42)',
-  glassCard: 'rgba(252, 249, 248, 0.06)',
-  glassInput: 'rgba(255, 255, 255, 0.08)',
-  glassBorder: 'rgba(255, 255, 255, 0.11)',
+  glassPanel: 'rgba(49, 48, 48, 0.4)',
+  glassCard: 'rgba(49, 48, 48, 0.3)',
+  glassInput: 'rgba(49, 48, 48, 0.4)',
+  glassBorder: 'rgba(135, 115, 107, 0.1)',
   glassBorderSubtle: 'rgba(255, 255, 255, 0.05)',
   text: '#fcf9f8',
-  textMuted: '#c8c6c2',
+  textMuted: '#e5e2de',
   textSubtle: '#94928f',
   primary: '#d17d56',
   primarySoft: '#ffb595',
+  primarySoftWash: 'rgba(255, 181, 149, 0.14)',
   onPrimary: '#4f1b00',
   success: '#166534',
   danger: '#b91c1c',
@@ -29,24 +30,55 @@ export const spacing = {
   lg: 16,
   xl: 20,
   xxl: 24,
-  screenPadding: 20,
+  screenPadding: 24,
   screenBottomPadding: 36,
-  listBottomPadding: 92,
+  listBottomPadding: 96,
+} as const;
+
+export const layout = {
+  homeHeroTopOffset: 32,
+  overflowMenuTopOffset: 50,
+  overflowMenuZIndex: 3,
+  overlayControlZIndex: 2,
+} as const;
+
+export const opacity = {
+  disabled: 0.55,
+  pressed: 0.78,
+} as const;
+
+export const scale = {
+  pressed: 0.99,
+} as const;
+
+export const shadows = {
+  menu: {
+    color: '#000000',
+    offset: { height: 10, width: 0 },
+    opacity: 0.24,
+    radius: 24,
+  },
+  templateRow: {
+    color: '#000000',
+    offset: { height: 4, width: 0 },
+    opacity: 0.1,
+    radius: 30,
+  },
 } as const;
 
 export const radii = {
   sm: 10,
-  md: 14,
+  md: 16,
   lg: 20,
-  fab: 18,
+  fab: 16,
   pill: 999,
 } as const;
 
 export const typography = {
-  display: 46,
-  displayLineHeight: 54,
-  cardTitle: 27,
-  cardTitleLineHeight: 34,
+  display: 48,
+  displayLineHeight: 56,
+  cardTitle: 28,
+  cardTitleLineHeight: 36,
   bodyMd: 16,
   bodyMdLineHeight: 24,
   bodySm: 14,
@@ -58,7 +90,9 @@ export const typography = {
 
 export const controls = {
   overflowMenuButton: 42,
-  searchHeight: 56,
+  searchHeight: 64,
   fabSize: 64,
-  templateRowMinHeight: 116,
+  iconMd: 24,
+  iconLg: 32,
+  templateRowMinHeight: 124,
 } as const;

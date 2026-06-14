@@ -5,6 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { TemplatesScreen } from './src/features/templates';
 import {
+  colors,
   getManagementKeyboardAvoidingBehavior,
   getManagementTabContentStyle,
 } from './src/shared/ui';
@@ -18,7 +19,7 @@ function ManagementApp() {
       behavior={getManagementKeyboardAvoidingBehavior(Platform.OS)}
       style={styles.container}
     >
-      <StatusBar backgroundColor="#3f413b" barStyle="light-content" />
+      <StatusBar backgroundColor={colors.gradientStart} barStyle="light-content" />
       <TemplatesScreen contentContainerStyle={contentContainerStyle} />
     </KeyboardAvoidingView>
   );
@@ -34,7 +35,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#3f413b',
+    backgroundColor: colors.gradientStart,
     flex: 1,
   },
 });
