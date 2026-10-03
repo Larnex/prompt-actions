@@ -6,13 +6,7 @@ export { TemplatesScreen } from './TemplatesScreen';
 export { getTemplateBodyPreview } from './templateBodyPreview';
 export { filterTemplates } from './templateFilters';
 export { groupTemplatesByPopupVisibility, type TemplatePopupVisibilityGroup } from './templateGrouping';
-export {
-  generatePromptFromTemplate,
-  interpolateSelection,
-  SELECTION_VARIABLE,
-  templateIncludesSelectionVariable,
-  type PromptInterpolationResult,
-} from './templateInterpolation';
+export { SELECTION_VARIABLE } from './templateInterpolation';
 export { duplicatePromptTemplate } from './templateDuplicateActions';
 export {
   createPromptTemplateFromDraft,

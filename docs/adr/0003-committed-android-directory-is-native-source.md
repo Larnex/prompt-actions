@@ -12,5 +12,5 @@ The native Android popup lives in the committed `android/` directory and is main
 
 - `npx expo prebuild --clean` is destructive here: it would replace the popup with a vanilla template. Recover with `git checkout android`. Do not run it.
 - Expo SDK / React Native upgrades no longer regenerate native files. Upgrade dependencies (`npm install expo@^N`, `npx expo install --fix`, `npx expo-doctor`), then apply the native diff from Expo's native project upgrade helper (https://docs.expo.dev/bare/upgrade/) to `android/` by hand, one SDK at a time.
-- Native values (`versionCode`, `versionName`, application id) are owned by `android/app/build.gradle`.
+- `versionName` and the application id are owned by `android/app/build.gradle`. `versionCode` is owned by EAS (`appVersionSource: remote` with `autoIncrement` in `eas.json`); the `versionCode` in `build.gradle` is not authoritative for EAS builds.
 - Source-text tests such as `src/features/native/aiHandoffTargets.test.ts` read the committed `android/` files.

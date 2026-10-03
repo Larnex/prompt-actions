@@ -75,9 +75,15 @@ export function aiHandoffTargetSettingToRow(
 
 export function aiHandoffTargetSettingFromRow(
   row: AiHandoffTargetSettingRow,
-): AiHandoffTargetSetting {
+): AiHandoffTargetSetting | null {
+  const id = parseAiHandoffTargetId(row.id);
+
+  if (id === null) {
+    return null;
+  }
+
   return {
-    id: normalizeAiHandoffTargetId(row.id),
+    id,
     label: row.label,
     packageName: row.package_name,
     fallbackBehavior: normalizeFallbackBehavior(row.fallback_behavior),
@@ -87,12 +93,12 @@ export function aiHandoffTargetSettingFromRow(
   };
 }
 
-function normalizeAiHandoffTargetId(id: string): AiHandoffTargetId {
+function parseAiHandoffTargetId(id: string): AiHandoffTargetId | null {
   if (id === 'chatgpt' || id === 'claude' || id === 'gemini') {
     return id;
   }
 
-  return 'chatgpt';
+  return null;
 }
 
 function normalizeFallbackBehavior(fallbackBehavior: string): AiHandoffFallbackBehavior {

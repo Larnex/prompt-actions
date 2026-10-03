@@ -54,7 +54,7 @@ jobs:
             build=false
             changed="$(git diff --name-only HEAD^1 HEAD)"
             echo "$changed"
-            if echo "$changed" | grep -qE '^(android/|package\.json$|package-lock\.json$|app\.json$|eas\.json$|\.github/workflows/ci\.yml$)'; then
+            if echo "$changed" | grep -qE '^(android/|contracts/|package\.json$|package-lock\.json$|app\.json$|eas\.json$|\.github/workflows/ci\.yml$)'; then
               build=true
             fi
           fi
@@ -79,9 +79,11 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             args+=(--skip-android)
             gap="$gap The full Android debug APK build runs on master pushes, not on pull requests."
-            if [ "$NATIVE_CHANGED" = "true" ]; then
-              args+=(--command "Android unit tests::npm run validate:android:unit")
-            fi
+          fi
+          # Run the Android unit tests (incl. the native contract test) whenever native files
+          # or contracts/ changed; master pushes always count as changed.
+          if [ "$NATIVE_CHANGED" = "true" ]; then
+            args+=(--command "Android unit tests::npm run validate:android:unit")
           fi
           npm run validate:report -- "${args[@]}" \
             --command "Whitespace check::git diff --check" \

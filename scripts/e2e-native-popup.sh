@@ -114,7 +114,19 @@ adb -s "$DEVICE" shell "am start -W \
   --ez android.intent.extra.PROCESS_TEXT_READONLY true \
   -n $ACTIVITY"
 
+# Bootstrap default template titles come from the shared native contract, so flows never hard-code them.
+# Exposes DEFAULT_TEMPLATE_TITLE_1..N (1-based, in contract order) to Maestro flows.
+TITLE_ENV_ARGS=()
+while IFS= read -r env_arg; do
+  TITLE_ENV_ARGS+=(-e "$env_arg")
+done < <(node -e '
+const contract = require("./contracts/native-shared.json");
+contract.defaultPromptTemplates.forEach((template, index) => {
+  console.log(`DEFAULT_TEMPLATE_TITLE_${index + 1}=${template.title}`);
+});
+')
+
 echo "Running Maestro flow: $FLOW"
-maestro test --device "$DEVICE" --debug-output "$OUT_DIR" "$FLOW"
+maestro test --device "$DEVICE" --debug-output "$OUT_DIR" "${TITLE_ENV_ARGS[@]}" "$FLOW"
 
 echo "Native popup E2E scenario '$SCENARIO' passed. Artifacts: $OUT_DIR"
