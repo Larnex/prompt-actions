@@ -25,6 +25,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Two commits so a PR merge commit can be diffed against its base (HEAD^1).
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -38,6 +41,26 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Official Gradle action. Caches ~/.gradle (wrapper, dependencies). On pull requests
+      # the cache is read-only; it is written by runs on the default branch.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Detect native changes
+        id: native
+        run: |
+          build=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            build=false
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+            echo "$changed"
+            if echo "$changed" | grep -qE '^(android/|package\.json$|package-lock\.json$|app\.json$|eas\.json$|\.github/workflows/ci\.yml$)'; then
+              build=true
+            fi
+          fi
+          echo "build_android=$build" >> "$GITHUB_OUTPUT"
+          echo "Android debug build: $build"
+
       - name: Install dependencies
         run: npm ci
 
@@ -45,12 +68,19 @@ jobs:
         run: df -h / && free -m && nproc
 
       - name: Generate validation report
-        run: >-
-          npm run validate:report --
-          --all
-          --command "Whitespace check::git diff --check"
-          --manual-status "Not run in baseline CI. This workflow does not run an Android emulator, source-app selected-text checks, clipboard/share payload checks, or AI handoff checks."
-          --known-gap "Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android debug build, and whitespace checks run."
+        env:
+          BUILD_ANDROID: ${{ steps.native.outputs.build_android }}
+        run: |
+          args=(--all)
+          gap="Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android debug build, and whitespace checks run."
+          if [ "$BUILD_ANDROID" != "true" ]; then
+            args+=(--skip-android)
+            gap="$gap The Android debug build was skipped because this pull request does not change native, dependency, or CI files."
+          fi
+          npm run validate:report -- "${args[@]}" \
+            --command "Whitespace check::git diff --check" \
+            --manual-status "Not run in baseline CI. This workflow does not run an Android emulator, source-app selected-text checks, clipboard/share payload checks, or AI handoff checks." \
+            --known-gap "$gap"
 
       - name: Report runner resources (after build)
         if: always()
