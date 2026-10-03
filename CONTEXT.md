@@ -11,6 +11,7 @@ Prompt Actions has two surfaces:
    - Main selected-text activity: `ProcessTextPopupActivity.kt`.
    - Manifest route: `ACTION_PROCESS_TEXT` / `text/plain` targets `.ProcessTextPopupActivity`.
    - Must not require React Native bridge startup for the selected-text flow.
+   - `android/` is committed, hand-maintained source (not generated). Never run `expo prebuild`; see `docs/adr/0003-committed-android-directory-is-native-source.md`.
 
 2. React Native management app
    - Entry: `App.tsx`.
