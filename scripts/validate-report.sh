@@ -148,9 +148,11 @@ fi
 if [ "$RUN_ALL" -eq 1 ]; then
   run_command "Expo config validation" "npm run validate:config"
   run_command "Android debug build" "npm run validate:android"
+  run_command "Android unit tests" "npm run validate:android:test"
 else
   append_record "Expo config validation" "npm run validate:config" "skipped" "" ""
   append_record "Android debug build" "npm run validate:android" "skipped" "" ""
+  append_record "Android unit tests" "npm run validate:android:test" "skipped" "" ""
 fi
 
 if [ "${#EXTRA_COMMANDS[@]}" -gt 0 ]; then

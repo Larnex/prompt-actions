@@ -32,11 +32,25 @@ describe('ai handoff target row conversion', () => {
     expect(aiHandoffTargetSettingFromRow(row)).toEqual(target);
   });
 
-  it('normalizes unknown row values to safe defaults', () => {
+  it('drops rows with unknown target ids', () => {
     expect(
       aiHandoffTargetSettingFromRow({
         id: 'unknown',
         label: 'Unknown',
+        package_name: null,
+        fallback_behavior: 'copy-open-app',
+        is_enabled: 1,
+        sort_order: 99,
+        updated_at: '2026-06-04T00:00:00.000Z',
+      }),
+    ).toBeNull();
+  });
+
+  it('normalizes unknown fallback behavior to a safe default', () => {
+    expect(
+      aiHandoffTargetSettingFromRow({
+        id: 'gemini',
+        label: 'Gemini',
         package_name: null,
         fallback_behavior: 'bad-value',
         is_enabled: 0,
@@ -44,8 +58,8 @@ describe('ai handoff target row conversion', () => {
         updated_at: '2026-06-04T00:00:00.000Z',
       }),
     ).toEqual({
-      id: 'chatgpt',
-      label: 'Unknown',
+      id: 'gemini',
+      label: 'Gemini',
       packageName: null,
       fallbackBehavior: 'copy-open-app',
       isEnabled: false,

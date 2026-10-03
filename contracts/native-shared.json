@@ -1,0 +1,63 @@
+{
+  "selectionPlaceholder": "{{selection}}",
+  "database": {
+    "name": "prompt-actions.db",
+    "promptTemplatesTable": {
+      "name": "prompt_templates",
+      "requiredColumns": ["id", "title", "body", "is_enabled_in_popup", "sort_order"]
+    },
+    "aiHandoffTargetsTable": {
+      "name": "ai_handoff_targets",
+      "requiredColumns": ["id", "is_enabled"]
+    }
+  },
+  "defaultPromptTemplates": [
+    {
+      "id": "default-reading-summarize",
+      "title": "Summarize",
+      "body": "Summarize the selected text clearly. Include the main idea, key supporting points, and any useful caveats.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 10,
+      "isEnabledInPopup": true
+    },
+    {
+      "id": "default-study-notes",
+      "title": "Turn into study notes",
+      "body": "Turn the selected text into concise study notes. Use headings, bullets, and define important terms.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 20,
+      "isEnabledInPopup": true
+    },
+    {
+      "id": "default-writing-rewrite-clearly",
+      "title": "Rewrite clearly",
+      "body": "Rewrite the selected text so it is clearer and easier to read. Preserve the original meaning and avoid adding unsupported details.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 30,
+      "isEnabledInPopup": true
+    },
+    {
+      "id": "default-thinking-critique-arguments",
+      "title": "Critique arguments",
+      "body": "Critique the selected text. Identify its main claims, assumptions, weak points, and possible counterarguments.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 40,
+      "isEnabledInPopup": true
+    },
+    {
+      "id": "default-coding-explain-code",
+      "title": "Explain code",
+      "body": "Explain the selected code or technical text. Describe what it does, important details, and any potential issues.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 50,
+      "isEnabledInPopup": true
+    },
+    {
+      "id": "default-translation-translate",
+      "title": "Translate",
+      "body": "Translate the selected text into natural English. If it is already English, explain the meaning in simpler wording.\n\nSelected text:\n{{selection}}",
+      "sortOrder": 60,
+      "isEnabledInPopup": true
+    }
+  ],
+  "aiTargets": [
+    { "id": "chatgpt", "packageName": "com.openai.chatgpt", "defaultEnabled": true },
+    { "id": "claude", "packageName": "com.anthropic.claude", "defaultEnabled": true },
+    { "id": "gemini", "packageName": "com.google.android.apps.bard", "defaultEnabled": true }
+  ]
+}

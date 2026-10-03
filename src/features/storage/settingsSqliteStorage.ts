@@ -140,7 +140,10 @@ async function setAiHandoffTargetEnabledWithDatabase(
 
 function normalizeAiTargetRows(rows: AiHandoffTargetSettingRow[]): AiHandoffTargetSetting[] {
   if (rows.length > 0) {
-    return rows.map(aiHandoffTargetSettingFromRow);
+    return rows.flatMap((row) => {
+      const target = aiHandoffTargetSettingFromRow(row);
+      return target === null ? [] : [target];
+    });
   }
 
   return DEFAULT_AI_HANDOFF_TARGET_SETTINGS;

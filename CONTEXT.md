@@ -20,11 +20,12 @@ Prompt Actions has two surfaces:
 
 ## Important modules
 
-- `src/features/templates/` — template types, defaults, interpolation, grouping/filtering, editor helpers, management UI.
+- `src/features/templates/` — template types, defaults, selection variable, grouping/filtering, editor helpers, management UI.
 - `src/features/storage/` — SQLite-backed template/settings storage contracts and adapters.
 - History / saved generated prompts are deferred from the MVP and should not have user-facing storage or UI workflows.
 - `src/features/settings/` — settings display helpers and UI, including AI target settings.
 - `android/app/src/main/java/com/promptactions/app/` — native popup, template rendering, shared storage readers, AI target detection, fallback templates.
+- `contracts/native-shared.json` — facts the app and native popup must agree on; verified by `src/features/native/nativeSharedContract.test.ts` and `NativeSharedContractTest.kt`.
 - `e2e/maestro/` — Maestro smoke flows; treat as behavioral contracts.
 
 ## Storage notes
@@ -46,6 +47,7 @@ Common checks:
 - `npm run validate:all` — local validation + Expo config + Android debug build.
 - `npm run validate:report` — generate AI-readable validation report.
 - `npm run validate:android` — Gradle debug build.
+- `npm run validate:android:test` — Kotlin JVM unit tests (includes the native contract test).
 - `npm run release:readiness` — automated gate plus explicit manual gaps.
 
 E2E/UI checks:
@@ -81,3 +83,11 @@ _Avoid_: Settings tab, standalone home section
 **AI handoff target**:
 An installed AI app destination that can receive a generated prompt through an explicit user action. It can be enabled or hidden in Settings, but opening it still requires an explicit action from the generated-prompt preview.
 _Avoid_: Auto-submit target, model integration, placeholder target
+
+**Native contract**:
+The shared file (`contracts/native-shared.json`) of facts the app and the native popup must agree on. TypeScript and Kotlin keep their own constants; tests on both sides verify them against it.
+_Avoid_: Codegen schema
+
+**Bootstrap defaults**:
+What the popup shows when the database is missing. Equal to the default prompt templates and default AI handoff targets.
+_Avoid_: Fallback templates, hardcoded templates
