@@ -59,7 +59,7 @@ jobs:
             fi
           fi
           echo "build_android=$build" >> "$GITHUB_OUTPUT"
-          echo "Android debug build: $build"
+          echo "Native files changed: $build"
 
       - name: Install dependencies
         run: npm ci
@@ -69,13 +69,19 @@ jobs:
 
       - name: Generate validation report
         env:
-          BUILD_ANDROID: ${{ steps.native.outputs.build_android }}
+          NATIVE_CHANGED: ${{ steps.native.outputs.build_android }}
         run: |
+          # master pushes: full debug APK build (compiles all native code).
+          # Pull requests: skip it; if native files changed, compile Kotlin and run the
+          # Android unit tests instead (no C++ compile, much faster).
           args=(--all)
-          gap="Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android debug build, and whitespace checks run."
-          if [ "$BUILD_ANDROID" != "true" ]; then
+          gap="Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android checks, and whitespace checks run."
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             args+=(--skip-android)
-            gap="$gap The Android debug build was skipped because this pull request does not change native, dependency, or CI files."
+            gap="$gap The full Android debug APK build runs on master pushes, not on pull requests."
+            if [ "$NATIVE_CHANGED" = "true" ]; then
+              args+=(--command "Android unit tests::npm run validate:android:unit")
+            fi
           fi
           npm run validate:report -- "${args[@]}" \
             --command "Whitespace check::git diff --check" \
