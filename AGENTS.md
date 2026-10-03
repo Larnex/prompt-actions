@@ -36,6 +36,7 @@ Android rules:
 
 - When touching native Android files, explain the manifest/activity changes.
 - Do not rely on undocumented ChatGPT deep links as a core feature.
+- `android/` is committed source of truth, not generated output. Edit it directly and never run `expo prebuild` (it would overwrite the popup). See `docs/adr/0003-committed-android-directory-is-native-source.md`.
 
 Validation rules:
 

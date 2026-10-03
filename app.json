@@ -9,7 +9,6 @@
     "newArchEnabled": true,
     "android": {
       "package": "com.promptactions.app"
-    },
-    "plugins": ["./plugins/withPromptActionsAndroid"]
+    }
   }
 }

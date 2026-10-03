@@ -13,23 +13,23 @@ if (!readFileSync || !join) {
   throw new Error('Node file helpers are unavailable.');
 }
 
-const pluginSource = readFileSync(join(process.cwd(), 'plugins/withPromptActionsAndroid.js'), 'utf8');
-const aiTargetDetectorSource = readFileSync(join(process.cwd(), 'plugins/android/AiTargetDetector.kt'), 'utf8');
-const processTextPopupSource = readFileSync(join(process.cwd(), 'plugins/android/ProcessTextPopupActivity.kt'), 'utf8');
-const sharedAiHandoffSettingsSource = readFileSync(
-  join(process.cwd(), 'plugins/android/SharedAiHandoffSettingsStorage.kt'),
-  'utf8',
-);
+const nativeSourceDirectory = 'android/app/src/main/java/com/promptactions/app';
+const readNativeFile = (relativePath: string): string => readFileSync(join(process.cwd(), relativePath), 'utf8');
+
+const manifestSource = readNativeFile('android/app/src/main/AndroidManifest.xml');
+const stringsSource = readNativeFile('android/app/src/main/res/values/strings.xml');
+const mainApplicationSource = readNativeFile(`${nativeSourceDirectory}/MainApplication.kt`);
+const aiTargetDetectorSource = readNativeFile(`${nativeSourceDirectory}/AiTargetDetector.kt`);
+const processTextPopupSource = readNativeFile(`${nativeSourceDirectory}/ProcessTextPopupActivity.kt`);
+const sharedAiHandoffSettingsSource = readNativeFile(`${nativeSourceDirectory}/SharedAiHandoffSettingsStorage.kt`);
 
 describe('native AI handoff targets', () => {
   it('registers Claude and Gemini as installed functional Android handoff targets', () => {
-    expect(pluginSource).toContain('PromptActionsAiTargetsModule.kt');
-    expect(pluginSource).toContain('SharedAiHandoffSettingsStorage.kt');
-    expect(pluginSource).toContain('PromptActionsPackage()');
-    expect(pluginSource).toContain("'com.anthropic.claude'");
-    expect(pluginSource).toContain("'com.google.android.apps.bard'");
-    expect(pluginSource).toContain('process_text_handoff_claude_action');
-    expect(pluginSource).toContain('process_text_handoff_gemini_action');
+    expect(mainApplicationSource).toContain('PromptActionsPackage()');
+    expect(manifestSource).toContain('android:name="com.anthropic.claude"');
+    expect(manifestSource).toContain('android:name="com.google.android.apps.bard"');
+    expect(stringsSource).toContain('name="process_text_handoff_claude_action"');
+    expect(stringsSource).toContain('name="process_text_handoff_gemini_action"');
     expect(aiTargetDetectorSource).toContain('CLAUDE');
     expect(aiTargetDetectorSource).toContain('GEMINI');
     expect(aiTargetDetectorSource).toContain('com.anthropic.claude');
