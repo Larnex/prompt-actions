@@ -13,6 +13,8 @@ permissions:
 env:
   CI: true
   EXPO_NO_TELEMETRY: 1
+  # Build native code for the emulator architecture only (default builds four).
+  ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
 
 jobs:
   baseline:
@@ -39,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Report runner resources (before build)
+        run: df -h / && free -m && nproc
+
       - name: Generate validation report
         run: >-
           npm run validate:report --
@@ -46,6 +51,10 @@ jobs:
           --command "Whitespace check::git diff --check"
           --manual-status "Not run in baseline CI. This workflow does not run an Android emulator, source-app selected-text checks, clipboard/share payload checks, or AI handoff checks."
           --known-gap "Baseline CI intentionally skips device/emulator E2E and UI snapshots; only deterministic local validation, Expo config, Android debug build, and whitespace checks run."
+
+      - name: Report runner resources (after build)
+        if: always()
+        run: df -h / && free -m
 
       - name: Upload validation artifacts on failure
         if: failure()

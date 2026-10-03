@@ -43,6 +43,9 @@ jobs:
 
       - name: Build Android debug APK
         run: npm run validate:android
+        env:
+          # The emulator below is x86_64; skip the other three architectures.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
 
       - name: Run emulator E2E smoke tests
         uses: reactivecircus/android-emulator-runner@v2
