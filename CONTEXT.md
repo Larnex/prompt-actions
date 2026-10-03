@@ -47,7 +47,7 @@ Common checks:
 - `npm run validate:all` — local validation + Expo config + Android debug build.
 - `npm run validate:report` — generate AI-readable validation report.
 - `npm run validate:android` — Gradle debug build.
-- `npm run validate:android:test` — Kotlin JVM unit tests (includes the native contract test).
+- `npm run validate:android:unit` — Kotlin JVM unit tests (includes the native contract test).
 - `npm run release:readiness` — automated gate plus explicit manual gaps.
 
 E2E/UI checks:

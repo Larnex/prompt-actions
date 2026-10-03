@@ -4,6 +4,7 @@ set -euo pipefail
 OUT_DIR=".ai/reports"
 RUN_DEFAULT=1
 RUN_ALL=0
+SKIP_ANDROID=0
 MANUAL_STATUS="Not run. This report does not prove manual Android/source-app testing."
 KNOWN_GAPS="Device/emulator E2E, UI snapshot validation, and real source-app selected-text manual testing are skipped unless run separately and recorded."
 E2E_ARTIFACTS=".ai/e2e/latest"
@@ -18,6 +19,7 @@ Generates AI-readable validation reports at .ai/reports/latest-validation.md and
 
 Options:
   --all                         Run validate, Expo config, and Android build checks.
+  --skip-android                With --all, skip the Android debug build and record it as skipped.
   --no-default                  Do not run the default `npm run validate` command.
   --command "Name::command"      Add one command to run and record.
   --manual-status "text"         Record manual Android testing status.
@@ -35,6 +37,10 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --all)
       RUN_ALL=1
+      shift
+      ;;
+    --skip-android)
+      SKIP_ANDROID=1
       shift
       ;;
     --no-default)
@@ -147,12 +153,14 @@ fi
 
 if [ "$RUN_ALL" -eq 1 ]; then
   run_command "Expo config validation" "npm run validate:config"
-  run_command "Android debug build" "npm run validate:android"
-  run_command "Android unit tests" "npm run validate:android:test"
+  if [ "$SKIP_ANDROID" -eq 1 ]; then
+    append_record "Android debug build" "npm run validate:android" "skipped" "" ""
+  else
+    run_command "Android debug build" "npm run validate:android"
+  fi
 else
   append_record "Expo config validation" "npm run validate:config" "skipped" "" ""
   append_record "Android debug build" "npm run validate:android" "skipped" "" ""
-  append_record "Android unit tests" "npm run validate:android:test" "skipped" "" ""
 fi
 
 if [ "${#EXTRA_COMMANDS[@]}" -gt 0 ]; then

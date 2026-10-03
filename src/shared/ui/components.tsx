@@ -49,49 +49,11 @@ export function AppHeader({ eyebrow, title, subtitle }: AppHeaderProps) {
   );
 }
 
-type SectionHeaderProps = {
-  title: string;
-  count?: number;
-  helperText?: string;
-};
-
-export function SectionHeader({ title, count, helperText }: SectionHeaderProps) {
-  return (
-    <View style={styles.sectionHeader}>
-      <View style={styles.sectionTitleRow}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {typeof count === 'number' ? <Text style={styles.countBadge}>{count}</Text> : null}
-      </View>
-      {helperText ? <Text style={styles.helperText}>{helperText}</Text> : null}
-    </View>
-  );
-}
-
 export function Card({ children, style, ...props }: ScreenContainerProps) {
   return (
     <NativeWindView className="rounded-pa-lg border border-pa-glass-border bg-pa-glass-card" style={[styles.card, style]} {...props}>
       {children}
     </NativeWindView>
-  );
-}
-
-type CompactRowProps = {
-  title: string;
-  body?: string;
-  leading?: ReactNode;
-  trailing?: ReactNode;
-};
-
-export function CompactRow({ title, body, leading, trailing }: CompactRowProps) {
-  return (
-    <View style={styles.compactRow}>
-      {leading ? <View style={styles.rowLeading}>{leading}</View> : null}
-      <View style={styles.rowTextColumn}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        {body ? <Text style={styles.rowBody}>{body}</Text> : null}
-      </View>
-      {trailing ? <View style={styles.rowTrailing}>{trailing}</View> : null}
-    </View>
   );
 }
 
@@ -214,32 +176,6 @@ export function ToggleControl({ accessibilityLabel, disabled, isOn, onPress, tes
   );
 }
 
-type ToggleRowProps = {
-  body?: string;
-  isOn: boolean;
-  onPress: () => void;
-  testID?: string;
-  title: string;
-};
-
-export function ToggleRow({ body, isOn, onPress, testID, title }: ToggleRowProps) {
-  return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isOn }}
-      onPress={onPress}
-      style={styles.toggleRow}
-      testID={testID}
-    >
-      <View style={styles.rowTextColumn}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        {body ? <Text style={styles.rowBody}>{body}</Text> : null}
-      </View>
-      <ToggleControl isOn={isOn} />
-    </Pressable>
-  );
-}
-
 type EmptyStateProps = {
   title: string;
   body: string;
@@ -302,34 +238,6 @@ const styles = StyleSheet.create({
     fontSize: typography.bodySm,
     lineHeight: typography.bodySmLineHeight,
   },
-  sectionHeader: {
-    gap: spacing.xs,
-  },
-  sectionTitleRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: typography.panelTitle,
-    fontWeight: '800',
-  },
-  countBadge: {
-    backgroundColor: 'rgba(255, 181, 149, 0.14)',
-    borderRadius: radii.pill,
-    color: colors.primarySoft,
-    fontSize: typography.labelCaps,
-    fontWeight: '700',
-    overflow: 'hidden',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  helperText: {
-    color: colors.textMuted,
-    fontSize: typography.bodySm,
-    lineHeight: typography.bodySmLineHeight,
-  },
   card: {
     backgroundColor: colors.glassCard,
     borderColor: colors.glassBorder,
@@ -337,39 +245,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.md,
     padding: spacing.lg,
-  },
-  compactRow: {
-    alignItems: 'center',
-    backgroundColor: colors.glassCard,
-    borderColor: colors.glassBorder,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  rowLeading: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowTextColumn: {
-    flex: 1,
-    gap: spacing.xs,
-    minWidth: 0,
-  },
-  rowTitle: {
-    color: colors.text,
-    fontSize: typography.panelTitle,
-    fontWeight: '800',
-  },
-  rowBody: {
-    color: colors.textMuted,
-    fontSize: typography.bodySm,
-    lineHeight: typography.bodySmLineHeight,
-  },
-  rowTrailing: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   button: {
     alignItems: 'center',
@@ -425,16 +300,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  toggleRow: {
-    alignItems: 'center',
-    backgroundColor: colors.glassCard,
-    borderColor: colors.glassBorder,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
   },
   toggleControl: {
     alignItems: 'flex-start',
