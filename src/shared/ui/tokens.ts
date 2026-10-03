@@ -35,13 +35,6 @@ export const spacing = {
   listBottomPadding: 96,
 } as const;
 
-export const layout = {
-  homeHeroTopOffset: 32,
-  overflowMenuTopOffset: 50,
-  overflowMenuZIndex: 3,
-  overlayControlZIndex: 2,
-} as const;
-
 export const opacity = {
   disabled: 0.55,
   pressed: 0.78,
