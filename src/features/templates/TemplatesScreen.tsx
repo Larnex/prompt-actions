@@ -28,16 +28,12 @@ import {
 } from '../storage';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplateManagementList } from './TemplateManagementList';
-import { duplicatePromptTemplate } from './templateDuplicateActions';
 import type { TemplateEditorDraft } from './templateEditorState';
 import {
   getTemplateEditorFocusScrollY,
   type TemplateEditorFocusField,
 } from './templateEditorFocusScroll';
-import {
-  getTemplateManagementErrorMessage,
-  type TemplateManagementStorage,
-} from './templateManagementStore';
+import type { TemplateActionOutcome, TemplateManagementStorage } from './templateManagementStore';
 import type { PromptTemplate } from './templateTypes';
 import { useTemplateManagementStore } from './useTemplateManagementStore';
 
@@ -69,7 +65,8 @@ export function TemplatesScreen({
   const templateManagement = useTemplateManagementStore(templateStorage);
   const storedTemplatesState = templateManagement.state.storedTemplates;
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
-  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(null);
+  const [templateStorageStatus, setTemplateStorageStatus] =
+    useState<TemplateActionOutcome | null>(null);
   const [templateEditorState, setTemplateEditorState] =
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
@@ -81,114 +78,89 @@ export function TemplatesScreen({
     setPendingDeleteTemplateId(null);
   }
 
-  async function handleTogglePopupEnabled(template: PromptTemplate) {
+  // One write at a time: runs a store action, then shows its outcome. A null outcome means
+  // the store ignored the call, so there is nothing to show.
+  async function runTemplateAction(
+    writingId: string,
+    action: () => Promise<TemplateActionOutcome | null>,
+  ): Promise<TemplateActionOutcome | null> {
     if (updatingTemplateId) {
-      return;
+      return null;
     }
 
-    setUpdatingTemplateId(template.id);
+    setUpdatingTemplateId(writingId);
+    setTemplateEditorError(null);
     setTemplateStorageStatus(null);
 
     try {
-      const outcome = await templateManagement.togglePopupVisibility(template);
+      const outcome = await action();
 
-      if (outcome) {
-        setTemplateStorageStatus(outcome.message);
-      }
+      setTemplateStorageStatus(outcome);
+
+      return outcome;
     } finally {
       setUpdatingTemplateId(null);
     }
   }
 
+  function handleTogglePopupEnabled(template: PromptTemplate) {
+    return runTemplateAction(template.id, () =>
+      templateManagement.togglePopupVisibility(template),
+    );
+  }
+
   async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
-    if (updatingTemplateId || storedTemplatesState.status !== 'success' || !templateEditorState) {
+    if (!templateEditorState) {
       return;
     }
 
-    setUpdatingTemplateId(
-      templateEditorState.mode === 'edit' ? templateEditorState.template.id : NEW_TEMPLATE_WRITE_ID,
-    );
     setPendingDeleteTemplateId(null);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
 
-    try {
-      const outcome =
+    const outcome = await runTemplateAction(
+      templateEditorState.mode === 'edit' ? templateEditorState.template.id : NEW_TEMPLATE_WRITE_ID,
+      () =>
         templateEditorState.mode === 'create'
-          ? await templateManagement.createTemplate(draft)
-          : await templateManagement.updateTemplate(templateEditorState.template, draft);
+          ? templateManagement.createTemplate(draft)
+          : templateManagement.updateTemplate(templateEditorState.template, draft),
+    );
 
-      if (!outcome) {
-        return;
-      }
-
-      if (outcome.status === 'failed') {
-        setTemplateEditorError(outcome.message);
-        return;
-      }
-
+    if (outcome?.status === 'failed') {
+      // A failed save is reported by the editor, not the status line.
+      setTemplateStorageStatus(null);
+      setTemplateEditorError(outcome.message);
+    } else if (outcome) {
       setTemplateEditorState(null);
-      setTemplateStorageStatus(outcome.message);
-    } finally {
-      setUpdatingTemplateId(null);
     }
   }
 
   async function handleDuplicateTemplate(template: PromptTemplate) {
-    if (updatingTemplateId || storedTemplatesState.status !== 'success') {
-      return;
-    }
-
-    setUpdatingTemplateId(template.id);
     setPendingDeleteTemplateId(null);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
 
-    try {
-      const outcome = await templateManagement.duplicateTemplate(template);
+    const outcome = await runTemplateAction(template.id, () =>
+      templateManagement.duplicateTemplate(template),
+    );
 
-      if (!outcome) {
-        return;
-      }
-
-      if (outcome.status !== 'failed') {
-        setTemplateEditorState(null);
-      }
-
-      setTemplateStorageStatus(outcome.message);
-    } finally {
-      setUpdatingTemplateId(null);
+    if (outcome && outcome.status !== 'failed') {
+      setTemplateEditorState(null);
     }
   }
 
   async function handleConfirmDeleteTemplate(template: PromptTemplate) {
-    if (updatingTemplateId || pendingDeleteTemplateId !== template.id) {
+    if (pendingDeleteTemplateId !== template.id) {
       return;
     }
 
-    setUpdatingTemplateId(template.id);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
+    const outcome = await runTemplateAction(template.id, () =>
+      templateManagement.deleteTemplate(template),
+    );
 
-    try {
-      const outcome = await templateManagement.deleteTemplate(template);
-
-      if (!outcome) {
-        return;
-      }
-
-      if (outcome.status !== 'failed') {
-        setPendingDeleteTemplateId(null);
-        setTemplateEditorState((currentState) =>
-          currentState?.mode === 'edit' && currentState.template.id === template.id
-            ? null
-            : currentState,
-        );
-      }
-
-      setTemplateStorageStatus(outcome.message);
-    } finally {
-      setUpdatingTemplateId(null);
+    if (outcome && outcome.status !== 'failed') {
+      setPendingDeleteTemplateId(null);
+      setTemplateEditorState((currentState) =>
+        currentState?.mode === 'edit' && currentState.template.id === template.id
+          ? null
+          : currentState,
+      );
     }
   }
 
@@ -205,8 +177,13 @@ export function TemplatesScreen({
     }
 
     return (
-      <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-        {templateStorageStatus}
+      <Text
+        style={[
+          styles.statusText,
+          templateStorageStatus.status === 'saved' ? styles.statusTextSuccess : styles.statusTextFailure,
+        ]}
+      >
+        {templateStorageStatus.message}
       </Text>
     );
   }
@@ -322,11 +299,7 @@ export function TemplatesScreen({
               </Pressable>
             </View>
           ) : null}
-          {storedTemplatesState.status === 'failure' && templateStorageStatus ? (
-            <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-              {templateStorageStatus}
-            </Text>
-          ) : null}
+          {storedTemplatesState.status === 'failure' ? renderTemplateStorageStatus() : null}
           {storedTemplatesState.status === 'success' ? (
             <>
               <TemplateManagementList
@@ -341,11 +314,7 @@ export function TemplatesScreen({
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
               />
-              {templateStorageStatus ? (
-                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-                  {templateStorageStatus}
-                </Text>
-              ) : null}
+              {renderTemplateStorageStatus()}
             </>
           ) : null}
         </ScrollView>
@@ -372,14 +341,6 @@ export function TemplatesScreen({
       </ScreenContainer>
     </ManagementScreenTransition>
   );
-}
-
-function getTemplateStorageStatusTextStyle(message: string) {
-  if (/could not/i.test(message)) {
-    return [styles.statusText, styles.statusTextFailure];
-  }
-
-  return [styles.statusText, styles.statusTextSuccess];
 }
 
 const styles = StyleSheet.create({
