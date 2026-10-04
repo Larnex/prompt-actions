@@ -1,3 +1,4 @@
+import { duplicatePromptTemplate } from './templateDuplicateActions';
 import {
   createPromptTemplateFromDraft,
   updatePromptTemplateFromDraft,
@@ -40,6 +41,8 @@ export type TemplateManagementStore = {
     template: PromptTemplate,
     draft: TemplateEditorDraft,
   ) => Promise<TemplateActionOutcome | null>;
+  duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
   dispose: () => void;
 };
 
@@ -91,15 +94,28 @@ export function createTemplateManagementStore(
     return storedTemplates;
   }
 
-  async function saveTemplate(template: PromptTemplate): Promise<TemplateActionOutcome> {
+  type WritePlan = {
+    template: PromptTemplate;
+    write: () => Promise<void>;
+    // Past-tense confirmation without the final period, e.g. "Brief template saved locally".
+    done: string;
+    failurePrefix: string;
+  };
+
+  async function performWrite({
+    template,
+    write,
+    done,
+    failurePrefix,
+  }: WritePlan): Promise<TemplateActionOutcome> {
     try {
-      await storage.upsert(template);
+      await write();
     } catch (error) {
       // No refresh: the write failed, so the loaded list is still right, and a failed
       // refresh would swap the list for the failure view and hide the open editor.
       return {
         status: 'failed',
-        message: `Could not save template. ${getTemplateManagementErrorMessage(error)}`,
+        message: `${failurePrefix} ${getTemplateManagementErrorMessage(error)}`,
       };
     }
 
@@ -109,16 +125,16 @@ export function createTemplateManagementStore(
       return {
         status: 'saved-refresh-failed',
         template,
-        message: `${template.title} template saved locally, but the list could not be refreshed. ${refreshed.message}`,
+        message: `${done}, but the list could not be refreshed. ${refreshed.message}`,
       };
     }
 
-    return { status: 'saved', template, message: `${template.title} template saved locally.` };
+    return { status: 'saved', template, message: `${done}.` };
   }
 
   // Writes are serialized: a call made while one is pending is ignored.
   async function runWrite(
-    buildTemplate: (templates: PromptTemplate[]) => PromptTemplate,
+    plan: (templates: PromptTemplate[]) => WritePlan,
   ): Promise<TemplateActionOutcome | null> {
     if (isWritePending || state.storedTemplates.status !== 'success') {
       return null;
@@ -127,10 +143,19 @@ export function createTemplateManagementStore(
     isWritePending = true;
 
     try {
-      return await saveTemplate(buildTemplate(state.storedTemplates.templates));
+      return await performWrite(plan(state.storedTemplates.templates));
     } finally {
       isWritePending = false;
     }
+  }
+
+  function saveWritePlan(template: PromptTemplate): WritePlan {
+    return {
+      template,
+      write: () => storage.upsert(template),
+      done: `${template.title} template saved locally`,
+      failurePrefix: 'Could not save template.',
+    };
   }
 
   return {
@@ -144,9 +169,28 @@ export function createTemplateManagementStore(
     },
     load: refresh,
     createTemplate: (draft) =>
-      runWrite((templates) => createPromptTemplateFromDraft(draft, templates, now())),
+      runWrite((templates) =>
+        saveWritePlan(createPromptTemplateFromDraft(draft, templates, now())),
+      ),
     updateTemplate: (template, draft) =>
-      runWrite(() => updatePromptTemplateFromDraft(template, draft, now())),
+      runWrite(() => saveWritePlan(updatePromptTemplateFromDraft(template, draft, now()))),
+    duplicateTemplate: (template) =>
+      runWrite((templates) => {
+        const duplicate = duplicatePromptTemplate(template, templates, now());
+
+        return {
+          ...saveWritePlan(duplicate),
+          done: `${duplicate.title} duplicated locally`,
+          failurePrefix: 'Could not duplicate template.',
+        };
+      }),
+    deleteTemplate: (template) =>
+      runWrite(() => ({
+        template,
+        write: () => storage.delete(template.id),
+        done: `${template.title} template deleted locally`,
+        failurePrefix: 'Could not delete template.',
+      })),
     dispose: () => {
       isDisposed = true;
       listeners.clear();

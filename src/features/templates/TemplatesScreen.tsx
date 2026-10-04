@@ -147,28 +147,23 @@ export function TemplatesScreen({
       return;
     }
 
-    const duplicatedTemplate = duplicatePromptTemplate(
-      template,
-      storedTemplatesState.templates,
-      new Date().toISOString(),
-    );
-
-    setUpdatingTemplateId(duplicatedTemplate.id);
+    setUpdatingTemplateId(template.id);
     setPendingDeleteTemplateId(null);
     setTemplateEditorError(null);
     setTemplateStorageStatus(null);
 
     try {
-      await upsertStoredTemplate(duplicatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const outcome = await templateManagement.duplicateTemplate(template);
 
-      if (refreshedState.status === 'success') {
-        setTemplateEditorState(null);
-        setTemplateStorageStatus(`${duplicatedTemplate.title} duplicated locally.`);
+      if (!outcome) {
+        return;
       }
-    } catch (error) {
-      await refreshStoredTemplates();
-      setTemplateStorageStatus(`Could not duplicate template. ${getTemplateManagementErrorMessage(error)}`);
+
+      if (outcome.status !== 'failed') {
+        setTemplateEditorState(null);
+      }
+
+      setTemplateStorageStatus(outcome.message);
     } finally {
       setUpdatingTemplateId(null);
     }
@@ -184,21 +179,22 @@ export function TemplatesScreen({
     setTemplateStorageStatus(null);
 
     try {
-      await deleteStoredTemplate(template.id);
-      const refreshedState = await refreshStoredTemplates();
+      const outcome = await templateManagement.deleteTemplate(template);
 
-      if (refreshedState.status === 'success') {
+      if (!outcome) {
+        return;
+      }
+
+      if (outcome.status !== 'failed') {
         setPendingDeleteTemplateId(null);
         setTemplateEditorState((currentState) =>
           currentState?.mode === 'edit' && currentState.template.id === template.id
             ? null
             : currentState,
         );
-        setTemplateStorageStatus(`${template.title} template deleted locally.`);
       }
-    } catch (error) {
-      await refreshStoredTemplates();
-      setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
+
+      setTemplateStorageStatus(outcome.message);
     } finally {
       setUpdatingTemplateId(null);
     }

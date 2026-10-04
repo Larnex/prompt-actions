@@ -20,6 +20,8 @@ type TemplateManagementBinding = {
     template: PromptTemplate,
     draft: TemplateEditorDraft,
   ) => Promise<TemplateActionOutcome | null>;
+  duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
 };
 
 export function useTemplateManagementStore(
@@ -33,6 +35,8 @@ export function useTemplateManagementStore(
     load: mount.load,
     createTemplate: mount.createTemplate,
     updateTemplate: mount.updateTemplate,
+    duplicateTemplate: mount.duplicateTemplate,
+    deleteTemplate: mount.deleteTemplate,
   };
 }
 
@@ -63,5 +67,9 @@ function createTemplateManagementMount(storage: TemplateManagementStorage) {
       store ? store.createTemplate(draft) : Promise.resolve(null),
     updateTemplate: (template: PromptTemplate, draft: TemplateEditorDraft) =>
       store ? store.updateTemplate(template, draft) : Promise.resolve(null),
+    duplicateTemplate: (template: PromptTemplate) =>
+      store ? store.duplicateTemplate(template) : Promise.resolve(null),
+    deleteTemplate: (template: PromptTemplate) =>
+      store ? store.deleteTemplate(template) : Promise.resolve(null),
   };
 }

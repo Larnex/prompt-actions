@@ -55,6 +55,9 @@ function createFakeTemplateStorage(initialTemplates: PromptTemplate[] = []): Fak
       },
       delete: async (templateId) => {
         await settle();
+        if (writeFailure) {
+          throw writeFailure.error;
+        }
         templates.delete(templateId);
       },
     },
@@ -345,6 +348,98 @@ describe('template management store', () => {
       const store = createTemplateManagementStore(createFakeTemplateStorage().storage, { now });
 
       await expect(store.createTemplate(draft)).resolves.toBeNull();
+    });
+  });
+  describe('duplicating and deleting a template', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('duplicates a template and reports it as saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      const outcome = await store.duplicateTemplate(template);
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: `${template.title} Copy duplicated locally.`,
+        template: { title: `${template.title} Copy`, isDefault: false },
+      });
+      expect(store.getState().storedTemplates).toMatchObject({
+        templates: [template, { title: `${template.title} Copy` }],
+      });
+    });
+
+    it('reports a failed duplicate without touching the list', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.duplicateTemplate(template)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not duplicate template. disk full',
+      });
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [template],
+      });
+    });
+
+    it('deletes a template and reports it as saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      const outcome = await store.deleteTemplate(template);
+
+      expect(outcome).toEqual({
+        status: 'saved',
+        template,
+        message: `${template.title} template deleted locally.`,
+      });
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [otherTemplate],
+      });
+    });
+
+    it('reports a failed delete and keeps the template', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.deleteTemplate(template)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not delete template. disk full',
+      });
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('reports a delete whose refresh failed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.deleteTemplate(template);
+
+      expect(outcome).toMatchObject({ status: 'saved-refresh-failed', template });
+      expect(outcome?.message).toContain('deleted locally, but the list could not be refreshed');
+    });
+
+    it('ignores a delete made while another write is pending', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+      const fake = createFakeTemplateStorage([template]);
+      const pendingStore = await loadedStore(fake);
+      const release = fake.hold();
+
+      const first = pendingStore.duplicateTemplate(template);
+      await expect(pendingStore.deleteTemplate(template)).resolves.toBeNull();
+      release();
+      await first;
+
+      await expect(store.deleteTemplate(template)).resolves.toMatchObject({ status: 'saved' });
     });
   });
 });
