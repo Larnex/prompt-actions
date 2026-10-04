@@ -431,6 +431,43 @@ class ProcessTextPopupActivityTest {
   }
 
   @Test
+  fun copyActionCopiesPromptWithoutStartingAnythingAndShowsCopiedFeedback() {
+    insertSingleTemplate()
+
+    val activity = launchPopupActivity()
+    activity.window.decorView.findClickableViewByText(string(R.string.process_text_copy_prompt_action)).performClick()
+
+    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    assertEquals("Custom Selected text", clipboardText())
+    assertEquals(string(R.string.process_text_clipboard_label), clipboardManager.primaryClip?.description?.label)
+    assertEquals(string(R.string.process_text_copy_prompt_success_feedback), ShadowToast.getTextOfLatestToast())
+    assertNull(shadowOf(activity).peekNextStartedActivity())
+  }
+
+  @Test
+  fun eachAiTargetHandsOffToItsOwnPackageWithItsOwnFeedback() {
+    insertSingleTemplate()
+
+    listOf(
+      Triple(AiTargetPackages.CHATGPT, R.string.process_text_handoff_chatgpt_name, R.string.process_text_chatgpt_copied_direct_feedback),
+      Triple(AiTargetPackages.CLAUDE, R.string.process_text_handoff_claude_name, R.string.process_text_claude_copied_direct_feedback),
+      Triple(AiTargetPackages.GEMINI, R.string.process_text_handoff_gemini_name, R.string.process_text_gemini_copied_direct_feedback)
+    ).forEach { (packageName, nameResId, directFeedbackResId) ->
+      markPackageLaunchable(packageName)
+
+      val activity = launchPopupActivity()
+      val openAction = context.getString(R.string.process_text_open_ai_target_action, string(nameResId))
+      activity.window.decorView.findClickableViewByText(openAction).performClick()
+
+      assertEquals(packageName, shadowOf(activity).nextStartedActivity.`package`)
+      assertEquals(string(directFeedbackResId), ShadowToast.getTextOfLatestToast())
+
+      removeShareHandler(packageName)
+      removeLaunchHandler(packageName)
+    }
+  }
+
+  @Test
   fun handoffFallsBackToOpeningTargetWhenDirectShareIsNotResolvable() {
     markPackageLaunchable(AiTargetPackages.GEMINI)
     // Pin today's behaviour: the target is offered because it has a launcher, but with no
