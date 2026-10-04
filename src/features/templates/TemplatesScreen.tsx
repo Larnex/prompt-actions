@@ -28,22 +28,12 @@ import {
 } from '../storage';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplateManagementList } from './TemplateManagementList';
-import { duplicatePromptTemplate } from './templateDuplicateActions';
-import {
-  createPromptTemplateFromDraft,
-  updatePromptTemplateFromDraft,
-  type TemplateEditorDraft,
-} from './templateEditorState';
+import type { TemplateEditorDraft } from './templateEditorState';
 import {
   getTemplateEditorFocusScrollY,
   type TemplateEditorFocusField,
 } from './templateEditorFocusScroll';
-import {
-  getTemplateManagementErrorMessage,
-  type StoredTemplatesState,
-  type TemplateManagementStorage,
-} from './templateManagementStore';
-import { updateTemplatePopupEnabledState } from './templateStateUpdates';
+import type { TemplateActionOutcome, TemplateManagementStorage } from './templateManagementStore';
 import type { PromptTemplate } from './templateTypes';
 import { useTemplateManagementStore } from './useTemplateManagementStore';
 
@@ -55,6 +45,9 @@ type TemplatesScreenProps = {
   contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
   onOpenSettings: () => void;
 };
+
+// Stands in for the id of a template that does not exist yet while its create is pending.
+const NEW_TEMPLATE_WRITE_ID = 'new-template';
 
 const templateStorage: TemplateManagementStorage = {
   initialize: initializeTemplateStorage,
@@ -70,13 +63,10 @@ export function TemplatesScreen({
   const templateEditorScrollViewRef = useRef<ScrollViewType | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
   const templateManagement = useTemplateManagementStore(templateStorage);
-  const [optimisticTemplate, setOptimisticTemplate] = useState<PromptTemplate | null>(null);
-  const storedTemplatesState = applyOptimisticTemplate(
-    templateManagement.state.storedTemplates,
-    optimisticTemplate,
-  );
+  const storedTemplatesState = templateManagement.state.storedTemplates;
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
-  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(null);
+  const [templateStorageStatus, setTemplateStorageStatus] =
+    useState<TemplateActionOutcome | null>(null);
   const [templateEditorState, setTemplateEditorState] =
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
@@ -88,145 +78,89 @@ export function TemplatesScreen({
     setPendingDeleteTemplateId(null);
   }
 
-  async function handleTogglePopupEnabled(template: PromptTemplate) {
+  // One write at a time: runs a store action, then shows its outcome. A null outcome means
+  // the store ignored the call, so there is nothing to show.
+  async function runTemplateAction(
+    writingId: string,
+    action: () => Promise<TemplateActionOutcome | null>,
+  ): Promise<TemplateActionOutcome | null> {
     if (updatingTemplateId) {
-      return;
+      return null;
     }
 
-    const updatedTemplate = updateTemplatePopupEnabledState(
-      template,
-      !template.isEnabledInPopup,
-      new Date().toISOString(),
-    );
+    setUpdatingTemplateId(writingId);
+    setTemplateEditorError(null);
+    setTemplateStorageStatus(null);
 
-    await persistTemplateUpdate(
-      updatedTemplate,
-      getPopupVisibilityStatusMessage(updatedTemplate),
+    try {
+      const outcome = await action();
+
+      setTemplateStorageStatus(outcome);
+
+      return outcome;
+    } finally {
+      setUpdatingTemplateId(null);
+    }
+  }
+
+  function handleTogglePopupEnabled(template: PromptTemplate) {
+    return runTemplateAction(template.id, () =>
+      templateManagement.togglePopupVisibility(template),
     );
   }
 
   async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
-    if (updatingTemplateId || storedTemplatesState.status !== 'success' || !templateEditorState) {
+    if (!templateEditorState) {
       return;
     }
 
-    const timestamp = new Date().toISOString();
-    const updatedTemplate =
-      templateEditorState.mode === 'create'
-        ? createPromptTemplateFromDraft(
-            draft,
-            storedTemplatesState.templates,
-            timestamp,
-          )
-        : updatePromptTemplateFromDraft(
-            templateEditorState.template,
-            draft,
-            timestamp,
-          );
-
-    setUpdatingTemplateId(updatedTemplate.id);
     setPendingDeleteTemplateId(null);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
 
-    try {
-      await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await templateManagement.load();
+    const outcome = await runTemplateAction(
+      templateEditorState.mode === 'edit' ? templateEditorState.template.id : NEW_TEMPLATE_WRITE_ID,
+      () =>
+        templateEditorState.mode === 'create'
+          ? templateManagement.createTemplate(draft)
+          : templateManagement.updateTemplate(templateEditorState.template, draft),
+    );
 
-      if (refreshedState.status === 'success') {
-        setTemplateEditorState(null);
-        setTemplateStorageStatus(`${updatedTemplate.title} template saved locally.`);
-      }
-    } catch (error) {
-      setTemplateEditorError(`Could not save template. ${getTemplateManagementErrorMessage(error)}`);
-      await templateManagement.load();
-    } finally {
-      setUpdatingTemplateId(null);
+    if (outcome?.status === 'failed') {
+      // A failed save is reported by the editor, not the status line.
+      setTemplateStorageStatus(null);
+      setTemplateEditorError(outcome.message);
+    } else if (outcome) {
+      setTemplateEditorState(null);
     }
   }
 
   async function handleDuplicateTemplate(template: PromptTemplate) {
-    if (updatingTemplateId || storedTemplatesState.status !== 'success') {
-      return;
-    }
+    setPendingDeleteTemplateId(null);
 
-    const duplicatedTemplate = duplicatePromptTemplate(
-      template,
-      storedTemplatesState.templates,
-      new Date().toISOString(),
+    const outcome = await runTemplateAction(template.id, () =>
+      templateManagement.duplicateTemplate(template),
     );
 
-    setUpdatingTemplateId(duplicatedTemplate.id);
-    setPendingDeleteTemplateId(null);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
-
-    try {
-      await upsertStoredTemplate(duplicatedTemplate);
-      const refreshedState = await templateManagement.load();
-
-      if (refreshedState.status === 'success') {
-        setTemplateEditorState(null);
-        setTemplateStorageStatus(`${duplicatedTemplate.title} duplicated locally.`);
-      }
-    } catch (error) {
-      await templateManagement.load();
-      setTemplateStorageStatus(`Could not duplicate template. ${getTemplateManagementErrorMessage(error)}`);
-    } finally {
-      setUpdatingTemplateId(null);
+    if (outcome && outcome.status !== 'failed') {
+      setTemplateEditorState(null);
     }
   }
 
   async function handleConfirmDeleteTemplate(template: PromptTemplate) {
-    if (updatingTemplateId || pendingDeleteTemplateId !== template.id) {
+    if (pendingDeleteTemplateId !== template.id) {
       return;
     }
 
-    setUpdatingTemplateId(template.id);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
+    const outcome = await runTemplateAction(template.id, () =>
+      templateManagement.deleteTemplate(template),
+    );
 
-    try {
-      await deleteStoredTemplate(template.id);
-      const refreshedState = await templateManagement.load();
-
-      if (refreshedState.status === 'success') {
-        setPendingDeleteTemplateId(null);
-        setTemplateEditorState((currentState) =>
-          currentState?.mode === 'edit' && currentState.template.id === template.id
-            ? null
-            : currentState,
-        );
-        setTemplateStorageStatus(`${template.title} template deleted locally.`);
-      }
-    } catch (error) {
-      await templateManagement.load();
-      setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
-    } finally {
-      setUpdatingTemplateId(null);
-    }
-  }
-
-  async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
-    setUpdatingTemplateId(updatedTemplate.id);
-    setTemplateStorageStatus(null);
-
-    setOptimisticTemplate(updatedTemplate);
-
-    try {
-      await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await templateManagement.load();
-
-      if (refreshedState.status === 'success') {
-        setTemplateStorageStatus(successMessage);
-      }
-    } catch (error) {
-      const message = getTemplateManagementErrorMessage(error);
-      await templateManagement.load();
-      setTemplateStorageStatus(`Could not save template setting. ${message}`);
-    } finally {
-      setOptimisticTemplate(null);
-      setUpdatingTemplateId(null);
+    if (outcome && outcome.status !== 'failed') {
+      setPendingDeleteTemplateId(null);
+      setTemplateEditorState((currentState) =>
+        currentState?.mode === 'edit' && currentState.template.id === template.id
+          ? null
+          : currentState,
+      );
     }
   }
 
@@ -243,8 +177,13 @@ export function TemplatesScreen({
     }
 
     return (
-      <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-        {templateStorageStatus}
+      <Text
+        style={[
+          styles.statusText,
+          templateStorageStatus.status === 'saved' ? styles.statusTextSuccess : styles.statusTextFailure,
+        ]}
+      >
+        {templateStorageStatus.message}
       </Text>
     );
   }
@@ -360,6 +299,7 @@ export function TemplatesScreen({
               </Pressable>
             </View>
           ) : null}
+          {storedTemplatesState.status === 'failure' ? renderTemplateStorageStatus() : null}
           {storedTemplatesState.status === 'success' ? (
             <>
               <TemplateManagementList
@@ -374,11 +314,7 @@ export function TemplatesScreen({
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
               />
-              {templateStorageStatus ? (
-                <Text style={getTemplateStorageStatusTextStyle(templateStorageStatus)}>
-                  {templateStorageStatus}
-                </Text>
-              ) : null}
+              {renderTemplateStorageStatus()}
             </>
           ) : null}
         </ScrollView>
@@ -405,38 +341,6 @@ export function TemplatesScreen({
       </ScreenContainer>
     </ManagementScreenTransition>
   );
-}
-
-function getPopupVisibilityStatusMessage(template: PromptTemplate) {
-  if (template.isEnabledInPopup) {
-    return `${template.title} will appear in the native popup.`;
-  }
-
-  return `${template.title} is hidden from the native popup.`;
-}
-
-function applyOptimisticTemplate(
-  storedTemplatesState: StoredTemplatesState,
-  optimisticTemplate: PromptTemplate | null,
-): StoredTemplatesState {
-  if (storedTemplatesState.status !== 'success' || !optimisticTemplate) {
-    return storedTemplatesState;
-  }
-
-  return {
-    status: 'success',
-    templates: storedTemplatesState.templates.map((template) =>
-      template.id === optimisticTemplate.id ? optimisticTemplate : template,
-    ),
-  };
-}
-
-function getTemplateStorageStatusTextStyle(message: string) {
-  if (message.startsWith('Could not')) {
-    return [styles.statusText, styles.statusTextFailure];
-  }
-
-  return [styles.statusText, styles.statusTextSuccess];
 }
 
 const styles = StyleSheet.create({

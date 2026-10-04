@@ -2,21 +2,22 @@ import { useState, useSyncExternalStore } from 'react';
 
 import {
   createTemplateManagementStore,
-  type StoredTemplatesState,
   type TemplateManagementState,
   type TemplateManagementStorage,
+  type TemplateManagementStore,
 } from './templateManagementStore';
 
-type TemplateManagementBinding = {
+type TemplateManagementBinding = Omit<TemplateManagementStore, 'getState' | 'subscribe'> & {
   state: TemplateManagementState;
-  load: () => Promise<StoredTemplatesState>;
 };
 
 export function useTemplateManagementStore(
   storage: TemplateManagementStorage,
 ): TemplateManagementBinding {
-  const [store] = useState(() => createTemplateManagementStore(storage));
-  const state = useSyncExternalStore(store.subscribe, store.getState);
+  const [{ getState, subscribe, ...actions }] = useState(() =>
+    createTemplateManagementStore(storage),
+  );
+  const state = useSyncExternalStore(subscribe, getState);
 
-  return { state, load: store.load };
+  return { state, ...actions };
 }

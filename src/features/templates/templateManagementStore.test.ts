@@ -14,12 +14,18 @@ type FakeTemplateStorage = {
   failWith: (error: unknown) => void;
   succeed: () => void;
   hold: () => () => void;
+  failWriteWith: (error: unknown) => void;
+  failReadWith: (error: unknown) => void;
+  writes: () => number;
 };
 
 function createFakeTemplateStorage(initialTemplates: PromptTemplate[] = []): FakeTemplateStorage {
   const templates = new Map(initialTemplates.map((item) => [item.id, item]));
   let failure: { error: unknown } | null = null;
   let gate: Promise<void> = Promise.resolve();
+  let writeFailure: { error: unknown } | null = null;
+  let readFailure: { error: unknown } | null = null;
+  let writeCount = 0;
 
   async function settle() {
     await gate;
@@ -34,20 +40,37 @@ function createFakeTemplateStorage(initialTemplates: PromptTemplate[] = []): Fak
       initialize: settle,
       getAll: async () => {
         await settle();
+        if (readFailure) {
+          throw readFailure.error;
+        }
         return [...templates.values()];
       },
       upsert: async (item) => {
+        writeCount += 1;
         await settle();
+        if (writeFailure) {
+          throw writeFailure.error;
+        }
         templates.set(item.id, item);
       },
       delete: async (templateId) => {
         await settle();
+        if (writeFailure) {
+          throw writeFailure.error;
+        }
         templates.delete(templateId);
       },
     },
     failWith: (error) => {
       failure = { error };
     },
+    failWriteWith: (error) => {
+      writeFailure = { error };
+    },
+    failReadWith: (error) => {
+      readFailure = { error };
+    },
+    writes: () => writeCount,
     succeed: () => {
       failure = null;
     },
@@ -281,6 +304,289 @@ describe('template management store', () => {
           templates: [template, otherTemplate],
         });
       });
+    });
+  });
+
+  describe('saving a template', () => {
+    const draft = { title: '  Brief  ', body: 'Summarize {{selection}}', isEnabledInPopup: true };
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('creates a template and reports it as saved with the confirmation', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      const outcome = await store.createTemplate(draft);
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: 'Brief template saved locally.',
+        template: { title: 'Brief', body: draft.body, isDefault: false },
+      });
+      expect(store.getState().storedTemplates).toMatchObject({
+        status: 'success',
+        templates: [template, { title: 'Brief' }],
+      });
+    });
+
+    it('edits a template and reports it as saved', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      const outcome = await store.updateTemplate(template, { ...draft, title: 'Renamed' });
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: 'Renamed template saved locally.',
+        template: { id: template.id, updatedAt: now() },
+      });
+      expect(store.getState().storedTemplates).toMatchObject({
+        templates: [{ id: template.id, title: 'Renamed' }],
+      });
+    });
+
+    it('reports a failed write with the storage message and keeps the stored list', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      const outcome = await store.createTemplate(draft);
+
+      expect(outcome).toEqual({ status: 'failed', message: 'Could not save template. disk full' });
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [template],
+      });
+    });
+
+    it('reports a saved write whose refresh failed, naming the template', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.updateTemplate(template, { ...draft, title: 'Renamed' });
+
+      expect(outcome).toMatchObject({
+        status: 'saved-refresh-failed',
+        template: { title: 'Renamed' },
+        message: expect.stringContaining('Renamed template saved locally'),
+      });
+      expect(outcome?.message).toContain('sqlite read failed');
+    });
+
+    it('ignores a save made while another write is pending', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const first = store.createTemplate(draft);
+      const second = await store.createTemplate({ ...draft, title: 'Other' });
+      release();
+      await first;
+
+      expect(second).toBeNull();
+      expect(fake.writes()).toBe(1);
+    });
+
+    it('accepts a new save once the previous one settled', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      await store.createTemplate(draft);
+
+      await expect(store.createTemplate({ ...draft, title: 'Other' })).resolves.toMatchObject({
+        status: 'saved',
+      });
+    });
+
+    it('ignores a create before the templates have loaded', async () => {
+      const store = createTemplateManagementStore(createFakeTemplateStorage().storage, { now });
+
+      await expect(store.createTemplate(draft)).resolves.toBeNull();
+    });
+  });
+  describe('duplicating and deleting a template', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('duplicates a template and reports it as saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      const outcome = await store.duplicateTemplate(template);
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: `${template.title} Copy duplicated locally.`,
+        template: { title: `${template.title} Copy`, isDefault: false },
+      });
+      expect(store.getState().storedTemplates).toMatchObject({
+        templates: [template, { title: `${template.title} Copy` }],
+      });
+    });
+
+    it('reports a failed duplicate without touching the list', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.duplicateTemplate(template)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not duplicate template. disk full',
+      });
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [template],
+      });
+    });
+
+    it('deletes a template and reports it as saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      const outcome = await store.deleteTemplate(template);
+
+      expect(outcome).toEqual({
+        status: 'saved',
+        template,
+        message: `${template.title} template deleted locally.`,
+      });
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [otherTemplate],
+      });
+    });
+
+    it('reports a failed delete and keeps the template', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.deleteTemplate(template)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not delete template. disk full',
+      });
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('reports a delete whose refresh failed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.deleteTemplate(template);
+
+      expect(outcome).toMatchObject({ status: 'saved-refresh-failed', template });
+      expect(outcome?.message).toContain('deleted locally, but the list could not be refreshed');
+    });
+
+    it('ignores a delete made while another write is pending', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+      const fake = createFakeTemplateStorage([template]);
+      const pendingStore = await loadedStore(fake);
+      const release = fake.hold();
+
+      const first = pendingStore.duplicateTemplate(template);
+      await expect(pendingStore.deleteTemplate(template)).resolves.toBeNull();
+      release();
+      await first;
+
+      await expect(store.deleteTemplate(template)).resolves.toMatchObject({ status: 'saved' });
+    });
+  });
+  describe('toggling popup visibility', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    function listedTemplate(store: ReturnType<typeof createTemplateManagementStore>) {
+      const { storedTemplates } = store.getState();
+      return storedTemplates.status === 'success' ? storedTemplates.templates[0] : undefined;
+    }
+
+    it('flips visibility and reports where the template now appears', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([visible]));
+
+      const outcome = await store.togglePopupVisibility(visible);
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: `${visible.title} is hidden from the native popup.`,
+        template: { isEnabledInPopup: false, updatedAt: now() },
+      });
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(false);
+    });
+
+    it('says the template will appear when it is switched on', async () => {
+      const hidden = { ...template, isEnabledInPopup: false };
+      const store = await loadedStore(createFakeTemplateStorage([hidden]));
+
+      await expect(store.togglePopupVisibility(hidden)).resolves.toMatchObject({
+        message: `${hidden.title} will appear in the native popup.`,
+      });
+    });
+
+    it('shows the new visibility while the write is pending', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const fake = createFakeTemplateStorage([visible]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const pending = store.togglePopupVisibility(visible);
+
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(false);
+
+      release();
+      await pending;
+    });
+
+    it('puts the old visibility back when the write fails', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const fake = createFakeTemplateStorage([visible]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.togglePopupVisibility(visible)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not save template setting. disk full',
+      });
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(true);
+    });
+
+    it('reports a toggle whose refresh failed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.togglePopupVisibility(template);
+
+      expect(outcome).toMatchObject({ status: 'saved-refresh-failed' });
+      expect(outcome?.message).toContain('could not be refreshed');
+    });
+
+    it('ignores a toggle made while another write is pending', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const first = store.togglePopupVisibility(template);
+      await expect(store.togglePopupVisibility(template)).resolves.toBeNull();
+      release();
+      await first;
+
+      expect(fake.writes()).toBe(1);
     });
   });
 });

@@ -1,3 +1,10 @@
+import { duplicatePromptTemplate } from './templateDuplicateActions';
+import {
+  createPromptTemplateFromDraft,
+  updatePromptTemplateFromDraft,
+  type TemplateEditorDraft,
+} from './templateEditorState';
+import { updateTemplatePopupEnabledState } from './templateStateUpdates';
 import type { PromptTemplate } from './templateTypes';
 
 export type StoredTemplatesState =
@@ -12,6 +19,15 @@ export type TemplateManagementStorage = {
   delete: (templateId: string) => Promise<void>;
 };
 
+export type TemplateActionOutcome =
+  | { status: 'saved'; template: PromptTemplate; message: string }
+  | { status: 'failed'; message: string }
+  | { status: 'saved-refresh-failed'; template: PromptTemplate; message: string };
+
+export type TemplateManagementStoreOptions = {
+  now?: () => string;
+};
+
 export type TemplateManagementState = Readonly<{
   storedTemplates: StoredTemplatesState;
 }>;
@@ -20,6 +36,15 @@ export type TemplateManagementStore = {
   getState: () => TemplateManagementState;
   subscribe: (listener: () => void) => () => void;
   load: () => Promise<StoredTemplatesState>;
+  // Resolve to null when ignored: a write is pending or there is no loaded list to build on.
+  createTemplate: (draft: TemplateEditorDraft) => Promise<TemplateActionOutcome | null>;
+  updateTemplate: (
+    template: PromptTemplate,
+    draft: TemplateEditorDraft,
+  ) => Promise<TemplateActionOutcome | null>;
+  duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  togglePopupVisibility: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
 };
 
 const initialTemplateManagementState: TemplateManagementState = {
@@ -28,11 +53,13 @@ const initialTemplateManagementState: TemplateManagementState = {
 
 export function createTemplateManagementStore(
   storage: TemplateManagementStorage,
+  { now = () => new Date().toISOString() }: TemplateManagementStoreOptions = {},
 ): TemplateManagementStore {
   const listeners = new Set<() => void>();
   let state = initialTemplateManagementState;
   // Bumped by every load and by the last unsubscribe; a load commits only if it is still current.
   let loadGeneration = 0;
+  let isWritePending = false;
 
   function setState(nextState: TemplateManagementState) {
     state = nextState;
@@ -71,6 +98,91 @@ export function createTemplateManagementStore(
     return storedTemplates;
   }
 
+  type WritePlan = {
+    template: PromptTemplate;
+    write: () => Promise<void>;
+    // Past-tense confirmation without the final period, e.g. "Brief template saved locally".
+    done: string;
+    failurePrefix: string;
+    // Show the template in the list while the write is pending; a failed write restores the list.
+    showWhilePending?: boolean;
+  };
+
+  async function performWrite({
+    template,
+    write,
+    done,
+    failurePrefix,
+    showWhilePending = false,
+  }: WritePlan): Promise<TemplateActionOutcome> {
+    const listBeforeWrite = state.storedTemplates;
+
+    if (showWhilePending && listBeforeWrite.status === 'success') {
+      setState({
+        ...state,
+        storedTemplates: {
+          status: 'success',
+          templates: listBeforeWrite.templates.map((item) =>
+            item.id === template.id ? template : item,
+          ),
+        },
+      });
+    }
+
+    try {
+      await write();
+    } catch (error) {
+      if (showWhilePending) {
+        setState({ ...state, storedTemplates: listBeforeWrite });
+      }
+
+      // No refresh: the write failed, so the loaded list is still right, and a failed
+      // refresh would swap the list for the failure view and hide the open editor.
+      return {
+        status: 'failed',
+        message: `${failurePrefix} ${getTemplateManagementErrorMessage(error)}`,
+      };
+    }
+
+    const refreshed = await load();
+
+    if (refreshed.status === 'failure') {
+      return {
+        status: 'saved-refresh-failed',
+        template,
+        message: `${done}, but the list could not be refreshed. ${refreshed.message}`,
+      };
+    }
+
+    return { status: 'saved', template, message: `${done}.` };
+  }
+
+  // Writes are serialized: a call made while one is pending is ignored.
+  async function runWrite(
+    plan: (templates: PromptTemplate[]) => WritePlan,
+  ): Promise<TemplateActionOutcome | null> {
+    if (isWritePending || state.storedTemplates.status !== 'success') {
+      return null;
+    }
+
+    isWritePending = true;
+
+    try {
+      return await performWrite(plan(state.storedTemplates.templates));
+    } finally {
+      isWritePending = false;
+    }
+  }
+
+  function saveWritePlan(template: PromptTemplate): WritePlan {
+    return {
+      template,
+      write: () => storage.upsert(template),
+      done: `${template.title} template saved locally`,
+      failurePrefix: 'Could not save template.',
+    };
+  }
+
   return {
     getState: () => state,
     // The subscription is the store's lifetime: the first listener loads, and the last
@@ -89,6 +201,46 @@ export function createTemplateManagementStore(
       };
     },
     load,
+    createTemplate: (draft) =>
+      runWrite((templates) =>
+        saveWritePlan(createPromptTemplateFromDraft(draft, templates, now())),
+      ),
+    updateTemplate: (template, draft) =>
+      runWrite(() => saveWritePlan(updatePromptTemplateFromDraft(template, draft, now()))),
+    duplicateTemplate: (template) =>
+      runWrite((templates) => {
+        const duplicate = duplicatePromptTemplate(template, templates, now());
+
+        return {
+          ...saveWritePlan(duplicate),
+          done: `${duplicate.title} duplicated locally`,
+          failurePrefix: 'Could not duplicate template.',
+        };
+      }),
+    togglePopupVisibility: (template) =>
+      runWrite(() => {
+        const toggled = updateTemplatePopupEnabledState(
+          template,
+          !template.isEnabledInPopup,
+          now(),
+        );
+
+        return {
+          ...saveWritePlan(toggled),
+          done: toggled.isEnabledInPopup
+            ? `${toggled.title} will appear in the native popup`
+            : `${toggled.title} is hidden from the native popup`,
+          failurePrefix: 'Could not save template setting.',
+          showWhilePending: true,
+        };
+      }),
+    deleteTemplate: (template) =>
+      runWrite(() => ({
+        template,
+        write: () => storage.delete(template.id),
+        done: `${template.title} template deleted locally`,
+        failurePrefix: 'Could not delete template.',
+      })),
   };
 }
 
