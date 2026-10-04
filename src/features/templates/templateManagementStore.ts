@@ -95,8 +95,8 @@ export function createTemplateManagementStore(
     try {
       await storage.upsert(template);
     } catch (error) {
-      await refresh();
-
+      // No refresh: the write failed, so the loaded list is still right, and a failed
+      // refresh would swap the list for the failure view and hide the open editor.
       return {
         status: 'failed',
         message: `Could not save template. ${getTemplateManagementErrorMessage(error)}`,
