@@ -4,7 +4,6 @@ import {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
-import { updateTemplatePopupEnabledState } from './templateStateUpdates';
 import type { PromptTemplate } from './templateTypes';
 
 export type StoredTemplatesState =
@@ -318,13 +317,21 @@ export function createTemplateManagementStore(
           clearsPendingDelete: true,
         };
       }),
-    togglePopupVisibility: (template) =>
-      runWrite(() => {
-        const toggled = updateTemplatePopupEnabledState(
-          template,
-          !template.isEnabledInPopup,
-          now(),
-        );
+    // Flips the stored template with this id; the passed copy only identifies it, so a stale
+    // render value never overwrites a newer one.
+    togglePopupVisibility: ({ id }) =>
+      runWrite((templates) => {
+        const current = templates.find((item) => item.id === id);
+
+        if (!current) {
+          return null;
+        }
+
+        const toggled: PromptTemplate = {
+          ...current,
+          isEnabledInPopup: !current.isEnabledInPopup,
+          updatedAt: now(),
+        };
 
         return {
           ...saveWritePlan(toggled),

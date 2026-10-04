@@ -803,6 +803,47 @@ describe('template management store', () => {
       expect(outcome?.message).toContain('could not be refreshed');
     });
 
+    it('applies two quick toggles on different templates without overwriting each other', async () => {
+      const first = { ...template, isEnabledInPopup: true };
+      const second = { ...otherTemplate, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([first, second]));
+
+      // Both calls carry the render-time copies; neither may be written back as captured.
+      await store.togglePopupVisibility(first);
+      await store.togglePopupVisibility(second);
+
+      const { storedTemplates } = store.getState();
+      const listed = storedTemplates.status === 'success' ? storedTemplates.templates : [];
+      expect(listed.map((item) => item.isEnabledInPopup)).toEqual([false, false]);
+    });
+
+    it('toggles from the stored visibility, not from a stale copy', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([visible]));
+
+      await store.togglePopupVisibility(visible);
+      await store.togglePopupVisibility(visible);
+
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(true);
+    });
+
+    it('keeps the stored content when toggling from a stale copy', async () => {
+      const stored = { ...template, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([stored]));
+
+      await store.togglePopupVisibility({ ...stored, body: 'stale body' });
+
+      expect(listedTemplate(store)?.body).toBe(stored.body);
+    });
+
+    it('ignores a toggle for a template that is no longer listed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      await expect(store.togglePopupVisibility(otherTemplate)).resolves.toBeNull();
+      expect(fake.writes()).toBe(0);
+    });
+
     it('ignores a toggle made while another write is pending', async () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
