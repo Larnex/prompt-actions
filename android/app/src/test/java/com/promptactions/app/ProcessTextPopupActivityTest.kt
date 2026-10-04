@@ -473,17 +473,17 @@ class ProcessTextPopupActivityTest {
 
     val activity = launchPopupActivity()
     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    var startedActivitiesWhenClipboardChanged: Intent? = null
+    var activityStartedWhenClipboardChanged: Intent? = null
     var clipboardChangeCount = 0
     clipboardManager.addPrimaryClipChangedListener {
       clipboardChangeCount++
-      startedActivitiesWhenClipboardChanged = shadowOf(activity).peekNextStartedActivity()
+      activityStartedWhenClipboardChanged = shadowOf(activity).peekNextStartedActivity()
     }
 
     activity.window.decorView.findClickableViewByText("Open Gemini").performClick()
 
     assertEquals(1, clipboardChangeCount)
-    assertNull(startedActivitiesWhenClipboardChanged)
+    assertNull(activityStartedWhenClipboardChanged)
     assertEquals("Custom Selected text", clipboardText())
     assertEquals(string(R.string.process_text_clipboard_label), clipboardManager.primaryClip?.description?.label)
     assertNotNull(shadowOf(activity).peekNextStartedActivity())
@@ -506,19 +506,25 @@ class ProcessTextPopupActivityTest {
   }
 
   private fun removeShareHandler(packageName: String) {
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-      type = "text/plain"
-      setPackage(packageName)
-    }
-    shadowOf(context.packageManager).removeResolveInfosForIntent(shareIntent, packageName)
+    shadowOf(context.packageManager).removeResolveInfosForIntent(shareIntentFor(packageName), packageName)
   }
 
   private fun removeLaunchHandler(packageName: String) {
-    val launchIntent = Intent(Intent.ACTION_MAIN).apply {
+    shadowOf(context.packageManager).removeResolveInfosForIntent(launchIntentFor(packageName), packageName)
+  }
+
+  private fun shareIntentFor(packageName: String): Intent {
+    return Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      setPackage(packageName)
+    }
+  }
+
+  private fun launchIntentFor(packageName: String): Intent {
+    return Intent(Intent.ACTION_MAIN).apply {
       addCategory(Intent.CATEGORY_LAUNCHER)
       setPackage(packageName)
     }
-    shadowOf(context.packageManager).removeResolveInfosForIntent(launchIntent, packageName)
   }
 
   private fun assertAppearsBefore(texts: List<String>, earlierText: String, laterText: String) {
@@ -619,14 +625,6 @@ class ProcessTextPopupActivityTest {
   }
 
   private fun markPackageLaunchable(packageName: String) {
-    val launchIntent = Intent(Intent.ACTION_MAIN).apply {
-      addCategory(Intent.CATEGORY_LAUNCHER)
-      setPackage(packageName)
-    }
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-      type = "text/plain"
-      setPackage(packageName)
-    }
     val resolveInfo = ResolveInfo().apply {
       activityInfo = ActivityInfo().apply {
         this.packageName = packageName
@@ -634,8 +632,8 @@ class ProcessTextPopupActivityTest {
       }
     }
 
-    shadowOf(context.packageManager).addResolveInfoForIntent(launchIntent, resolveInfo)
-    shadowOf(context.packageManager).addResolveInfoForIntent(shareIntent, resolveInfo)
+    shadowOf(context.packageManager).addResolveInfoForIntent(launchIntentFor(packageName), resolveInfo)
+    shadowOf(context.packageManager).addResolveInfoForIntent(shareIntentFor(packageName), resolveInfo)
   }
 
   private fun createPromptTemplatesTable() {
