@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Pressable,
@@ -28,26 +28,20 @@ import {
 } from '../storage';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplateManagementList } from './TemplateManagementList';
-import type { TemplateEditorDraft } from './templateEditorState';
 import {
   getTemplateEditorFocusScrollY,
   type TemplateEditorFocusField,
 } from './templateEditorFocusScroll';
 import type {
-  TemplateActionOutcome,
   TemplateEditorTarget,
   TemplateManagementStorage,
 } from './templateManagementStore';
-import type { PromptTemplate } from './templateTypes';
 import { useTemplateManagementStore } from './useTemplateManagementStore';
 
 type TemplatesScreenProps = {
   contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
   onOpenSettings: () => void;
 };
-
-// Stands in for the id of a template that does not exist yet while its create is pending.
-const NEW_TEMPLATE_WRITE_ID = 'new-template';
 
 const templateStorage: TemplateManagementStorage = {
   initialize: initializeTemplateStorage,
@@ -64,85 +58,10 @@ export function TemplatesScreen({
   const safeAreaInsets = useSafeAreaInsets();
   const templateManagement = useTemplateManagementStore(templateStorage);
   const storedTemplatesState = templateManagement.state.storedTemplates;
-  const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
-  const [templateStorageStatus, setTemplateStorageStatus] =
-    useState<TemplateActionOutcome | null>(null);
   const templateEditorState = templateManagement.state.editor;
   const pendingDeleteTemplateId = templateManagement.state.pendingDeleteTemplateId;
-  const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
-
-  function openTemplateEditor(target: TemplateEditorTarget) {
-    templateManagement.openEditor(target);
-    setTemplateEditorError(null);
-  }
-
-  function closeTemplateEditor() {
-    templateManagement.closeEditor();
-    setTemplateEditorError(null);
-  }
-
-  // One write at a time: runs a store action, then shows its outcome. A null outcome means
-  // the store ignored the call, so there is nothing to show.
-  async function runTemplateAction(
-    writingId: string,
-    action: () => Promise<TemplateActionOutcome | null>,
-  ): Promise<TemplateActionOutcome | null> {
-    if (updatingTemplateId) {
-      return null;
-    }
-
-    setUpdatingTemplateId(writingId);
-    setTemplateEditorError(null);
-    setTemplateStorageStatus(null);
-
-    try {
-      const outcome = await action();
-
-      setTemplateStorageStatus(outcome);
-
-      return outcome;
-    } finally {
-      setUpdatingTemplateId(null);
-    }
-  }
-
-  function handleTogglePopupEnabled(template: PromptTemplate) {
-    return runTemplateAction(template.id, () =>
-      templateManagement.togglePopupVisibility(template),
-    );
-  }
-
-  async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
-    if (!templateEditorState) {
-      return;
-    }
-
-    const outcome = await runTemplateAction(
-      templateEditorState.mode === 'edit' ? templateEditorState.template.id : NEW_TEMPLATE_WRITE_ID,
-      () =>
-        templateEditorState.mode === 'create'
-          ? templateManagement.createTemplate(draft)
-          : templateManagement.updateTemplate(templateEditorState.template, draft),
-    );
-
-    if (outcome?.status === 'failed') {
-      // A failed save is reported by the editor, not the status line.
-      setTemplateStorageStatus(null);
-      setTemplateEditorError(outcome.message);
-    }
-  }
-
-  function handleDuplicateTemplate(template: PromptTemplate) {
-    return runTemplateAction(template.id, () => templateManagement.duplicateTemplate(template));
-  }
-
-  async function handleConfirmDeleteTemplate(template: PromptTemplate) {
-    if (pendingDeleteTemplateId !== template.id) {
-      return;
-    }
-
-    await runTemplateAction(template.id, () => templateManagement.confirmDelete());
-  }
+  const updatingTemplateId = templateManagement.state.writingTemplateId;
+  const templateStorageStatus = templateManagement.state.status;
 
   function handleFocusTemplateEditorField(field: TemplateEditorFocusField) {
     templateEditorScrollViewRef.current?.scrollTo({
@@ -192,20 +111,20 @@ export function TemplatesScreen({
             isSaving={updatingTemplateId !== null}
             key={editorKey}
             mode={editorState.mode}
-            onCancel={closeTemplateEditor}
+            onCancel={templateManagement.closeEditor}
             onFocusField={handleFocusTemplateEditorField}
             onCancelDelete={templateManagement.cancelDelete}
             onConfirmDelete={
               template
                 ? () => {
-                    void handleConfirmDeleteTemplate(template);
+                    void templateManagement.confirmDelete();
                   }
                 : undefined
             }
             onDuplicate={
               template
                 ? () => {
-                    void handleDuplicateTemplate(template);
+                    void templateManagement.duplicateTemplate(template);
                   }
                 : undefined
             }
@@ -213,14 +132,13 @@ export function TemplatesScreen({
               template
                 ? () => {
                     templateManagement.requestDelete(template);
-                    setTemplateStorageStatus(null);
                   }
                 : undefined
             }
             onSave={(draft) => {
-              void handleSaveTemplateEditorDraft(draft);
+              void templateManagement.saveEditor(draft);
             }}
-            saveError={templateEditorError}
+            saveError={templateManagement.state.editorError}
             template={template}
           />
           {renderTemplateStorageStatus()}
@@ -279,11 +197,11 @@ export function TemplatesScreen({
             <>
               <TemplateManagementList
                 onEditTemplate={(template) => {
-                  openTemplateEditor({ mode: 'edit', template });
+                  templateManagement.openEditor({ mode: 'edit', template });
                 }}
                 onOpenSettings={onOpenSettings}
                 onTogglePopupEnabled={(template) => {
-                  void handleTogglePopupEnabled(template);
+                  void templateManagement.togglePopupVisibility(template);
                 }}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}
@@ -298,7 +216,7 @@ export function TemplatesScreen({
             accessibilityRole="button"
             disabled={updatingTemplateId !== null}
             onPress={() => {
-              openTemplateEditor({ mode: 'create' });
+              templateManagement.openEditor({ mode: 'create' });
             }}
             style={({ pressed }) => [
               styles.fixedCreateButton,
