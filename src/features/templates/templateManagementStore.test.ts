@@ -639,6 +639,82 @@ describe('template management store', () => {
       expect(store.getState().editor).toEqual({ mode: 'edit', template });
     });
   });
+
+  describe('editor after a write', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+    const draft = { title: 'Brief', body: 'Summarize the selection.', isEnabledInPopup: true };
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('closes the editor once a create is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'create' });
+      await store.createTemplate(draft);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('closes the editor once an update is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.updateTemplate(template, draft);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('closes the editor once a duplicate is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.duplicateTemplate(template);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('keeps the editor open when the save fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.updateTemplate(template, draft);
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('leaves the editor alone when only the popup setting is toggled', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.togglePopupVisibility(otherTemplate);
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('leaves state alone when the store is disposed mid-write', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const unsubscribe = store.subscribe(() => undefined);
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      const release = fake.hold();
+      const pending = store.confirmDelete();
+      unsubscribe();
+      release();
+      await pending;
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+    });
+  });
+
   describe('toggling popup visibility', () => {
     const now = () => '2026-10-04T10:00:00.000Z';
 

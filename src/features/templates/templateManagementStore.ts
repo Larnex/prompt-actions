@@ -121,6 +121,8 @@ export function createTemplateManagementStore(
     failurePrefix: string;
     // Show the template in the list while the write is pending; a failed write restores the list.
     showWhilePending?: boolean;
+    // Once the write has landed, close the editor if this says so. A failed write never closes it.
+    closesEditor?: (editor: TemplateEditorTarget) => boolean;
   };
 
   async function performWrite({
@@ -174,16 +176,36 @@ export function createTemplateManagementStore(
 
   // Writes are serialized: a call made while one is pending is ignored.
   async function runWrite(
-    plan: (templates: PromptTemplate[]) => WritePlan,
+    plan: (templates: PromptTemplate[]) => WritePlan | null,
   ): Promise<TemplateActionOutcome | null> {
     if (isWritePending || state.storedTemplates.status !== 'success') {
       return null;
     }
 
+    const writePlan = plan(state.storedTemplates.templates);
+
+    if (!writePlan) {
+      return null;
+    }
+
     isWritePending = true;
+    const epoch = disposeEpoch;
 
     try {
-      return await performWrite(plan(state.storedTemplates.templates));
+      const outcome = await performWrite(writePlan);
+
+      // A failed write keeps the editor and any delete confirmation so the user can retry or back out.
+      if (outcome.status !== 'failed' && epoch === disposeEpoch) {
+        const { editor } = state;
+
+        setState({
+          ...state,
+          pendingDeleteTemplateId: null,
+          editor: editor && writePlan.closesEditor?.(editor) ? null : editor,
+        });
+      }
+
+      return outcome;
     } finally {
       isWritePending = false;
     }
@@ -227,13 +249,19 @@ export function createTemplateManagementStore(
       runWrite((templates) => {
         clearPendingDelete();
 
-        return saveWritePlan(createPromptTemplateFromDraft(draft, templates, now()));
+        return {
+          ...saveWritePlan(createPromptTemplateFromDraft(draft, templates, now())),
+          closesEditor: () => true,
+        };
       }),
     updateTemplate: (template, draft) =>
       runWrite(() => {
         clearPendingDelete();
 
-        return saveWritePlan(updatePromptTemplateFromDraft(template, draft, now()));
+        return {
+          ...saveWritePlan(updatePromptTemplateFromDraft(template, draft, now())),
+          closesEditor: () => true,
+        };
       }),
     duplicateTemplate: (template) =>
       runWrite((templates) => {
@@ -245,6 +273,7 @@ export function createTemplateManagementStore(
           ...saveWritePlan(duplicate),
           done: `${duplicate.title} duplicated locally`,
           failurePrefix: 'Could not duplicate template.',
+          closesEditor: () => true,
         };
       }),
     togglePopupVisibility: (template) =>
@@ -274,39 +303,23 @@ export function createTemplateManagementStore(
       setState({ ...state, pendingDeleteTemplateId: template.id });
     },
     cancelDelete: clearPendingDelete,
-    confirmDelete: async () => {
-      const { storedTemplates, pendingDeleteTemplateId } = state;
-      const template =
-        storedTemplates.status === 'success'
-          ? storedTemplates.templates.find((item) => item.id === pendingDeleteTemplateId)
-          : undefined;
+    confirmDelete: () =>
+      runWrite((templates) => {
+        const template = templates.find((item) => item.id === state.pendingDeleteTemplateId);
 
-      if (!template) {
-        return null;
-      }
+        if (!template) {
+          return null;
+        }
 
-      const epoch = disposeEpoch;
-      const outcome = await runWrite(() => ({
-        template,
-        write: () => storage.delete(template.id),
-        done: `${template.title} template deleted locally`,
-        failurePrefix: 'Could not delete template.',
-      }));
-
-      // A failed delete keeps the confirmation and the editor so the user can retry or back out.
-      if (outcome && outcome.status !== 'failed' && epoch === disposeEpoch) {
-        const editorClosed =
-          state.editor?.mode === 'edit' && state.editor.template.id === template.id;
-
-        setState({
-          ...state,
-          pendingDeleteTemplateId: null,
-          editor: editorClosed ? null : state.editor,
-        });
-      }
-
-      return outcome;
-    },
+        return {
+          template,
+          write: () => storage.delete(template.id),
+          done: `${template.title} template deleted locally`,
+          failurePrefix: 'Could not delete template.',
+          closesEditor: (editor) =>
+            editor.mode === 'edit' && editor.template.id === template.id,
+        };
+      }),
   };
 }
 

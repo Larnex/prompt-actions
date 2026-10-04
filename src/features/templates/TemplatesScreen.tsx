@@ -129,19 +129,11 @@ export function TemplatesScreen({
       // A failed save is reported by the editor, not the status line.
       setTemplateStorageStatus(null);
       setTemplateEditorError(outcome.message);
-    } else if (outcome) {
-      templateManagement.closeEditor();
     }
   }
 
-  async function handleDuplicateTemplate(template: PromptTemplate) {
-    const outcome = await runTemplateAction(template.id, () =>
-      templateManagement.duplicateTemplate(template),
-    );
-
-    if (outcome && outcome.status !== 'failed') {
-      templateManagement.closeEditor();
-    }
+  function handleDuplicateTemplate(template: PromptTemplate) {
+    return runTemplateAction(template.id, () => templateManagement.duplicateTemplate(template));
   }
 
   async function handleConfirmDeleteTemplate(template: PromptTemplate) {
