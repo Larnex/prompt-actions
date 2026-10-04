@@ -882,7 +882,7 @@ class ProcessTextPopupActivity : Activity() {
     val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
 
     val iconTile = TextView(this).apply {
-      text = templateRowIconText(template.id, template.title)
+      text = template.rowIconText()
       textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
@@ -905,7 +905,7 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     val description = TextView(this).apply {
-      text = templateRowDescription(template.body, template.title)
+      text = template.rowDescription()
       textSize = NativePopupDesign.Typography.templateRowDescriptionTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.templateRowDescriptionText)

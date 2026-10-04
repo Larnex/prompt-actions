@@ -4,7 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TemplateRowHeuristicsTest {
-  private fun icon(id: String, title: String = "Untitled") = templateRowIconText(id, title)
+  private fun icon(id: String, title: String = "Untitled") =
+    PopupTemplate(id = id, title = title, body = "Body").rowIconText()
+
+  private fun description(body: String, title: String = "Title") =
+    PopupTemplate(id = "custom", title = title, body = body).rowDescription()
 
   @Test
   fun eachKeywordGroupMapsToItsGlyphForDefaultTemplates() {
@@ -71,21 +75,21 @@ class TemplateRowHeuristicsTest {
 
   @Test
   fun descriptionIsTheFirstBodyLineWithTheSelectionPlaceholderRemoved() {
-    assertEquals("Summarize this", templateRowDescription("Summarize this {{selection}}\nMore", "Title"))
+    assertEquals("Summarize this", description("Summarize this {{selection}}\nMore"))
   }
 
   @Test
   fun descriptionSkipsBlankLinesAndTheSelectedTextLabel() {
     assertEquals(
       "Be concise.",
-      templateRowDescription("\n  \nSelected text:\n{{selection}}\nBe concise.", "Title")
+      description("\n  \nSelected text:\n{{selection}}\nBe concise.")
     )
-    assertEquals("Be concise.", templateRowDescription("SELECTED TEXT:\nBe concise.", "Title"))
+    assertEquals("Be concise.", description("SELECTED TEXT:\nBe concise."))
   }
 
   @Test
   fun descriptionFallsBackToTheTitleWhenNoLineIsMeaningful() {
-    assertEquals("Title", templateRowDescription("{{selection}}", "Title"))
-    assertEquals("Title", templateRowDescription("", "Title"))
+    assertEquals("Title", description("{{selection}}"))
+    assertEquals("Title", description(""))
   }
 }
