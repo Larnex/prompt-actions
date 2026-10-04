@@ -124,14 +124,14 @@ export function TemplatesScreen({
             onDuplicate={
               template
                 ? () => {
-                    void templateManagement.duplicateTemplate(template);
+                    void templateManagement.duplicateTemplate(template.id);
                   }
                 : undefined
             }
             onRequestDelete={
               template
                 ? () => {
-                    templateManagement.requestDelete(template);
+                    templateManagement.requestDelete(template.id);
                   }
                 : undefined
             }
@@ -201,7 +201,7 @@ export function TemplatesScreen({
                 }}
                 onOpenSettings={onOpenSettings}
                 onTogglePopupEnabled={(template) => {
-                  void templateManagement.togglePopupVisibility(template);
+                  void templateManagement.togglePopupVisibility(template.id);
                 }}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}

@@ -51,14 +51,15 @@ export type TemplateManagementStore = {
   // Saves the draft as the open editor's target: creates in create mode, updates in edit mode.
   // Resolves to null when no editor is open.
   saveEditor: (draft: TemplateEditorDraft) => Promise<TemplateActionOutcome | null>;
-  duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  // Template actions take an id and act on the stored template; they resolve to null when it is not listed.
+  duplicateTemplate: (templateId: string) => Promise<TemplateActionOutcome | null>;
   openEditor: (target: TemplateEditorTarget) => void;
   closeEditor: () => void;
-  requestDelete: (template: PromptTemplate) => void;
+  requestDelete: (templateId: string) => void;
   cancelDelete: () => void;
   // Resolve to null when there is no delete request to confirm, or the write is ignored.
   confirmDelete: () => Promise<TemplateActionOutcome | null>;
-  togglePopupVisibility: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  togglePopupVisibility: (templateId: string) => Promise<TemplateActionOutcome | null>;
 };
 
 const initialTemplateManagementState: TemplateManagementState = {
@@ -305,9 +306,15 @@ export function createTemplateManagementStore(
           clearsPendingDelete: true,
         };
       }),
-    duplicateTemplate: (template) =>
+    duplicateTemplate: (templateId) =>
       runWrite((templates) => {
-        const duplicate = duplicatePromptTemplate(template, templates, now());
+        const source = templates.find((item) => item.id === templateId);
+
+        if (!source) {
+          return null;
+        }
+
+        const duplicate = duplicatePromptTemplate(source, templates, now());
 
         return {
           ...saveWritePlan(duplicate),
@@ -317,11 +324,9 @@ export function createTemplateManagementStore(
           clearsPendingDelete: true,
         };
       }),
-    // Flips the stored template with this id; the passed copy only identifies it, so a stale
-    // render value never overwrites a newer one.
-    togglePopupVisibility: ({ id }) =>
+    togglePopupVisibility: (templateId) =>
       runWrite((templates) => {
-        const current = templates.find((item) => item.id === id);
+        const current = templates.find((item) => item.id === templateId);
 
         if (!current) {
           return null;
@@ -348,8 +353,8 @@ export function createTemplateManagementStore(
     closeEditor: () => {
       setState({ ...state, editor: null, pendingDeleteTemplateId: null, editorError: null });
     },
-    requestDelete: (template) => {
-      setState({ ...state, pendingDeleteTemplateId: template.id, status: null });
+    requestDelete: (templateId) => {
+      setState({ ...state, pendingDeleteTemplateId: templateId, status: null });
     },
     cancelDelete: clearPendingDelete,
     confirmDelete: () =>
