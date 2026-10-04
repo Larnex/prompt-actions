@@ -10,6 +10,11 @@
     "android": {
       "package": "com.promptactions.app"
     },
-    "plugins": ["./plugins/withPromptActionsAndroid"]
+    "extra": {
+      "eas": {
+        "projectId": "dc4351fb-d20e-445f-b621-6ca02a55c386"
+      }
+    },
+    "owner": "larnex"
   }
 }

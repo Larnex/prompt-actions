@@ -1,7 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_AI_HANDOFF_TARGET_SETTINGS, type AiHandoffTargetSettingRow } from './settingsStorageTypes';
+import {
+  DEFAULT_AI_HANDOFF_TARGET_SETTINGS,
+  type AiHandoffTargetSettingRow,
+} from './settingsStorageTypes';
 import { getAppSettings, initializeSettingsStorage, setAiHandoffTargetEnabled } from './settingsSqliteStorage';
 
 vi.mock('expo-sqlite', () => ({
@@ -89,5 +92,24 @@ describe('settings SQLite storage', () => {
     const settings = await getAppSettings(database as unknown as SQLiteDatabase);
 
     expect(settings.aiTargets.every((target) => !target.isEnabled)).toBe(true);
+  });
+
+  it('drops stored rows with unknown AI handoff target ids', async () => {
+    const database = new FakeSettingsDatabase();
+    database.rows = [
+      {
+        id: 'unknown',
+        label: 'Unknown',
+        package_name: null,
+        fallback_behavior: 'copy-open-app',
+        is_enabled: 1,
+        sort_order: 5,
+        updated_at: '2026-06-04T00:00:00.000Z',
+      },
+    ];
+
+    const settings = await getAppSettings(database as unknown as SQLiteDatabase);
+
+    expect(settings.aiTargets.map((target) => target.id)).toEqual(['chatgpt', 'claude', 'gemini']);
   });
 });

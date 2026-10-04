@@ -36,6 +36,7 @@ Top-level scenario flows:
 - `native-popup-m16-polish.yaml` asserts the Milestone 16 native popup polish smoke path after local adb process-text launch: deterministic fallback template icons are visible, `Manage templates` remains reachable outside row selection, selecting a row reaches generated-prompt handoff actions, visible-back and Android Back return from generated state to template selection, and bottom actions remain reachable with long selected text.
 - `native-popup-extra-long-actions.yaml` asserts the focused extra-long selected-text reachability path after local adb process-text launch: selecting a template reaches generated-prompt state and repeated scroll gestures reveal `Copy prompt` and `Share` without tapping handoff actions.
 - `process-text-happy.yaml`, `process-text-empty.yaml`, and `process-text-long.yaml` assert native popup states after local adb process-text launch.
+- Native popup flows that assert bootstrap default template rows use `${DEFAULT_TEMPLATE_TITLE_N}` (1-based, contract order). `scripts/e2e-native-popup.sh` reads the titles from `contracts/native-shared.json` and passes them with `maestro -e`; running those flows directly with `maestro test` needs the same `-e` values. With 6 default templates, later rows can be off-screen, so flows use `scrollUntilVisible` for them.
 
 Shared subflows:
 
