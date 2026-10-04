@@ -2,6 +2,7 @@ package com.promptactions.app
 
 import android.app.Activity
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,8 +31,8 @@ class AndroidHandoffPortTest {
     val port = AndroidHandoffPort(activity)
     val clipboardManager = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
-    assertEquals(false, port.tryShare(targetPackage, "Prompt"))
-    assertEquals(false, port.tryLaunch(targetPackage))
+    assertFalse(port.tryShare(targetPackage, "Prompt"))
+    assertFalse(port.tryLaunch(targetPackage))
     assertNull(shadowOf(activity).peekNextStartedActivity())
 
     port.copy("Prompt")
@@ -54,6 +56,31 @@ class AndroidHandoffPortTest {
     val launchIntent = shadowOf(activity).nextStartedActivity
     assertEquals(Intent.ACTION_MAIN, launchIntent.action)
     assertEquals(targetPackage, launchIntent.`package`)
+  }
+
+  @Test
+  fun reportsCouldNotStartWhenStartingTheActivityThrows() {
+    markPackageShareableAndLaunchable()
+
+    listOf(ActivityNotFoundException(), SecurityException()).forEach { failure ->
+      val activity = Robolectric.buildActivity(FailingStartActivity::class.java).setup().get()
+      activity.failure = failure
+      val port = AndroidHandoffPort(activity)
+
+      assertFalse(port.tryShare(targetPackage, "Prompt"))
+      assertFalse(port.tryLaunch(targetPackage))
+      assertEquals(2, activity.startAttempts)
+    }
+  }
+
+  class FailingStartActivity : Activity() {
+    lateinit var failure: RuntimeException
+    var startAttempts = 0
+
+    override fun startActivity(intent: Intent) {
+      startAttempts += 1
+      throw failure
+    }
   }
 
   private fun markPackageShareableAndLaunchable() {

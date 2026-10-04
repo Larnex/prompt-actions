@@ -2,8 +2,6 @@ package com.promptactions.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -668,9 +666,7 @@ class ProcessTextPopupActivity : Activity() {
       return
     }
 
-    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
-    clipboardManager.setPrimaryClip(clipData)
+    AndroidHandoffPort(this).copy(generatedPrompt)
     Toast.makeText(this, R.string.process_text_copy_prompt_success_feedback, Toast.LENGTH_SHORT).show()
   }
 

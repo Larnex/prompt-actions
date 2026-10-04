@@ -10,7 +10,7 @@ sealed interface HandoffOutcome {
 interface HandoffPort {
   fun copy(text: String)
 
-  // false means "could not start", not "not installed".
+  // For both try methods, false means "could not start", not "not installed".
   fun tryShare(packageName: String, text: String): Boolean
 
   fun tryLaunch(packageName: String): Boolean
