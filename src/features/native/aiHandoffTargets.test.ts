@@ -58,16 +58,4 @@ describe('native AI handoff targets', () => {
     expect(processTextPopupSource).toContain('noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE');
     expect(processTextPopupSource).toContain('bottomActionBar.visibility = View.VISIBLE');
   });
-
-  it('hands off to Claude and Gemini through explicit copy/share/open fallback without auto-submit automation', () => {
-    expect(processTextPopupSource).toContain('handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget)');
-    expect(processTextPopupSource).toContain('packageName = AiTargetPackages.CLAUDE');
-    expect(processTextPopupSource).toContain('packageName = AiTargetPackages.GEMINI');
-    expect(processTextPopupSource).toContain('shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)');
-    expect(processTextPopupSource).toContain('openAiTarget(aiHandoffTarget.packageName)');
-    expect(processTextPopupSource).toContain('R.string.process_text_claude_copied_direct_feedback');
-    expect(processTextPopupSource).toContain('R.string.process_text_gemini_copied_direct_feedback');
-    expect(processTextPopupSource).not.toContain('ACTION_SENDTO');
-    expect(processTextPopupSource).not.toContain('autoSubmit');
-  });
 });

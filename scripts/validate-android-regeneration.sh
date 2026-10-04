@@ -10,7 +10,9 @@ TEMP_DIR=""
 
 KOTLIN_FILES=(
   AiTargetDetector.kt
+  AndroidHandoffPort.kt
   DefaultPopupTemplates.kt
+  Handoff.kt
   NativePopupDesign.kt
   ProcessTextPopupActivity.kt
   ProcessTextState.kt

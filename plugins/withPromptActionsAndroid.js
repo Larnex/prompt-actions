@@ -69,7 +69,9 @@ const PROCESS_TEXT_STRINGS = {
 
 const KOTLIN_SOURCE_TEMPLATES = [
   'AiTargetDetector.kt',
+  'AndroidHandoffPort.kt',
   'DefaultPopupTemplates.kt',
+  'Handoff.kt',
   'NativePopupDesign.kt',
   'ProcessTextPopupActivity.kt',
   'ProcessTextState.kt',
