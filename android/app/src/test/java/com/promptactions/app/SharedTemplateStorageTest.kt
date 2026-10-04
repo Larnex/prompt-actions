@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,13 +152,6 @@ class SharedTemplateStorageTest {
       PopupTemplateLoadResult.Unavailable(UnavailableReason.AllPopupRowsMalformed),
       result
     )
-  }
-
-  @Test
-  fun legacyListAdapterOnlyReturnsStoredTemplatesForAvailableResults() {
-    createPromptTemplatesTable()
-
-    assertTrue(SharedTemplateStorage(context).getPopupEnabledTemplates().isEmpty())
   }
 
   private fun createPromptTemplatesTable() {

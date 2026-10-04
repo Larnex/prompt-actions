@@ -126,27 +126,16 @@ class PopupStateHolderTest {
     assertEquals("Selected text", state.selectedText)
     assertEquals(summarize, state.selectedTemplate)
     assertEquals("Summarize: Selected text", state.generatedPrompt)
-    assertFalse(state.isDismissed)
   }
 
   @Test
   fun selectingAnotherTemplateRegeneratesThePromptFromIt() {
     val holder = holder()
 
-    holder.select("translate")
+    holder.select(translate)
 
     assertEquals(translate, holder.state.selectedTemplate)
     assertEquals("Translate: Selected text", holder.state.generatedPrompt)
-  }
-
-  @Test
-  fun selectingAnUnknownTemplateKeepsTheCurrentSelection() {
-    val holder = holder()
-    val before = holder.state
-
-    holder.select("missing")
-
-    assertEquals(before, holder.state)
   }
 
   @Test
@@ -169,22 +158,11 @@ class PopupStateHolderTest {
     listOf(null, "", "   ").forEach { selectedText ->
       val holder = holder(selectedText = selectedText)
 
-      holder.select("translate")
+      holder.select(translate)
 
       assertFalse(holder.state.hasSelectedText)
-      assertNull(holder.state.selectedTemplate)
+      assertEquals(translate, holder.state.selectedTemplate)
       assertNull(holder.state.generatedPrompt)
     }
-  }
-
-  @Test
-  fun backDismissesThePopupAndKeepsTheRestOfTheState() {
-    val holder = holder()
-    val before = holder.state
-
-    holder.back()
-
-    assertTrue(holder.state.isDismissed)
-    assertEquals(before.copy(isDismissed = true), holder.state)
   }
 }

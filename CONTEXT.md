@@ -89,7 +89,7 @@ How a generated prompt reached an AI handoff target after the explicit user acti
 _Avoid_: Handoff result, handoff status, send result
 
 **Popup state**:
-What the selected-text popup is showing: the prompt template list (saved, bootstrap defaults, or empty), the selected prompt template and its generated prompt, which AI handoff targets are visible, and whether the popup has been dismissed. Resolved by a plain state holder (`PopupState.kt`); the Activity only renders it.
+What the selected-text popup is showing: the prompt template list (saved, bootstrap defaults, or empty), the selected prompt template and its generated prompt, and which AI handoff targets are visible. Resolved by a plain state holder (`PopupState.kt`); the Activity only renders it.
 _Avoid_: Popup view model, picker content
 
 **Native contract**:

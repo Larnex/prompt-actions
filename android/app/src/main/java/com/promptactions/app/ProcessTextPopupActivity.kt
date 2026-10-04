@@ -249,7 +249,6 @@ class ProcessTextPopupActivity : Activity() {
         typeface = NativePopupDesign.Typefaces.sansSerifBold
         setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
-        visibility = View.GONE
       }
 
       val generatedPromptSubheading = TextView(this).apply {
@@ -257,7 +256,6 @@ class ProcessTextPopupActivity : Activity() {
         typeface = NativePopupDesign.Typefaces.sansSerifRegular
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
-        visibility = View.GONE
       }
 
       val generatedPromptPreview = TextView(this).apply {
@@ -278,7 +276,6 @@ class ProcessTextPopupActivity : Activity() {
         isFillViewport = false
         isNestedScrollingEnabled = true
         keepParentFromInterceptingScrollableTouches()
-        visibility = View.GONE
         background = GradientDrawable().apply {
           shape = GradientDrawable.RECTANGLE
           setColor(NativePopupDesign.Colors.generatedPromptCardBackground)
@@ -303,7 +300,6 @@ class ProcessTextPopupActivity : Activity() {
         typeface = NativePopupDesign.Typefaces.sansSerifBold
         setTextColor(NativePopupDesign.Colors.primaryText)
         gravity = Gravity.START
-        visibility = View.GONE
       }
 
       val allAiHandoffTargets = createAiHandoffTargets()
@@ -315,7 +311,6 @@ class ProcessTextPopupActivity : Activity() {
         typeface = NativePopupDesign.Typefaces.sansSerifRegular
         setTextColor(NativePopupDesign.Colors.subtitleText)
         gravity = Gravity.START
-        visibility = View.GONE
       }
 
       val aiTargetRows = allAiHandoffTargets.map { target ->
@@ -326,8 +321,6 @@ class ProcessTextPopupActivity : Activity() {
           density = density
         ) {
           handOffToAiTarget(popupState.state.generatedPrompt, target.handoffTarget)
-        }.apply {
-          visibility = View.GONE
         }
       }
 
@@ -339,8 +332,6 @@ class ProcessTextPopupActivity : Activity() {
         isPrimary = true
       ) {
         singletonAiTarget?.let { target -> handOffToAiTarget(popupState.state.generatedPrompt, target.handoffTarget) }
-      }.apply {
-        visibility = View.GONE
       }
 
       val copyPromptButton = createBottomActionButton(
@@ -385,7 +376,6 @@ class ProcessTextPopupActivity : Activity() {
       val bottomActionBar = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        visibility = View.GONE
         addView(
           singletonAiTargetButton,
           LinearLayout.LayoutParams(
@@ -404,30 +394,12 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      val templateStorageNotice = createTemplateStatusMessage(
-        R.string.process_text_template_storage_unavailable_notice,
-        initialState.showStorageNotice
-      )
-      val emptyTemplateStateMessage = createTemplateStatusMessage(
-        R.string.process_text_template_empty_message,
-        initialState.showEmptyTemplateState
-      )
+      val templateStorageNotice = createTemplateStatusMessage(R.string.process_text_template_storage_unavailable_notice)
+      val emptyTemplateStateMessage = createTemplateStatusMessage(R.string.process_text_template_empty_message)
 
-      if (initialState.showStorageNotice) {
+      listOf(templateStorageNotice, emptyTemplateStateMessage).forEach { statusMessage ->
         container.addView(
-          templateStorageNotice,
-          LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-          ).apply {
-            topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.handoffMessageTopMarginDp, density)
-          }
-        )
-      }
-
-      if (initialState.showEmptyTemplateState) {
-        container.addView(
-          emptyTemplateStateMessage,
+          statusMessage,
           LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -460,8 +432,8 @@ class ProcessTextPopupActivity : Activity() {
       }
 
       val templateRows = initialState.templates.map { template ->
-        template.id to createTemplateRow(template, density) {
-          popupState.select(template.id)
+        template to createTemplateRow(template, density) {
+          popupState.select(template)
           render()
         }
       }
@@ -484,8 +456,8 @@ class ProcessTextPopupActivity : Activity() {
         val hasGeneratedPrompt = state.generatedPrompt != null
         val generatedPromptVisibility = if (hasGeneratedPrompt) View.VISIBLE else View.GONE
 
-        templateRows.forEach { (templateId, templateRow) ->
-          val isSelected = templateId == state.selectedTemplate?.id
+        templateRows.forEach { (template, templateRow) ->
+          val isSelected = template == state.selectedTemplate
           templateRow.marker.text = if (isSelected) "✓" else "›"
           templateRow.marker.setTextColor(
             if (isSelected) {
@@ -626,20 +598,12 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   private fun render() {
-    val state = popupState.state
-
-    if (state.isDismissed) {
-      finish()
-      return
-    }
-
-    renderContent(state)
+    renderContent(popupState.state)
   }
 
   @Deprecated("Deprecated in Android API; retained because app disables OnBackInvokedCallback.")
   override fun onBackPressed() {
-    popupState.back()
-    render()
+    finish()
   }
 
   private fun openTemplateManagement() {
@@ -739,14 +703,13 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
-  private fun createTemplateStatusMessage(messageResId: Int, isVisible: Boolean): TextView {
+  private fun createTemplateStatusMessage(messageResId: Int): TextView {
     return TextView(this).apply {
       text = getString(messageResId)
       textSize = NativePopupDesign.Typography.subtitleTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.subtitleText)
       gravity = Gravity.START
-      visibility = if (isVisible) View.VISIBLE else View.GONE
     }
   }
 

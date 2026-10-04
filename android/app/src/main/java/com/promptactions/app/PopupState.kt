@@ -1,21 +1,23 @@
 package com.promptactions.app
 
+// Only selectedTemplate changes after the popup opens; every other field is fixed for its lifetime.
 internal data class PopupState(
   val selectedText: String?,
   val templates: List<PopupTemplate>,
   val showStorageNotice: Boolean,
-  val showEmptyTemplateState: Boolean,
   val selectedTemplate: PopupTemplate?,
-  val visibleTargetIds: Set<AiTargetId>,
-  val isDismissed: Boolean = false
+  val visibleTargetIds: Set<AiTargetId>
 ) {
   val hasSelectedText: Boolean get() = !selectedText.isNullOrBlank()
 
+  // Blank selected text generates nothing, whichever template is selected.
   val generatedPrompt: String? = if (selectedTemplate != null && !selectedText.isNullOrBlank()) {
     PromptTemplateRenderer.render(selectedTemplate.body, selectedText)
   } else {
     null
   }
+
+  val showEmptyTemplateState: Boolean get() = templates.isEmpty()
 
   // Singleton-template rule: a lone template needs no chooser.
   val showTemplateHeading: Boolean get() = templates.size != 1
@@ -48,24 +50,13 @@ internal class PopupStateHolder(
       selectedText = selectedText,
       templates = templates,
       showStorageNotice = templateLoadResult is PopupTemplateLoadResult.Unavailable,
-      showEmptyTemplateState = templates.isEmpty(),
-      selectedTemplate = templates.firstOrNull().takeUnless { selectedText.isNullOrBlank() },
+      selectedTemplate = templates.firstOrNull(),
       visibleTargetIds = detectedTargetIds.intersect(enabledTargetIds)
     )
   }
     private set
 
-  fun select(templateId: String) {
-    if (!state.hasSelectedText) {
-      return
-    }
-
-    val template = state.templates.firstOrNull { template -> template.id == templateId } ?: return
+  fun select(template: PopupTemplate) {
     state = state.copy(selectedTemplate = template)
-  }
-
-  // The popup is a one-screen flow, so going back leaves it.
-  fun back() {
-    state = state.copy(isDismissed = true)
   }
 }
