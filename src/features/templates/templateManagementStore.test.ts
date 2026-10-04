@@ -84,6 +84,19 @@ function createFakeTemplateStorage(initialTemplates: PromptTemplate[] = []): Fak
   };
 }
 
+type Store = ReturnType<typeof createTemplateManagementStore>;
+type Draft = Parameters<Store['saveEditor']>[0];
+
+function createViaEditor(store: Store, draft: Draft) {
+  store.openEditor({ mode: 'create' });
+  return store.saveEditor(draft);
+}
+
+function updateViaEditor(store: Store, target: PromptTemplate, draft: Draft) {
+  store.openEditor({ mode: 'edit', template: target });
+  return store.saveEditor(draft);
+}
+
 describe('template management store', () => {
   describe('first load', () => {
     it('starts in the loading state before anything is loaded', () => {
@@ -321,7 +334,7 @@ describe('template management store', () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
 
-      const outcome = await store.createTemplate(draft);
+      const outcome = await createViaEditor(store, draft);
 
       expect(outcome).toMatchObject({
         status: 'saved',
@@ -338,7 +351,7 @@ describe('template management store', () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
 
-      const outcome = await store.updateTemplate(template, { ...draft, title: 'Renamed' });
+      const outcome = await updateViaEditor(store, template, { ...draft, title: 'Renamed' });
 
       expect(outcome).toMatchObject({
         status: 'saved',
@@ -355,7 +368,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      const outcome = await store.createTemplate(draft);
+      const outcome = await createViaEditor(store, draft);
 
       expect(outcome).toEqual({ status: 'failed', message: 'Could not save template. disk full' });
       expect(store.getState().storedTemplates).toEqual({
@@ -369,7 +382,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      const outcome = await store.updateTemplate(template, { ...draft, title: 'Renamed' });
+      const outcome = await updateViaEditor(store, template, { ...draft, title: 'Renamed' });
 
       expect(outcome).toMatchObject({
         status: 'saved-refresh-failed',
@@ -384,8 +397,8 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       const release = fake.hold();
 
-      const first = store.createTemplate(draft);
-      const second = await store.createTemplate({ ...draft, title: 'Other' });
+      const first = createViaEditor(store, draft);
+      const second = await createViaEditor(store, { ...draft, title: 'Other' });
       release();
       await first;
 
@@ -396,9 +409,9 @@ describe('template management store', () => {
     it('accepts a new save once the previous one settled', async () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
-      await store.createTemplate(draft);
+      await createViaEditor(store, draft);
 
-      await expect(store.createTemplate({ ...draft, title: 'Other' })).resolves.toMatchObject({
+      await expect(createViaEditor(store, { ...draft, title: 'Other' })).resolves.toMatchObject({
         status: 'saved',
       });
     });
@@ -406,7 +419,7 @@ describe('template management store', () => {
     it('ignores a create before the templates have loaded', async () => {
       const store = createTemplateManagementStore(createFakeTemplateStorage().storage, { now });
 
-      await expect(store.createTemplate(draft)).resolves.toBeNull();
+      await expect(createViaEditor(store, draft)).resolves.toBeNull();
     });
   });
   describe('duplicating and deleting a template', () => {
@@ -479,7 +492,8 @@ describe('template management store', () => {
     it('deletes a template and reports it as saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      const outcome = await store.deleteTemplate(template);
+      store.requestDelete(template);
+      const outcome = await store.confirmDelete();
 
       expect(outcome).toEqual({
         status: 'saved',
@@ -497,7 +511,9 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      await expect(store.deleteTemplate(template)).resolves.toEqual({
+      store.requestDelete(template);
+
+      await expect(store.confirmDelete()).resolves.toEqual({
         status: 'failed',
         message: 'Could not delete template. disk full',
       });
@@ -509,7 +525,8 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      const outcome = await store.deleteTemplate(template);
+      store.requestDelete(template);
+      const outcome = await store.confirmDelete();
 
       expect(outcome).toMatchObject({ status: 'saved-refresh-failed', template });
       expect(outcome?.message).toContain('deleted locally, but the list could not be refreshed');
@@ -521,14 +538,196 @@ describe('template management store', () => {
       const pendingStore = await loadedStore(fake);
       const release = fake.hold();
 
+      pendingStore.requestDelete(template);
       const first = pendingStore.duplicateTemplate(template);
-      await expect(pendingStore.deleteTemplate(template)).resolves.toBeNull();
+      await expect(pendingStore.confirmDelete()).resolves.toBeNull();
       release();
       await first;
 
-      await expect(store.deleteTemplate(template)).resolves.toMatchObject({ status: 'saved' });
+      store.requestDelete(template);
+      await expect(store.confirmDelete()).resolves.toMatchObject({ status: 'saved' });
     });
   });
+
+  describe('delete confirmation', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('asks for confirmation without deleting', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      store.requestDelete(template);
+
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('drops the request on cancel, so confirm then does nothing', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.requestDelete(template);
+      store.cancelDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+      await expect(store.confirmDelete()).resolves.toBeNull();
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('does nothing when confirmed without a prior request', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      await expect(store.confirmDelete()).resolves.toBeNull();
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('clears the request once the delete is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+    });
+
+    it('keeps the request and the template when the delete fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('drops the request when the editor is closed or another is opened', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      store.closeEditor();
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+
+      store.requestDelete(template);
+      store.openEditor({ mode: 'create' });
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+    });
+
+    it('closes the editor when the open template is deleted', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('leaves the editor open when another template is deleted', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(otherTemplate);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('keeps the editor open when the delete fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+  });
+
+  describe('editor after a write', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+    const draft = { title: 'Brief', body: 'Summarize the selection.', isEnabledInPopup: true };
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('closes the editor once a create is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'create' });
+      await createViaEditor(store, draft);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('closes the editor once an update is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      await updateViaEditor(store, template, draft);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('closes the editor once a duplicate is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.duplicateTemplate(template);
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('keeps the editor open when the save fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.openEditor({ mode: 'edit', template });
+      await updateViaEditor(store, template, draft);
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('leaves the editor alone when only the popup setting is toggled', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      await store.togglePopupVisibility(otherTemplate);
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('leaves state alone when the store is disposed mid-write', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const unsubscribe = store.subscribe(() => undefined);
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      const release = fake.hold();
+      const pending = store.confirmDelete();
+      unsubscribe();
+      release();
+      await pending;
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+    });
+  });
+
   describe('toggling popup visibility', () => {
     const now = () => '2026-10-04T10:00:00.000Z';
 
@@ -615,6 +814,128 @@ describe('template management store', () => {
       await first;
 
       expect(fake.writes()).toBe(1);
+    });
+  });
+
+  describe('write status', () => {
+    const draft = { title: 'Brief', body: 'Summarize {{selection}}', isEnabledInPopup: true };
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage);
+      await store.load();
+      return store;
+    }
+
+    it('marks the template as writing while its write is pending', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const pending = store.togglePopupVisibility(template);
+      expect(store.getState().writingTemplateId).toBe(template.id);
+      release();
+      await pending;
+
+      expect(store.getState().writingTemplateId).toBeNull();
+    });
+
+    it('keeps the outcome of a finished write as the status', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      const outcome = await store.togglePopupVisibility(template);
+
+      expect(store.getState().status).toEqual(outcome);
+    });
+
+    it('clears the status when the next write starts', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      await store.togglePopupVisibility(template);
+      const release = fake.hold();
+
+      const pending = store.togglePopupVisibility(template);
+      expect(store.getState().status).toBeNull();
+      release();
+      await pending;
+    });
+
+    it('clears the status when a delete is requested', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+      await store.togglePopupVisibility(template);
+
+      store.requestDelete(template);
+
+      expect(store.getState().status).toBeNull();
+    });
+
+    it('reports a failed save in the editor and not in the status', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await createViaEditor(store, draft);
+
+      expect(store.getState()).toMatchObject({
+        status: null,
+        editorError: 'Could not save template. disk full',
+        editor: { mode: 'create' },
+      });
+    });
+
+    it('clears the editor error when the editor is reopened or closed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+      await createViaEditor(store, draft);
+
+      store.closeEditor();
+
+      expect(store.getState().editorError).toBeNull();
+    });
+
+    it('reports a failed delete in the status and keeps the editor error empty', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      fake.failWriteWith(new Error('disk full'));
+
+      await store.confirmDelete();
+
+      expect(store.getState()).toMatchObject({
+        status: { status: 'failed', message: 'Could not delete template. disk full' },
+        editorError: null,
+        pendingDeleteTemplateId: template.id,
+      });
+    });
+
+    it('ignores saveEditor when no editor is open', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      await expect(store.saveEditor(draft)).resolves.toBeNull();
+      expect(fake.writes()).toBe(0);
+    });
+
+    it('leaves editor and confirmation alone when a delete settles after the last unsubscribe', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const unsubscribe = store.subscribe(() => undefined);
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      const release = fake.hold();
+
+      const pending = store.confirmDelete();
+      unsubscribe();
+      release();
+      await pending;
+
+      expect(store.getState()).toMatchObject({
+        editor: { mode: 'edit' },
+        pendingDeleteTemplateId: template.id,
+        status: null,
+        writingTemplateId: null,
+      });
     });
   });
 });
