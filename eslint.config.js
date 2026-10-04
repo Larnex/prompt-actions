@@ -6,6 +6,7 @@ module.exports = defineConfig([
   {
     ignores: [
       '.agents/',
+      '.claude/',
       '.expo/',
       '.pi/',
       'android/',
@@ -18,7 +19,7 @@ module.exports = defineConfig([
     ],
   },
   {
-    files: ['src/**/*.test.ts'],
+    files: ['src/**/*.test.ts', 'vitest.config.ts'],
     rules: {
       'import/namespace': 'off',
     },
