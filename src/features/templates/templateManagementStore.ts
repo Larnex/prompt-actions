@@ -28,8 +28,14 @@ export type TemplateManagementStoreOptions = {
   now?: () => string;
 };
 
+export type TemplateEditorTarget =
+  | { mode: 'create' }
+  | { mode: 'edit'; template: PromptTemplate };
+
 export type TemplateManagementState = Readonly<{
   storedTemplates: StoredTemplatesState;
+  editor: TemplateEditorTarget | null;
+  pendingDeleteTemplateId: string | null;
 }>;
 
 export type TemplateManagementStore = {
@@ -43,12 +49,19 @@ export type TemplateManagementStore = {
     draft: TemplateEditorDraft,
   ) => Promise<TemplateActionOutcome | null>;
   duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
-  deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  openEditor: (target: TemplateEditorTarget) => void;
+  closeEditor: () => void;
+  requestDelete: (template: PromptTemplate) => void;
+  cancelDelete: () => void;
+  // Resolve to null when there is no delete request to confirm, or the write is ignored.
+  confirmDelete: () => Promise<TemplateActionOutcome | null>;
   togglePopupVisibility: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
 };
 
 const initialTemplateManagementState: TemplateManagementState = {
   storedTemplates: { status: 'loading' },
+  editor: null,
+  pendingDeleteTemplateId: null,
 };
 
 export function createTemplateManagementStore(
@@ -174,6 +187,12 @@ export function createTemplateManagementStore(
     }
   }
 
+  function clearPendingDelete() {
+    if (state.pendingDeleteTemplateId !== null) {
+      setState({ ...state, pendingDeleteTemplateId: null });
+    }
+  }
+
   function saveWritePlan(template: PromptTemplate): WritePlan {
     return {
       template,
@@ -202,13 +221,21 @@ export function createTemplateManagementStore(
     },
     load,
     createTemplate: (draft) =>
-      runWrite((templates) =>
-        saveWritePlan(createPromptTemplateFromDraft(draft, templates, now())),
-      ),
+      runWrite((templates) => {
+        clearPendingDelete();
+
+        return saveWritePlan(createPromptTemplateFromDraft(draft, templates, now()));
+      }),
     updateTemplate: (template, draft) =>
-      runWrite(() => saveWritePlan(updatePromptTemplateFromDraft(template, draft, now()))),
+      runWrite(() => {
+        clearPendingDelete();
+
+        return saveWritePlan(updatePromptTemplateFromDraft(template, draft, now()));
+      }),
     duplicateTemplate: (template) =>
       runWrite((templates) => {
+        clearPendingDelete();
+
         const duplicate = duplicatePromptTemplate(template, templates, now());
 
         return {
@@ -234,13 +261,48 @@ export function createTemplateManagementStore(
           showWhilePending: true,
         };
       }),
-    deleteTemplate: (template) =>
-      runWrite(() => ({
+    openEditor: (target) => {
+      setState({ ...state, editor: target, pendingDeleteTemplateId: null });
+    },
+    closeEditor: () => {
+      setState({ ...state, editor: null, pendingDeleteTemplateId: null });
+    },
+    requestDelete: (template) => {
+      setState({ ...state, pendingDeleteTemplateId: template.id });
+    },
+    cancelDelete: clearPendingDelete,
+    confirmDelete: async () => {
+      const { storedTemplates, pendingDeleteTemplateId } = state;
+      const template =
+        storedTemplates.status === 'success'
+          ? storedTemplates.templates.find((item) => item.id === pendingDeleteTemplateId)
+          : undefined;
+
+      if (!template) {
+        return null;
+      }
+
+      const outcome = await runWrite(() => ({
         template,
         write: () => storage.delete(template.id),
         done: `${template.title} template deleted locally`,
         failurePrefix: 'Could not delete template.',
-      })),
+      }));
+
+      // A failed delete keeps the confirmation and the editor so the user can retry or back out.
+      if (outcome && outcome.status !== 'failed') {
+        const editorClosed =
+          state.editor?.mode === 'edit' && state.editor.template.id === template.id;
+
+        setState({
+          ...state,
+          pendingDeleteTemplateId: null,
+          editor: editorClosed ? null : state.editor,
+        });
+      }
+
+      return outcome;
+    },
   };
 }
 

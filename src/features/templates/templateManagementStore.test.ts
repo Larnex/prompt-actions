@@ -479,7 +479,8 @@ describe('template management store', () => {
     it('deletes a template and reports it as saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      const outcome = await store.deleteTemplate(template);
+      store.requestDelete(template);
+      const outcome = await store.confirmDelete();
 
       expect(outcome).toEqual({
         status: 'saved',
@@ -497,7 +498,9 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      await expect(store.deleteTemplate(template)).resolves.toEqual({
+      store.requestDelete(template);
+
+      await expect(store.confirmDelete()).resolves.toEqual({
         status: 'failed',
         message: 'Could not delete template. disk full',
       });
@@ -509,7 +512,8 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      const outcome = await store.deleteTemplate(template);
+      store.requestDelete(template);
+      const outcome = await store.confirmDelete();
 
       expect(outcome).toMatchObject({ status: 'saved-refresh-failed', template });
       expect(outcome?.message).toContain('deleted locally, but the list could not be refreshed');
@@ -521,12 +525,118 @@ describe('template management store', () => {
       const pendingStore = await loadedStore(fake);
       const release = fake.hold();
 
+      pendingStore.requestDelete(template);
       const first = pendingStore.duplicateTemplate(template);
-      await expect(pendingStore.deleteTemplate(template)).resolves.toBeNull();
+      await expect(pendingStore.confirmDelete()).resolves.toBeNull();
       release();
       await first;
 
-      await expect(store.deleteTemplate(template)).resolves.toMatchObject({ status: 'saved' });
+      store.requestDelete(template);
+      await expect(store.confirmDelete()).resolves.toMatchObject({ status: 'saved' });
+    });
+  });
+
+  describe('delete confirmation', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    it('asks for confirmation without deleting', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      store.requestDelete(template);
+
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('drops the request on cancel, so confirm then does nothing', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.requestDelete(template);
+      store.cancelDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+      await expect(store.confirmDelete()).resolves.toBeNull();
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('does nothing when confirmed without a prior request', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      await expect(store.confirmDelete()).resolves.toBeNull();
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('clears the request once the delete is saved', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+    });
+
+    it('keeps the request and the template when the delete fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
+      expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
+    });
+
+    it('drops the request when the editor is closed or another is opened', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      store.closeEditor();
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+
+      store.requestDelete(template);
+      store.openEditor({ mode: 'create' });
+      expect(store.getState().pendingDeleteTemplateId).toBeNull();
+    });
+
+    it('closes the editor when the open template is deleted', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toBeNull();
+    });
+
+    it('leaves the editor open when another template is deleted', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(otherTemplate);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+    });
+
+    it('keeps the editor open when the delete fails', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      store.openEditor({ mode: 'edit', template });
+      store.requestDelete(template);
+      await store.confirmDelete();
+
+      expect(store.getState().editor).toEqual({ mode: 'edit', template });
     });
   });
   describe('toggling popup visibility', () => {
