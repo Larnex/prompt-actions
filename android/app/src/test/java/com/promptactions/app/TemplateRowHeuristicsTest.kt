@@ -8,32 +8,32 @@ class TemplateRowHeuristicsTest {
 
   @Test
   fun eachKeywordGroupMapsToItsGlyphForDefaultTemplates() {
-    val expected = listOf(
-      "default-a" to "Summarize" to "Σ",
-      "default-a" to "Quick summary" to "Σ",
-      "default-a" to "Coding help" to "</>",
-      "default-a" to "Review code" to "</>",
-      "default-a" to "Study guide" to "N",
-      "default-a" to "Meeting notes" to "N",
-      "default-a" to "Simple words" to "?",
-      "default-a" to "Explain this" to "?",
-      "default-a" to "In plain terms" to "?",
-      "default-a" to "Critique" to "!",
-      "default-a" to "Weak argument" to "!",
-      "default-a" to "Analyze" to "!",
-      "default-a" to "Analysis" to "!",
-      "default-a" to "Translate" to "⇄",
-      "default-a" to "Translation" to "⇄",
-      "default-a" to "Rewrite" to "✎",
-      "default-a" to "Better writing" to "✎",
-      "default-a" to "Reply" to "↩",
-      "default-a" to "Response" to "↩",
-      "default-a" to "History" to "⌛",
-      "default-a" to "Historical context" to "⌛"
+    val glyphByTitle = listOf(
+      "Summarize" to "Σ",
+      "Quick summary" to "Σ",
+      "Coding help" to "</>",
+      "Review code" to "</>",
+      "Study guide" to "N",
+      "Meeting notes" to "N",
+      "Simple words" to "?",
+      "Explain this" to "?",
+      "In plain terms" to "?",
+      "Critique" to "!",
+      "Weak argument" to "!",
+      "Analyze" to "!",
+      "Analysis" to "!",
+      "Translate" to "⇄",
+      "Translation" to "⇄",
+      "Rewrite" to "✎",
+      "Better writing" to "✎",
+      "Reply" to "↩",
+      "Response" to "↩",
+      "History" to "⌛",
+      "Historical context" to "⌛"
     )
 
-    expected.forEach { (idAndTitle, glyph) ->
-      assertEquals(idAndTitle.second, glyph, icon(idAndTitle.first, idAndTitle.second))
+    glyphByTitle.forEach { (title, glyph) ->
+      assertEquals(title, glyph, icon("default-a", title))
     }
   }
 

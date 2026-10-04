@@ -1,7 +1,6 @@
 package com.promptactions.app
 
 import android.app.Application
-import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -11,7 +10,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -19,7 +17,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
