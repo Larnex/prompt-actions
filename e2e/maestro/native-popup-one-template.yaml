@@ -1,0 +1,14 @@
+appId: com.promptactions.app
+---
+# Seeded: one popup-enabled template, every installed AI target enabled.
+- assertVisible: "Compact smoke template"
+- assertVisible: "Prompt Actions one-template smoke selected text."
+- assertVisible: "Generated prompt"
+- assertNotVisible: "Choose a template"
+- scrollUntilVisible:
+    element: "Choose a handoff target"
+- assertVisible: "Send to ChatGPT"
+- assertVisible: "Send to Claude"
+- assertVisible: "Send to Gemini"
+- assertNotVisible: "Open Gemini"
+- back

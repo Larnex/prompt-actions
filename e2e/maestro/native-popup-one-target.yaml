@@ -1,0 +1,16 @@
+appId: com.promptactions.app
+---
+# Seeded: two popup-enabled templates, Gemini the only enabled target.
+- assertVisible: "Choose a template"
+- assertVisible: "Compact smoke template"
+- assertVisible: "Second smoke template"
+- assertVisible: "Generated prompt"
+- tapOn: "Second smoke template"
+- assertVisible: "Second smoke prompt: Prompt Actions one-target smoke selected text."
+- assertNotVisible: "Choose a handoff target"
+- assertNotVisible: "Send to Gemini"
+- scrollUntilVisible:
+    element: "Open Gemini"
+- assertVisible: "Copy prompt"
+- assertVisible: "Share"
+- back
