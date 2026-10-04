@@ -55,14 +55,6 @@ internal class SharedTemplateStorage(
     NativePopupTemplateContract.databaseName
   )
 
-  fun getPopupEnabledTemplates(): List<PopupTemplate> {
-    return when (val result = loadPopupEnabledTemplates()) {
-      is PopupTemplateLoadResult.Available -> result.templates
-      PopupTemplateLoadResult.BootstrapFallback,
-      is PopupTemplateLoadResult.Unavailable -> emptyList()
-    }
-  }
-
   fun loadPopupEnabledTemplates(): PopupTemplateLoadResult {
     if (!databaseFile.isFile) {
       return PopupTemplateLoadResult.BootstrapFallback

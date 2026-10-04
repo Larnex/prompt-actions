@@ -88,6 +88,10 @@ _Avoid_: Auto-submit target, model integration, placeholder target
 How a generated prompt reached an AI handoff target after the explicit user action: nothing happened because the prompt was empty, it was copied and shared directly into the target, it was copied and the target was only opened, or it was copied but the target could not be started.
 _Avoid_: Handoff result, handoff status, send result
 
+**Popup state**:
+What the selected-text popup is showing: the prompt template list (saved, bootstrap defaults, or empty), the selected prompt template and its generated prompt, and which AI handoff targets are visible. Resolved by a plain state holder (`PopupState.kt`); the Activity only renders it.
+_Avoid_: Popup view model, picker content
+
 **Native contract**:
 The shared file (`contracts/native-shared.json`) of facts the app and the native popup must agree on. TypeScript and Kotlin keep their own constants; tests on both sides verify them against it.
 _Avoid_: Codegen schema
