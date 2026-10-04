@@ -2,8 +2,6 @@ package com.promptactions.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -668,9 +666,7 @@ class ProcessTextPopupActivity : Activity() {
       return
     }
 
-    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
-    clipboardManager.setPrimaryClip(clipData)
+    AndroidHandoffPort(this).copy(generatedPrompt)
     Toast.makeText(this, R.string.process_text_copy_prompt_success_feedback, Toast.LENGTH_SHORT).show()
   }
 
@@ -738,62 +734,15 @@ class ProcessTextPopupActivity : Activity() {
   }
 
   private fun handOffToAiTarget(generatedPrompt: String?, aiHandoffTarget: AiHandoffTarget) {
-    if (generatedPrompt.isNullOrBlank()) {
-      Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
-      return
-    }
-
-    copyPromptForHandoff(generatedPrompt)
-
-    if (shareToAiTarget(generatedPrompt, aiHandoffTarget.packageName)) {
-      Toast.makeText(this, aiHandoffTarget.directFeedbackResId, Toast.LENGTH_LONG).show()
-      return
-    }
-
-    if (openAiTarget(aiHandoffTarget.packageName)) {
-      Toast.makeText(this, aiHandoffTarget.openedFeedbackResId, Toast.LENGTH_LONG).show()
-    } else {
-      Toast.makeText(this, aiHandoffTarget.unavailableFeedbackResId, Toast.LENGTH_LONG).show()
-    }
-  }
-
-  private fun shareToAiTarget(generatedPrompt: String, packageName: String): Boolean {
-    val aiTargetShareIntent = Intent(Intent.ACTION_SEND).apply {
-      type = "text/plain"
-      putExtra(Intent.EXTRA_TEXT, generatedPrompt)
-      setPackage(packageName)
-    }
-
-    if (aiTargetShareIntent.resolveActivity(packageManager) == null) {
-      return false
-    }
-
-    return try {
-      startActivity(aiTargetShareIntent)
-      true
-    } catch (_: ActivityNotFoundException) {
-      false
-    } catch (_: SecurityException) {
-      false
-    }
-  }
-
-  private fun copyPromptForHandoff(generatedPrompt: String) {
-    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clipData = ClipData.newPlainText(getString(R.string.process_text_clipboard_label), generatedPrompt)
-    clipboardManager.setPrimaryClip(clipData)
-  }
-
-  private fun openAiTarget(packageName: String): Boolean {
-    val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
-
-    return try {
-      startActivity(launchIntent)
-      true
-    } catch (_: ActivityNotFoundException) {
-      false
-    } catch (_: SecurityException) {
-      false
+    when (handOff(generatedPrompt, aiHandoffTarget.packageName, AndroidHandoffPort(this))) {
+      HandoffOutcome.EmptyPrompt ->
+        Toast.makeText(this, R.string.process_text_ai_target_empty_feedback, Toast.LENGTH_SHORT).show()
+      HandoffOutcome.SharedDirect ->
+        Toast.makeText(this, aiHandoffTarget.directFeedbackResId, Toast.LENGTH_LONG).show()
+      HandoffOutcome.OpenedOnly ->
+        Toast.makeText(this, aiHandoffTarget.openedFeedbackResId, Toast.LENGTH_LONG).show()
+      HandoffOutcome.Unavailable ->
+        Toast.makeText(this, aiHandoffTarget.unavailableFeedbackResId, Toast.LENGTH_LONG).show()
     }
   }
 

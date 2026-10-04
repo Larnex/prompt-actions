@@ -84,6 +84,10 @@ _Avoid_: Settings tab, standalone home section
 An installed AI app destination that can receive a generated prompt through an explicit user action. It can be enabled or hidden in Settings, but opening it still requires an explicit action from the generated-prompt preview.
 _Avoid_: Auto-submit target, model integration, placeholder target
 
+**Handoff outcome**:
+How a generated prompt reached an AI handoff target after the explicit user action: nothing happened because the prompt was empty, it was copied and shared directly into the target, it was copied and the target was only opened, or it was copied but the target could not be started.
+_Avoid_: Handoff result, handoff status, send result
+
 **Native contract**:
 The shared file (`contracts/native-shared.json`) of facts the app and the native popup must agree on. TypeScript and Kotlin keep their own constants; tests on both sides verify them against it.
 _Avoid_: Codegen schema
