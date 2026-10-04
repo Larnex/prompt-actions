@@ -1,0 +1,18 @@
+appId: com.promptactions.app
+---
+# Seeded: one popup-enabled template, Gemini the only enabled target.
+- assertVisible: "Prompt Actions"
+- assertVisible: "Compact smoke template"
+- assertVisible: "Prompt Actions compact smoke selected text."
+- assertVisible: "Generated prompt"
+- assertVisible: "Compact smoke prompt: Prompt Actions compact smoke selected text."
+- assertNotVisible: "Choose a template"
+- assertNotVisible: "Choose a handoff target"
+- assertNotVisible: "Send to Gemini"
+- scrollUntilVisible:
+    element: "Open Gemini"
+- assertVisible: "Copy prompt"
+- assertVisible: "Share"
+# Nothing opened the AI app: the popup is still the foreground screen.
+- assertVisible: "Open Gemini"
+- back

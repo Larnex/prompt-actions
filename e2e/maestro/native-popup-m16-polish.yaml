@@ -1,35 +1,23 @@
 appId: com.promptactions.app
 ---
+# One-screen popup, bootstrap defaults, every installed AI target enabled.
 - assertVisible: "Prompt Actions"
 - assertVisible: "Choose a prompt template"
 - assertVisible: "Choose a template"
 - assertVisible: "Σ"
 - assertVisible: "${DEFAULT_TEMPLATE_TITLE_1}"
 - assertVisible: "${DEFAULT_TEMPLATE_TITLE_2}"
-- scrollUntilVisible:
-    element: "${DEFAULT_TEMPLATE_TITLE_6}"
-- assertVisible: "Manage templates"
-- tapOn: "${DEFAULT_TEMPLATE_TITLE_6}"
 - assertVisible: "Generated prompt"
-- assertVisible: "‹ Templates"
-- assertVisible: "Choose a handoff target"
-- tapOn: "‹ Templates"
-- assertVisible: "Choose a prompt template"
-- assertVisible: "Choose a template"
-- assertVisible: "Manage templates"
-- tapOn: "${DEFAULT_TEMPLATE_TITLE_1}"
-- assertVisible: "Generated prompt"
-- assertVisible: "‹ Templates"
-- assertVisible: "Choose a handoff target"
-- back
-- assertVisible: "Choose a prompt template"
-- assertVisible: "Choose a template"
-- assertVisible: "Manage templates"
 - tapOn: "${DEFAULT_TEMPLATE_TITLE_2}"
 - assertVisible: "Generated prompt"
-- swipe:
-    direction: UP
-- assertVisible: "Copy prompt"
+- scrollUntilVisible:
+    element: "${DEFAULT_TEMPLATE_TITLE_6}"
+- scrollUntilVisible:
+    element: "Choose a handoff target"
+- scrollUntilVisible:
+    element: "Copy prompt"
 - assertVisible: "Share"
 - assertNotVisible: "Save"
+- scrollUntilVisible:
+    element: "Manage templates"
 - back
