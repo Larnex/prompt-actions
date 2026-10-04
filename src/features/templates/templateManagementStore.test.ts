@@ -93,7 +93,7 @@ function createViaEditor(store: Store, draft: Draft) {
 }
 
 function updateViaEditor(store: Store, target: PromptTemplate, draft: Draft) {
-  store.openEditor({ mode: 'edit', template: target });
+  store.openEditor({ mode: 'edit', templateId: target.id });
   return store.saveEditor(draft);
 }
 
@@ -434,7 +434,7 @@ describe('template management store', () => {
     it('duplicates a template and reports it as saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      const outcome = await store.duplicateTemplate(template);
+      const outcome = await store.duplicateTemplate(template.id);
 
       expect(outcome).toMatchObject({
         status: 'saved',
@@ -451,7 +451,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      await expect(store.duplicateTemplate(template)).resolves.toEqual({
+      await expect(store.duplicateTemplate(template.id)).resolves.toEqual({
         status: 'failed',
         message: 'Could not duplicate template. disk full',
       });
@@ -466,7 +466,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      const outcome = await store.duplicateTemplate(template);
+      const outcome = await store.duplicateTemplate(template.id);
 
       expect(outcome).toMatchObject({
         status: 'saved-refresh-failed',
@@ -478,8 +478,8 @@ describe('template management store', () => {
     it('gives each copy a unique id and title', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      const first = await store.duplicateTemplate(template);
-      const second = await store.duplicateTemplate(template);
+      const first = await store.duplicateTemplate(template.id);
+      const second = await store.duplicateTemplate(template.id);
 
       if (first?.status !== 'saved' || second?.status !== 'saved') {
         throw new Error('expected both duplicates to be saved');
@@ -492,7 +492,7 @@ describe('template management store', () => {
     it('deletes a template and reports it as saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       const outcome = await store.confirmDelete();
 
       expect(outcome).toEqual({
@@ -511,7 +511,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
 
       await expect(store.confirmDelete()).resolves.toEqual({
         status: 'failed',
@@ -525,7 +525,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       const outcome = await store.confirmDelete();
 
       expect(outcome).toMatchObject({ status: 'saved-refresh-failed', template });
@@ -538,13 +538,13 @@ describe('template management store', () => {
       const pendingStore = await loadedStore(fake);
       const release = fake.hold();
 
-      pendingStore.requestDelete(template);
-      const first = pendingStore.duplicateTemplate(template);
+      pendingStore.requestDelete(template.id);
+      const first = pendingStore.duplicateTemplate(template.id);
       await expect(pendingStore.confirmDelete()).resolves.toBeNull();
       release();
       await first;
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       await expect(store.confirmDelete()).resolves.toMatchObject({ status: 'saved' });
     });
   });
@@ -562,7 +562,7 @@ describe('template management store', () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
 
       expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
       expect(store.getState().storedTemplates).toMatchObject({ templates: [template] });
@@ -571,7 +571,7 @@ describe('template management store', () => {
     it('drops the request on cancel, so confirm then does nothing', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       store.cancelDelete();
 
       expect(store.getState().pendingDeleteTemplateId).toBeNull();
@@ -589,7 +589,7 @@ describe('template management store', () => {
     it('clears the request once the delete is saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       await store.confirmDelete();
 
       expect(store.getState().pendingDeleteTemplateId).toBeNull();
@@ -600,7 +600,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       await store.confirmDelete();
 
       expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
@@ -610,12 +610,12 @@ describe('template management store', () => {
     it('drops the request when the editor is closed or another is opened', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       store.closeEditor();
       expect(store.getState().pendingDeleteTemplateId).toBeNull();
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
       store.openEditor({ mode: 'create' });
       expect(store.getState().pendingDeleteTemplateId).toBeNull();
     });
@@ -623,8 +623,8 @@ describe('template management store', () => {
     it('closes the editor when the open template is deleted', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       await store.confirmDelete();
 
       expect(store.getState().editor).toBeNull();
@@ -633,11 +633,11 @@ describe('template management store', () => {
     it('leaves the editor open when another template is deleted', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(otherTemplate);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(otherTemplate.id);
       await store.confirmDelete();
 
-      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().editor).toEqual({ mode: 'edit', templateId: template.id });
     });
 
     it('keeps the editor open when the delete fails', async () => {
@@ -645,11 +645,11 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       await store.confirmDelete();
 
-      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().editor).toEqual({ mode: 'edit', templateId: template.id });
     });
   });
 
@@ -675,7 +675,7 @@ describe('template management store', () => {
     it('closes the editor once an update is saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      store.openEditor({ mode: 'edit', template });
+      store.openEditor({ mode: 'edit', templateId: template.id });
       await updateViaEditor(store, template, draft);
 
       expect(store.getState().editor).toBeNull();
@@ -684,8 +684,8 @@ describe('template management store', () => {
     it('closes the editor once a duplicate is saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      store.openEditor({ mode: 'edit', template });
-      await store.duplicateTemplate(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      await store.duplicateTemplate(template.id);
 
       expect(store.getState().editor).toBeNull();
     });
@@ -695,19 +695,19 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      store.openEditor({ mode: 'edit', template });
+      store.openEditor({ mode: 'edit', templateId: template.id });
       await updateViaEditor(store, template, draft);
 
-      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().editor).toEqual({ mode: 'edit', templateId: template.id });
     });
 
     it('leaves the editor alone when only the popup setting is toggled', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
-      store.openEditor({ mode: 'edit', template });
-      await store.togglePopupVisibility(otherTemplate);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      await store.togglePopupVisibility(otherTemplate.id);
 
-      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().editor).toEqual({ mode: 'edit', templateId: template.id });
     });
 
     it('leaves state alone when the store is disposed mid-write', async () => {
@@ -715,15 +715,15 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       const unsubscribe = store.subscribe(() => undefined);
 
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       const release = fake.hold();
       const pending = store.confirmDelete();
       unsubscribe();
       release();
       await pending;
 
-      expect(store.getState().editor).toEqual({ mode: 'edit', template });
+      expect(store.getState().editor).toEqual({ mode: 'edit', templateId: template.id });
       expect(store.getState().pendingDeleteTemplateId).toBe(template.id);
     });
   });
@@ -746,7 +746,7 @@ describe('template management store', () => {
       const visible = { ...template, isEnabledInPopup: true };
       const store = await loadedStore(createFakeTemplateStorage([visible]));
 
-      const outcome = await store.togglePopupVisibility(visible);
+      const outcome = await store.togglePopupVisibility(visible.id);
 
       expect(outcome).toMatchObject({
         status: 'saved',
@@ -760,7 +760,7 @@ describe('template management store', () => {
       const hidden = { ...template, isEnabledInPopup: false };
       const store = await loadedStore(createFakeTemplateStorage([hidden]));
 
-      await expect(store.togglePopupVisibility(hidden)).resolves.toMatchObject({
+      await expect(store.togglePopupVisibility(hidden.id)).resolves.toMatchObject({
         message: `${hidden.title} will appear in the native popup.`,
       });
     });
@@ -771,7 +771,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       const release = fake.hold();
 
-      const pending = store.togglePopupVisibility(visible);
+      const pending = store.togglePopupVisibility(visible.id);
 
       expect(listedTemplate(store)?.isEnabledInPopup).toBe(false);
 
@@ -785,7 +785,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failWriteWith(new Error('disk full'));
 
-      await expect(store.togglePopupVisibility(visible)).resolves.toEqual({
+      await expect(store.togglePopupVisibility(visible.id)).resolves.toEqual({
         status: 'failed',
         message: 'Could not save template setting. disk full',
       });
@@ -797,10 +797,59 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       fake.failReadWith(new Error('sqlite read failed'));
 
-      const outcome = await store.togglePopupVisibility(template);
+      const outcome = await store.togglePopupVisibility(template.id);
 
       expect(outcome).toMatchObject({ status: 'saved-refresh-failed' });
       expect(outcome?.message).toContain('could not be refreshed');
+    });
+
+    it('applies toggles on different templates without overwriting each other', async () => {
+      const first = { ...template, isEnabledInPopup: true };
+      const second = { ...otherTemplate, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([first, second]));
+
+      await store.togglePopupVisibility(first.id);
+      await store.togglePopupVisibility(second.id);
+
+      const { storedTemplates } = store.getState();
+      const listed = storedTemplates.status === 'success' ? storedTemplates.templates : [];
+      expect(listed.map((item) => item.isEnabledInPopup)).toEqual([false, false]);
+    });
+
+    it('toggles from the stored visibility each time', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([visible]));
+
+      await store.togglePopupVisibility(visible.id);
+      await store.togglePopupVisibility(visible.id);
+
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(true);
+    });
+
+    it('ignores saveEditor when the edited template is no longer listed', async () => {
+      const draft = { title: 'Brief', body: 'Summarize the selection.', isEnabledInPopup: true };
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      store.openEditor({ mode: 'edit', templateId: 'missing' });
+
+      await expect(store.saveEditor(draft)).resolves.toBeNull();
+      expect(fake.writes()).toBe(0);
+    });
+
+    it('ignores a toggle for a template that is no longer listed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      await expect(store.togglePopupVisibility(otherTemplate.id)).resolves.toBeNull();
+      expect(fake.writes()).toBe(0);
+    });
+
+    it('ignores a duplicate for a template that is no longer listed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+
+      await expect(store.duplicateTemplate(otherTemplate.id)).resolves.toBeNull();
+      expect(fake.writes()).toBe(0);
     });
 
     it('ignores a toggle made while another write is pending', async () => {
@@ -808,8 +857,8 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       const release = fake.hold();
 
-      const first = store.togglePopupVisibility(template);
-      await expect(store.togglePopupVisibility(template)).resolves.toBeNull();
+      const first = store.togglePopupVisibility(template.id);
+      await expect(store.togglePopupVisibility(template.id)).resolves.toBeNull();
       release();
       await first;
 
@@ -831,7 +880,7 @@ describe('template management store', () => {
       const store = await loadedStore(fake);
       const release = fake.hold();
 
-      const pending = store.togglePopupVisibility(template);
+      const pending = store.togglePopupVisibility(template.id);
       expect(store.getState().writingTemplateId).toBe(template.id);
       release();
       await pending;
@@ -842,7 +891,7 @@ describe('template management store', () => {
     it('keeps the outcome of a finished write as the status', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
 
-      const outcome = await store.togglePopupVisibility(template);
+      const outcome = await store.togglePopupVisibility(template.id);
 
       expect(store.getState().status).toEqual(outcome);
     });
@@ -850,10 +899,10 @@ describe('template management store', () => {
     it('clears the status when the next write starts', async () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
-      await store.togglePopupVisibility(template);
+      await store.togglePopupVisibility(template.id);
       const release = fake.hold();
 
-      const pending = store.togglePopupVisibility(template);
+      const pending = store.togglePopupVisibility(template.id);
       expect(store.getState().status).toBeNull();
       release();
       await pending;
@@ -861,9 +910,9 @@ describe('template management store', () => {
 
     it('clears the status when a delete is requested', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template]));
-      await store.togglePopupVisibility(template);
+      await store.togglePopupVisibility(template.id);
 
-      store.requestDelete(template);
+      store.requestDelete(template.id);
 
       expect(store.getState().status).toBeNull();
     });
@@ -896,8 +945,8 @@ describe('template management store', () => {
     it('reports a failed delete in the status and keeps the editor error empty', async () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       fake.failWriteWith(new Error('disk full'));
 
       await store.confirmDelete();
@@ -921,8 +970,8 @@ describe('template management store', () => {
       const fake = createFakeTemplateStorage([template]);
       const store = await loadedStore(fake);
       const unsubscribe = store.subscribe(() => undefined);
-      store.openEditor({ mode: 'edit', template });
-      store.requestDelete(template);
+      store.openEditor({ mode: 'edit', templateId: template.id });
+      store.requestDelete(template.id);
       const release = fake.hold();
 
       const pending = store.confirmDelete();

@@ -13,5 +13,4 @@ export {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
-export { updateTemplatePopupEnabledState } from './templateStateUpdates';
 export type { PromptTemplate } from './templateTypes';

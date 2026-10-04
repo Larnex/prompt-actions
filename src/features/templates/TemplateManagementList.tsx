@@ -23,7 +23,7 @@ type TemplateManagementListProps = {
   templates: PromptTemplate[];
   onEditTemplate: (template: PromptTemplate) => void;
   onOpenSettings: () => void;
-  onTogglePopupEnabled: (template: PromptTemplate) => void;
+  onTogglePopupEnabled: (templateId: string) => void;
   updatingTemplateId?: string | null;
 };
 
@@ -117,7 +117,7 @@ export function TemplateManagementList({
 type TemplateCompactRowProps = {
   disabled: boolean;
   onEditTemplate: (template: PromptTemplate) => void;
-  onTogglePopupEnabled: (template: PromptTemplate) => void;
+  onTogglePopupEnabled: (templateId: string) => void;
   template: PromptTemplate;
 };
 
@@ -159,7 +159,7 @@ function TemplateCompactRow({
         isOn={template.isEnabledInPopup}
         onPress={(event) => {
           event.stopPropagation();
-          onTogglePopupEnabled(template);
+          onTogglePopupEnabled(template.id);
         }}
         testID="template-management-popup-toggle-button"
       />
