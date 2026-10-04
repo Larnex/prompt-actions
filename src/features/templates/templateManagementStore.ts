@@ -29,7 +29,7 @@ export type TemplateManagementStoreOptions = {
 
 export type TemplateEditorTarget =
   | { mode: 'create' }
-  | { mode: 'edit'; template: PromptTemplate };
+  | { mode: 'edit'; templateId: string };
 
 export type TemplateManagementState = Readonly<{
   storedTemplates: StoredTemplatesState;
@@ -48,8 +48,8 @@ export type TemplateManagementStore = {
   subscribe: (listener: () => void) => () => void;
   load: () => Promise<StoredTemplatesState>;
   // Resolve to null when ignored: a write is pending or there is no loaded list to build on.
-  // Saves the draft as the open editor's target: creates in create mode, updates in edit mode.
-  // Resolves to null when no editor is open.
+  // Saves the draft as the open editor's target: creates in create mode, updates the stored template in edit mode.
+  // Resolves to null when no editor is open or the edited template is no longer listed.
   saveEditor: (draft: TemplateEditorDraft) => Promise<TemplateActionOutcome | null>;
   // Template actions take an id and act on the stored template; they resolve to null when it is not listed.
   duplicateTemplate: (templateId: string) => Promise<TemplateActionOutcome | null>;
@@ -294,10 +294,19 @@ export function createTemplateManagementStore(
           return null;
         }
 
-        const saved =
-          editor.mode === 'create'
-            ? createPromptTemplateFromDraft(draft, templates, now())
-            : updatePromptTemplateFromDraft(editor.template, draft, now());
+        let saved: PromptTemplate;
+
+        if (editor.mode === 'create') {
+          saved = createPromptTemplateFromDraft(draft, templates, now());
+        } else {
+          const current = templates.find((item) => item.id === editor.templateId);
+
+          if (!current) {
+            return null;
+          }
+
+          saved = updatePromptTemplateFromDraft(current, draft, now());
+        }
 
         return {
           ...saveWritePlan(saved),
@@ -371,7 +380,7 @@ export function createTemplateManagementStore(
           done: `${template.title} template deleted locally`,
           failurePrefix: 'Could not delete template.',
           closesEditor: (editor) =>
-            editor.mode === 'edit' && editor.template.id === template.id,
+            editor.mode === 'edit' && editor.templateId === template.id,
         };
       }),
   };

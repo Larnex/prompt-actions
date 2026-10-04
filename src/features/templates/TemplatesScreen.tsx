@@ -88,8 +88,10 @@ export function TemplatesScreen({
   }
 
   function renderTemplateEditorScreen(editorState: TemplateEditorTarget) {
-    const isEditingTemplate = editorState.mode === 'edit';
-    const template = isEditingTemplate ? editorState.template : undefined;
+    const template =
+      editorState.mode === 'edit' && storedTemplatesState.status === 'success'
+        ? storedTemplatesState.templates.find((item) => item.id === editorState.templateId)
+        : undefined;
     const editorKey = template ? `edit-${template.id}` : 'create';
     return (
       <ScreenContainer style={styles.editorScreen} testID="template-editor-screen">
@@ -147,7 +149,12 @@ export function TemplatesScreen({
     );
   }
 
-  if (storedTemplatesState.status === 'success' && templateEditorState) {
+  if (
+    storedTemplatesState.status === 'success' &&
+    templateEditorState &&
+    (templateEditorState.mode === 'create' ||
+      storedTemplatesState.templates.some((item) => item.id === templateEditorState.templateId))
+  ) {
     return (
       <ManagementScreenTransition direction="forward" screenKey={`editor-${templateEditorState.mode}`}>
         {renderTemplateEditorScreen(templateEditorState)}
@@ -197,11 +204,11 @@ export function TemplatesScreen({
             <>
               <TemplateManagementList
                 onEditTemplate={(template) => {
-                  templateManagement.openEditor({ mode: 'edit', template });
+                  templateManagement.openEditor({ mode: 'edit', templateId: template.id });
                 }}
                 onOpenSettings={onOpenSettings}
-                onTogglePopupEnabled={(template) => {
-                  void templateManagement.togglePopupVisibility(template.id);
+                onTogglePopupEnabled={(templateId) => {
+                  void templateManagement.togglePopupVisibility(templateId);
                 }}
                 templates={storedTemplatesState.templates}
                 updatingTemplateId={updatingTemplateId}

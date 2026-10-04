@@ -10,7 +10,7 @@ type TemplatePickerProps = {
   canGeneratePrompt: boolean;
   templates: PromptTemplate[];
   onSelectTemplate: (template: PromptTemplate) => void;
-  onTogglePopupEnabled: (template: PromptTemplate) => void;
+  onTogglePopupEnabled: (templateId: string) => void;
   updatingTemplateId?: string | null;
 };
 
@@ -93,7 +93,7 @@ export function TemplatePicker({
                       disabled={isUpdating}
                       isOn={template.isEnabledInPopup}
                       onPress={() => {
-                        onTogglePopupEnabled(template);
+                        onTogglePopupEnabled(template.id);
                       }}
                     />
                     <Text style={styles.popupToggleLabel}>
