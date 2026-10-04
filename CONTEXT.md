@@ -108,3 +108,11 @@ _Avoid_: Popup UI, screen state
 **Handoff outcome**:
 How a generated prompt reached an AI handoff target: `EmptyPrompt`, `SharedDirect`, `OpenedOnly`, or `Unavailable`. The prompt is always copied first; a handoff never auto-submits. The Activity maps the outcome to user feedback.
 _Avoid_: Handoff result, share status
+
+**Template management**:
+The create, edit, duplicate, delete and popup-visibility actions on the user's prompt templates. Held by one plain TypeScript store (no React import) that the Templates screen only renders; actions are serialized, and results that arrive after the screen is gone are discarded.
+_Avoid_: Template controller, template CRUD
+
+**Template action outcome**:
+The single result every template management action returns: saved, failed with a message, or saved but the refresh afterward failed. The screen decides where to show it; the editor stays open on any failure.
+_Avoid_: Template save result, storage status
