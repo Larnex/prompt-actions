@@ -1,7 +1,6 @@
 package com.promptactions.app
 
 import android.app.Application
-import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -11,7 +10,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -19,7 +17,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,15 +51,6 @@ class ProcessTextPopupActivityTest {
   }
 
   @Test
-  fun bootstrapFallbackShowsBundledFallbackRowsWithoutSavedTemplateNotice() {
-    val texts = launchPopupTexts()
-
-    assertBundledTemplateTitlesVisible(texts)
-    assertStorageUnavailableNoticeHidden(texts)
-    assertEmptyTemplateStateHidden(texts)
-  }
-
-  @Test
   fun unavailableStorageShowsNoticeBeforeBundledFallbackRows() {
     SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { database ->
       database.execSQL(
@@ -87,52 +75,6 @@ class ProcessTextPopupActivityTest {
     assertFalse(noticeText.contains("database", ignoreCase = true))
     assertFalse(noticeText.contains("table", ignoreCase = true))
     assertFalse(noticeText.contains("column", ignoreCase = true))
-  }
-
-  @Test
-  fun malformedPopupRowsShowUnavailableNoticeWithBundledFallbackRows() {
-    createPromptTemplatesTable()
-    insertTemplate(id = "blank-title", title = " ", body = "Body", popupEnabled = true, sortOrder = 1)
-    insertTemplate(id = "blank-body", title = "Blank Body", body = " ", popupEnabled = true, sortOrder = 2)
-
-    val texts = launchPopupTexts()
-
-    assertStorageUnavailableNoticeVisible(texts)
-    assertBundledTemplateTitlesVisible(texts)
-    assertEmptyTemplateStateHidden(texts)
-  }
-
-  @Test
-  fun savedPopupRowsShowSavedTemplatesWithoutBundledFallbackRowsOrNotice() {
-    val savedTemplateTitle = "Custom popup template"
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = savedTemplateTitle,
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-
-    val texts = launchPopupTexts()
-
-    assertTrue(texts.contains(savedTemplateTitle))
-    assertBundledTemplateTitlesHidden(texts)
-    assertStorageUnavailableNoticeHidden(texts)
-    assertEmptyTemplateStateHidden(texts)
-  }
-
-  @Test
-  fun availableEmptyStorageShowsEmptyTemplateStateWithoutBundledFallbackRows() {
-    createPromptTemplatesTable()
-    insertTemplate(id = "hidden", title = "Hidden", body = "Hidden {{selection}}", popupEnabled = false, sortOrder = 1)
-
-    val texts = launchPopupTexts()
-
-    assertTrue(texts.contains(string(R.string.process_text_template_empty_message)))
-    assertTrue(texts.contains(string(R.string.process_text_manage_templates_action)))
-    assertBundledTemplateTitlesHidden(texts)
-    assertStorageUnavailableNoticeHidden(texts)
   }
 
   @Test
@@ -181,77 +123,6 @@ class ProcessTextPopupActivityTest {
   }
 
   @Test
-  fun oneScreenFlowShowsCopyAndShareActionsWithoutSaveAction() {
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Custom popup template",
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-
-    val generatedPromptTexts = launchPopupTexts()
-
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
-    assertFalse(generatedPromptTexts.contains("Save"))
-    assertFalse(generatedPromptTexts.contains("Saved"))
-  }
-
-  @Test
-  fun generatedPromptStateShowsOnlyInstalledFunctionalAiTargets() {
-    markPackageLaunchable(AiTargetPackages.CHATGPT)
-    markPackageLaunchable(AiTargetPackages.CLAUDE)
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Custom popup template",
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
-
-    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
-
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
-    assertFalse(generatedPromptTexts.contains("Coming soon"))
-    assertFalse(generatedPromptTexts.contains("Handoff support is not enabled yet"))
-  }
-
-  @Test
-  fun generatedPromptStateShowsGeminiWithoutOtherAiTargetsWhenOnlyGeminiInstalled() {
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Custom popup template",
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
-
-    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
-
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
-    assertTrue(generatedPromptTexts.contains("Open Gemini"))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
-  }
-
-  @Test
   fun singletonTemplateAndSingletonAiTargetShowsCompactPreviewWithoutAutoOpening() {
     markPackageLaunchable(AiTargetPackages.GEMINI)
     createPromptTemplatesTable()
@@ -284,57 +155,11 @@ class ProcessTextPopupActivityTest {
     val startedIntent = shadowOf(activity).nextStartedActivity
     assertEquals(Intent.ACTION_SEND, startedIntent.action)
     assertEquals(AiTargetPackages.GEMINI, startedIntent.`package`)
-  }
+    assertEquals(string(R.string.process_text_gemini_copied_direct_feedback), ShadowToast.getTextOfLatestToast())
 
-  @Test
-  fun oneTemplateOnlyCollapsesTemplateChooserWhileKeepingTargetChoices() {
-    markPackageLaunchable(AiTargetPackages.CHATGPT)
-    markPackageLaunchable(AiTargetPackages.CLAUDE)
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Only popup template",
-      body = "Only generated {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
+    activity.window.decorView.findClickableViewByText(string(R.string.process_text_copy_prompt_action)).performClick()
 
-    val texts = launchPopupTexts()
-
-    assertTrue(texts.contains("Only popup template"))
-    assertTrue(texts.contains("Only generated Selected text"))
-    assertFalse(texts.contains(string(R.string.process_text_template_heading)))
-    assertTrue(texts.contains(string(R.string.process_text_handoff_chatgpt_action)))
-    assertTrue(texts.contains(string(R.string.process_text_handoff_claude_action)))
-  }
-
-  @Test
-  fun oneAiTargetOnlyEmphasizesPrimaryOpenActionWithoutHandoffChooserRows() {
-    markPackageLaunchable(AiTargetPackages.CHATGPT)
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "first",
-      title = "First popup template",
-      body = "First generated {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-    insertTemplate(
-      id = "second",
-      title = "Second popup template",
-      body = "Second generated {{selection}}",
-      popupEnabled = true,
-      sortOrder = 2
-    )
-
-    val texts = launchPopupTexts()
-
-    assertTrue(texts.contains(string(R.string.process_text_template_heading)))
-    assertTrue(texts.contains("First popup template"))
-    assertTrue(texts.contains("Second popup template"))
-    assertTrue(texts.contains("Open ChatGPT"))
-    assertFalse(texts.contains(string(R.string.process_text_handoff_heading)))
-    assertFalse(texts.contains(string(R.string.process_text_handoff_chatgpt_action)))
+    assertEquals(string(R.string.process_text_copy_prompt_success_feedback), ShadowToast.getTextOfLatestToast())
   }
 
   @Test
@@ -368,188 +193,6 @@ class ProcessTextPopupActivityTest {
     assertNotEquals(Typeface.MONOSPACE, openGeminiButton.typeface)
   }
 
-  @Test
-  fun generatedPromptStateHidesChatGptWhenNotInstalledAndKeepsUniversalActions() {
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Custom popup template",
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Custom popup template").performClick()
-
-    val generatedPromptTexts = activity.window.decorView.visibleTextValues()
-
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_copy_prompt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_share_prompt_action)))
-    assertTrue(generatedPromptTexts.contains(string(R.string.process_text_no_ai_targets_detected_message)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_chatgpt_action)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_claude_action)))
-    assertFalse(generatedPromptTexts.contains(string(R.string.process_text_handoff_gemini_action)))
-  }
-
-  @Test
-  fun blankSelectedTextOffersNoHandoffActionSoEmptyPromptOutcomeIsUnreachableFromTheUi() {
-    // The empty-prompt Toast in handOffToAiTarget guards a state the Activity never exposes today:
-    // with blank selected text the template and handoff controls are not built at all.
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    createPromptTemplatesTable()
-    insertTemplate(id = "bare", title = "Bare template", body = "{{selection}}", popupEnabled = true, sortOrder = 1)
-
-    val activity = launchPopupActivity(selectedText = "   ")
-    val texts = activity.window.decorView.visibleTextValues()
-
-    assertTrue(texts.contains(string(R.string.process_text_empty_message)))
-    assertFalse(texts.contains("Open Gemini"))
-    assertFalse(texts.contains(string(R.string.process_text_copy_prompt_action)))
-    assertFalse(texts.contains(string(R.string.process_text_share_prompt_action)))
-    assertNull(shadowOf(activity).peekNextStartedActivity())
-    assertNull(ShadowToast.getLatestToast())
-    assertNull(clipboardText())
-  }
-
-  @Test
-  fun handoffSharesDirectlyToTargetAndShowsDirectFeedback() {
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    insertSingleTemplate()
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Open Gemini").performClick()
-
-    val startedIntent = shadowOf(activity).nextStartedActivity
-    assertEquals(Intent.ACTION_SEND, startedIntent.action)
-    assertEquals(AiTargetPackages.GEMINI, startedIntent.`package`)
-    assertEquals("text/plain", startedIntent.type)
-    assertEquals("Custom Selected text", startedIntent.getStringExtra(Intent.EXTRA_TEXT))
-    assertNull(shadowOf(activity).peekNextStartedActivity())
-    assertEquals(string(R.string.process_text_gemini_copied_direct_feedback), ShadowToast.getTextOfLatestToast())
-    assertEquals(Toast.LENGTH_LONG, ShadowToast.getLatestToast().duration)
-  }
-
-  @Test
-  fun copyActionCopiesPromptWithoutStartingAnythingAndShowsCopiedFeedback() {
-    insertSingleTemplate()
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText(string(R.string.process_text_copy_prompt_action)).performClick()
-
-    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    assertEquals("Custom Selected text", clipboardText())
-    assertEquals(string(R.string.process_text_clipboard_label), clipboardManager.primaryClip?.description?.label)
-    assertEquals(string(R.string.process_text_copy_prompt_success_feedback), ShadowToast.getTextOfLatestToast())
-    assertNull(shadowOf(activity).peekNextStartedActivity())
-  }
-
-  @Test
-  fun eachAiTargetHandsOffToItsOwnPackageWithItsOwnFeedback() {
-    insertSingleTemplate()
-
-    listOf(
-      Triple(AiTargetPackages.CHATGPT, R.string.process_text_handoff_chatgpt_name, R.string.process_text_chatgpt_copied_direct_feedback),
-      Triple(AiTargetPackages.CLAUDE, R.string.process_text_handoff_claude_name, R.string.process_text_claude_copied_direct_feedback),
-      Triple(AiTargetPackages.GEMINI, R.string.process_text_handoff_gemini_name, R.string.process_text_gemini_copied_direct_feedback)
-    ).forEach { (packageName, nameResId, directFeedbackResId) ->
-      markPackageLaunchable(packageName)
-
-      val activity = launchPopupActivity()
-      val openAction = context.getString(R.string.process_text_open_ai_target_action, string(nameResId))
-      activity.window.decorView.findClickableViewByText(openAction).performClick()
-
-      assertEquals(packageName, shadowOf(activity).nextStartedActivity.`package`)
-      assertEquals(string(directFeedbackResId), ShadowToast.getTextOfLatestToast())
-
-      removeShareHandler(packageName)
-      removeLaunchHandler(packageName)
-    }
-  }
-
-  @Test
-  fun handoffFallsBackToOpeningTargetWhenDirectShareIsNotResolvable() {
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    // Pin today's behaviour: the target is offered because it has a launcher, but with no
-    // ACTION_SEND handler the handoff degrades to launching the app after copying.
-    removeShareHandler(AiTargetPackages.GEMINI)
-    insertSingleTemplate()
-
-    val activity = launchPopupActivity()
-    activity.window.decorView.findClickableViewByText("Open Gemini").performClick()
-
-    val startedIntent = shadowOf(activity).nextStartedActivity
-    assertEquals(Intent.ACTION_MAIN, startedIntent.action)
-    assertTrue(startedIntent.categories.contains(Intent.CATEGORY_LAUNCHER))
-    assertEquals(AiTargetPackages.GEMINI, startedIntent.`package`)
-    assertNull(shadowOf(activity).peekNextStartedActivity())
-    assertEquals(string(R.string.process_text_gemini_copied_opened_feedback), ShadowToast.getTextOfLatestToast())
-    assertEquals("Custom Selected text", clipboardText())
-  }
-
-  @Test
-  fun handoffReportsUnavailableAndStartsNothingWhenTargetCanNeitherShareNorLaunch() {
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    insertSingleTemplate()
-
-    val activity = launchPopupActivity()
-    val handoffButton = activity.window.decorView.findClickableViewByText("Open Gemini")
-    removeShareHandler(AiTargetPackages.GEMINI)
-    removeLaunchHandler(AiTargetPackages.GEMINI)
-    handoffButton.performClick()
-
-    assertNull(shadowOf(activity).peekNextStartedActivity())
-    assertEquals(string(R.string.process_text_gemini_unavailable_feedback), ShadowToast.getTextOfLatestToast())
-    assertEquals("Custom Selected text", clipboardText())
-  }
-
-  @Test
-  fun handoffCopiesPromptToClipboardBeforeStartingTargetActivity() {
-    markPackageLaunchable(AiTargetPackages.GEMINI)
-    insertSingleTemplate()
-
-    val activity = launchPopupActivity()
-    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    var activityStartedWhenClipboardChanged: Intent? = null
-    var clipboardChangeCount = 0
-    clipboardManager.addPrimaryClipChangedListener {
-      clipboardChangeCount++
-      activityStartedWhenClipboardChanged = shadowOf(activity).peekNextStartedActivity()
-    }
-
-    activity.window.decorView.findClickableViewByText("Open Gemini").performClick()
-
-    assertEquals(1, clipboardChangeCount)
-    assertNull(activityStartedWhenClipboardChanged)
-    assertEquals("Custom Selected text", clipboardText())
-    assertEquals(string(R.string.process_text_clipboard_label), clipboardManager.primaryClip?.description?.label)
-    assertNotNull(shadowOf(activity).peekNextStartedActivity())
-  }
-
-  private fun insertSingleTemplate() {
-    createPromptTemplatesTable()
-    insertTemplate(
-      id = "custom",
-      title = "Custom popup template",
-      body = "Custom {{selection}}",
-      popupEnabled = true,
-      sortOrder = 1
-    )
-  }
-
-  private fun clipboardText(): String? {
-    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    return clipboardManager.primaryClip?.getItemAt(0)?.text?.toString()
-  }
-
-  private fun removeShareHandler(packageName: String) {
-    shadowOf(context.packageManager).removeResolveInfosForIntent(shareIntentFor(packageName), packageName)
-  }
-
-  private fun removeLaunchHandler(packageName: String) {
-    shadowOf(context.packageManager).removeResolveInfosForIntent(launchIntentFor(packageName), packageName)
-  }
-
   private fun shareIntentFor(packageName: String): Intent {
     return Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
@@ -581,20 +224,6 @@ class ProcessTextPopupActivityTest {
 
   private fun assertStorageUnavailableNoticeVisible(texts: List<String>) {
     assertTrue(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
-  }
-
-  private fun assertStorageUnavailableNoticeHidden(texts: List<String>) {
-    assertFalse(texts.contains(string(R.string.process_text_template_storage_unavailable_notice)))
-  }
-
-  private fun assertEmptyTemplateStateHidden(texts: List<String>) {
-    assertFalse(texts.contains(string(R.string.process_text_template_empty_message)))
-  }
-
-  private fun assertBundledTemplateTitlesHidden(texts: List<String>) {
-    DefaultPopupTemplates.templates.forEach { template ->
-      assertFalse(texts.contains(template.title))
-    }
   }
 
   private fun string(resId: Int): String {

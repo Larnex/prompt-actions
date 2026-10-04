@@ -25,6 +25,7 @@ Prompt Actions has two surfaces:
 - History / saved generated prompts are deferred from the MVP and should not have user-facing storage or UI workflows.
 - `src/features/settings/` — settings display helpers and UI, including AI target settings.
 - `android/app/src/main/java/com/promptactions/app/` — native popup, template rendering, shared storage readers, AI target detection, fallback templates.
+- Native popup seams (plain Kotlin, JVM-tested): `PopupState.kt` (Popup state + holder), `Handoff.kt` (Handoff outcome + port), `TemplateRowHeuristics.kt` (row icon/description). `ProcessTextPopupActivity.kt` only renders; its Robolectric test is limited to rendering smoke tests, plus `AndroidHandoffPortTest` for the Android adapter.
 - `contracts/native-shared.json` — facts the app and native popup must agree on; verified by `src/features/native/nativeSharedContract.test.ts` and `NativeSharedContractTest.kt`.
 - `e2e/maestro/` — Maestro smoke flows; treat as behavioral contracts.
 

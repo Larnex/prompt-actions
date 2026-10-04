@@ -882,7 +882,7 @@ class ProcessTextPopupActivity : Activity() {
     val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
 
     val iconTile = TextView(this).apply {
-      text = template.toTemplateIconText()
+      text = template.rowIconText()
       textSize = NativePopupDesign.Typography.templateRowIconTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
@@ -905,7 +905,7 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     val description = TextView(this).apply {
-      text = template.body.toTemplateRowDescription(template.title)
+      text = template.rowDescription()
       textSize = NativePopupDesign.Typography.templateRowDescriptionTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifRegular
       setTextColor(NativePopupDesign.Colors.templateRowDescriptionText)
@@ -986,43 +986,6 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     return TemplateRowUi(row, marker)
-  }
-
-  private fun String.toTemplateRowDescription(fallback: String): String {
-    return lineSequence()
-      .map { line -> line.replace("{{selection}}", "").trim() }
-      .firstOrNull { line ->
-        line.isNotBlank() && !line.equals("selected text:", ignoreCase = true)
-      }
-      ?: fallback
-  }
-
-  private fun PopupTemplate.toTemplateIconText(): String {
-    val normalizedId = id.lowercase()
-    val normalizedIdentity = "${normalizedId} ${title.lowercase()}"
-    val isKnownDefaultTemplate = normalizedId.startsWith("default-") ||
-      normalizedId in setOf("summarize", "simple_terms", "translate")
-
-    if (!isKnownDefaultTemplate) {
-      return "◇"
-    }
-
-    return when {
-      normalizedIdentity.hasAnyTemplateKeyword("summarize", "summary") -> "Σ"
-      normalizedIdentity.hasAnyTemplateKeyword("coding", "code") -> "</>"
-      normalizedIdentity.hasAnyTemplateKeyword("study", "notes") -> "N"
-      normalizedIdentity.hasAnyTemplateKeyword("simple", "explain", "terms") -> "?"
-      normalizedIdentity.hasAnyTemplateKeyword("critique", "argument", "analyze", "analysis") -> "!"
-      normalizedIdentity.hasAnyTemplateKeyword("translate", "translation") -> "⇄"
-      normalizedIdentity.hasAnyTemplateKeyword("rewrite", "writing") -> "✎"
-      normalizedIdentity.hasAnyTemplateKeyword("reply", "response") -> "↩"
-      normalizedIdentity.hasAnyTemplateKeyword("history", "historical") -> "⌛"
-      else -> "◇"
-    }
-  }
-
-  private fun String.hasAnyTemplateKeyword(vararg keywords: String): Boolean {
-    return keywords.any { keyword -> contains(keyword) }
   }
 
   private fun configureDialogWindow(density: Float) {
