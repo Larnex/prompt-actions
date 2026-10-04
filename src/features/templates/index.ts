@@ -14,9 +14,4 @@ export {
   type TemplateEditorDraft,
 } from './templateEditorState';
 export { updateTemplatePopupEnabledState } from './templateStateUpdates';
-export {
-  getTemplateManagementErrorMessage,
-  loadStoredTemplatesState,
-  type StoredTemplatesState,
-} from './templateManagementController';
 export type { PromptTemplate } from './templateTypes';

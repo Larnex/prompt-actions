@@ -186,12 +186,14 @@ const styles = StyleSheet.create({
     lineHeight: typography.bodySmLineHeight,
   },
   secondaryButton: {
+    alignItems: 'center',
     backgroundColor: colors.glassInput,
     borderColor: colors.glassBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    minHeight: 44,
   },
   secondaryButtonText: {
     color: colors.text,
@@ -199,12 +201,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   dangerButton: {
+    alignItems: 'center',
     backgroundColor: colors.dangerSurface,
     borderColor: colors.dangerBorder,
     borderRadius: radii.md,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    minHeight: 44,
   },
   dangerButtonText: {
     color: colors.danger,

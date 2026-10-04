@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Pressable,
@@ -40,11 +40,12 @@ import {
 } from './templateEditorFocusScroll';
 import {
   getTemplateManagementErrorMessage,
-  loadStoredTemplatesState,
   type StoredTemplatesState,
-} from './templateManagementController';
+  type TemplateManagementStorage,
+} from './templateManagementStore';
 import { updateTemplatePopupEnabledState } from './templateStateUpdates';
 import type { PromptTemplate } from './templateTypes';
+import { useTemplateManagementStore } from './useTemplateManagementStore';
 
 type TemplateEditorState =
   | { mode: 'create' }
@@ -53,67 +54,33 @@ type TemplateEditorState =
 type TemplatesScreenProps = {
   contentContainerStyle: ComponentProps<typeof ScrollView>['contentContainerStyle'];
   onOpenSettings: () => void;
-  reloadToken?: number;
-  externalStatusMessage?: string | null;
 };
 
-const templateStorage = {
-  initializeTemplateStorage,
-  getAllStoredTemplates,
+const templateStorage: TemplateManagementStorage = {
+  initialize: initializeTemplateStorage,
+  getAll: getAllStoredTemplates,
+  upsert: upsertStoredTemplate,
+  delete: deleteStoredTemplate,
 };
 
 export function TemplatesScreen({
   contentContainerStyle,
   onOpenSettings,
-  reloadToken = 0,
-  externalStatusMessage = null,
 }: TemplatesScreenProps) {
   const templateEditorScrollViewRef = useRef<ScrollViewType | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
-  const [storedTemplatesState, setStoredTemplatesState] =
-    useState<StoredTemplatesState>({ status: 'loading' });
-  const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
-  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(
-    externalStatusMessage,
+  const templateManagement = useTemplateManagementStore(templateStorage);
+  const [optimisticTemplate, setOptimisticTemplate] = useState<PromptTemplate | null>(null);
+  const storedTemplatesState = applyOptimisticTemplate(
+    templateManagement.state.storedTemplates,
+    optimisticTemplate,
   );
+  const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
+  const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(null);
   const [templateEditorState, setTemplateEditorState] =
     useState<TemplateEditorState | null>(null);
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
   const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadTemplates() {
-      const nextState = await loadStoredTemplatesState(templateStorage);
-
-      if (isMounted) {
-        setStoredTemplatesState(nextState);
-      }
-    }
-
-    void Promise.resolve().then(() => {
-      if (!isMounted) {
-        return;
-      }
-
-      setStoredTemplatesState({ status: 'loading' });
-      setUpdatingTemplateId(null);
-      clearTemplateInteractionState();
-      setTemplateStorageStatus(externalStatusMessage);
-      void loadTemplates();
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [externalStatusMessage, reloadToken]);
-
-  async function refreshStoredTemplates(): Promise<StoredTemplatesState> {
-    const nextState = await loadStoredTemplatesState(templateStorage);
-    setStoredTemplatesState(nextState);
-    return nextState;
-  }
 
   function clearTemplateInteractionState() {
     setTemplateEditorState(null);
@@ -164,7 +131,7 @@ export function TemplatesScreen({
 
     try {
       await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateEditorState(null);
@@ -172,7 +139,7 @@ export function TemplatesScreen({
       }
     } catch (error) {
       setTemplateEditorError(`Could not save template. ${getTemplateManagementErrorMessage(error)}`);
-      await refreshStoredTemplates();
+      await templateManagement.load();
     } finally {
       setUpdatingTemplateId(null);
     }
@@ -196,14 +163,14 @@ export function TemplatesScreen({
 
     try {
       await upsertStoredTemplate(duplicatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateEditorState(null);
         setTemplateStorageStatus(`${duplicatedTemplate.title} duplicated locally.`);
       }
     } catch (error) {
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not duplicate template. ${getTemplateManagementErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
@@ -221,7 +188,7 @@ export function TemplatesScreen({
 
     try {
       await deleteStoredTemplate(template.id);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setPendingDeleteTemplateId(null);
@@ -233,7 +200,7 @@ export function TemplatesScreen({
         setTemplateStorageStatus(`${template.title} template deleted locally.`);
       }
     } catch (error) {
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
@@ -244,27 +211,21 @@ export function TemplatesScreen({
     setUpdatingTemplateId(updatedTemplate.id);
     setTemplateStorageStatus(null);
 
-    if (storedTemplatesState.status === 'success') {
-      setStoredTemplatesState({
-        status: 'success',
-        templates: storedTemplatesState.templates.map((template) =>
-          template.id === updatedTemplate.id ? updatedTemplate : template,
-        ),
-      });
-    }
+    setOptimisticTemplate(updatedTemplate);
 
     try {
       await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateStorageStatus(successMessage);
       }
     } catch (error) {
       const message = getTemplateManagementErrorMessage(error);
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not save template setting. ${message}`);
     } finally {
+      setOptimisticTemplate(null);
       setUpdatingTemplateId(null);
     }
   }
@@ -387,8 +348,7 @@ export function TemplatesScreen({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  setStoredTemplatesState({ status: 'loading' });
-                  void refreshStoredTemplates();
+                  void templateManagement.load();
                 }}
                 style={({ pressed }) => [
                   styles.retryButton,
@@ -453,6 +413,22 @@ function getPopupVisibilityStatusMessage(template: PromptTemplate) {
   }
 
   return `${template.title} is hidden from the native popup.`;
+}
+
+function applyOptimisticTemplate(
+  storedTemplatesState: StoredTemplatesState,
+  optimisticTemplate: PromptTemplate | null,
+): StoredTemplatesState {
+  if (storedTemplatesState.status !== 'success' || !optimisticTemplate) {
+    return storedTemplatesState;
+  }
+
+  return {
+    status: 'success',
+    templates: storedTemplatesState.templates.map((template) =>
+      template.id === optimisticTemplate.id ? optimisticTemplate : template,
+    ),
+  };
 }
 
 function getTemplateStorageStatusTextStyle(message: string) {

@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   actionsMenuItemDangerText: {
-    color: colors.dangerBorder,
+    color: colors.danger,
   },
   saveButton: {
     alignItems: 'center',

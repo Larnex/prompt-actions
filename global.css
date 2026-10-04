@@ -18,10 +18,10 @@
   --color-pa-primary-soft: #ffb595;
   --color-pa-primary-soft-wash: rgba(255, 181, 149, 0.14);
   --color-pa-on-primary: #4f1b00;
-  --color-pa-success: #166534;
-  --color-pa-danger: #b91c1c;
-  --color-pa-danger-border: #fecaca;
-  --color-pa-danger-surface: #fef2f2;
+  --color-pa-success: #9ad6a8;
+  --color-pa-danger: #ff9d94;
+  --color-pa-danger-border: rgba(255, 157, 148, 0.32);
+  --color-pa-danger-surface: rgba(185, 28, 28, 0.2);
 
   --radius-pa-sm: 10px;
   --radius-pa-md: 16px;

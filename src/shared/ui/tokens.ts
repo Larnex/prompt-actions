@@ -14,13 +14,13 @@ export const colors = {
   primarySoft: '#ffb595',
   primarySoftWash: 'rgba(255, 181, 149, 0.14)',
   onPrimary: '#4f1b00',
-  success: '#166534',
-  danger: '#b91c1c',
-  dangerBorder: '#fecaca',
-  dangerSurface: '#fef2f2',
-  warningText: '#92400e',
-  warningBorder: '#fde68a',
-  warningSurface: '#fffbeb',
+  success: '#9ad6a8',
+  danger: '#ff9d94',
+  dangerBorder: 'rgba(255, 157, 148, 0.32)',
+  dangerSurface: 'rgba(185, 28, 28, 0.2)',
+  warningText: '#f0cf8a',
+  warningBorder: 'rgba(240, 207, 138, 0.3)',
+  warningSurface: 'rgba(240, 207, 138, 0.1)',
 } as const;
 
 export const spacing = {
