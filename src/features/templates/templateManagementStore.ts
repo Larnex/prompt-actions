@@ -73,6 +73,8 @@ export function createTemplateManagementStore(
   // Bumped by every load and by the last unsubscribe; a load commits only if it is still current.
   let loadGeneration = 0;
   let isWritePending = false;
+  // Bumped by the last unsubscribe; a write that settles in a later epoch leaves state alone.
+  let disposeEpoch = 0;
 
   function setState(nextState: TemplateManagementState) {
     state = nextState;
@@ -216,6 +218,7 @@ export function createTemplateManagementStore(
       return () => {
         if (listeners.delete(listener) && listeners.size === 0) {
           loadGeneration += 1;
+          disposeEpoch += 1;
         }
       };
     },
@@ -282,6 +285,7 @@ export function createTemplateManagementStore(
         return null;
       }
 
+      const epoch = disposeEpoch;
       const outcome = await runWrite(() => ({
         template,
         write: () => storage.delete(template.id),
@@ -290,7 +294,7 @@ export function createTemplateManagementStore(
       }));
 
       // A failed delete keeps the confirmation and the editor so the user can retry or back out.
-      if (outcome && outcome.status !== 'failed') {
+      if (outcome && outcome.status !== 'failed' && epoch === disposeEpoch) {
         const editorClosed =
           state.editor?.mode === 'edit' && state.editor.template.id === template.id;
 
