@@ -99,3 +99,11 @@ _Avoid_: Codegen schema
 **Bootstrap defaults**:
 What the popup shows when the database is missing. Equal to the default prompt templates and default AI handoff targets.
 _Avoid_: Fallback templates, hardcoded templates
+
+**Popup state**:
+What the selected-text popup is showing: the template list (saved, bootstrap defaults, or empty), which AI handoff targets are visible, and the generated-prompt preview. Decided in plain Kotlin; the Activity only renders it.
+_Avoid_: Popup UI, screen state
+
+**Handoff outcome**:
+How a generated prompt reached an AI handoff target: `EmptyPrompt`, `SharedDirect`, `OpenedOnly`, or `Unavailable`. The prompt is always copied first; a handoff never auto-submits. The Activity maps the outcome to user feedback.
+_Avoid_: Handoff result, share status
