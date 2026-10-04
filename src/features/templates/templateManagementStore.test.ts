@@ -448,6 +448,34 @@ describe('template management store', () => {
       });
     });
 
+    it('reports a duplicate whose refresh failed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.duplicateTemplate(template);
+
+      expect(outcome).toMatchObject({
+        status: 'saved-refresh-failed',
+        template: { title: `${template.title} Copy` },
+      });
+      expect(outcome?.message).toContain('duplicated locally, but the list could not be refreshed');
+    });
+
+    it('gives each copy a unique id and title', async () => {
+      const store = await loadedStore(createFakeTemplateStorage([template]));
+
+      const first = await store.duplicateTemplate(template);
+      const second = await store.duplicateTemplate(template);
+
+      if (first?.status !== 'saved' || second?.status !== 'saved') {
+        throw new Error('expected both duplicates to be saved');
+      }
+      expect(second.template.id).not.toBe(first.template.id);
+      expect(second.template.title).not.toBe(first.template.title);
+      expect(second.template.id).not.toBe(template.id);
+    });
+
     it('deletes a template and reports it as saved', async () => {
       const store = await loadedStore(createFakeTemplateStorage([template, otherTemplate]));
 
