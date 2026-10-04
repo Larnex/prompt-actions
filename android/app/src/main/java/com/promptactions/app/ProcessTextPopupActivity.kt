@@ -19,12 +19,6 @@ import android.widget.TextView
 import android.widget.Toast
 
 class ProcessTextPopupActivity : Activity() {
-  private data class PopupTemplatePickerContent(
-    val templates: List<PopupTemplate>,
-    val shouldShowStorageNotice: Boolean,
-    val shouldShowEmptyTemplateState: Boolean
-  )
-
   private data class AiHandoffTarget(
     val packageName: String,
     val directFeedbackResId: Int,
@@ -46,13 +40,22 @@ class ProcessTextPopupActivity : Activity() {
     val marker: TextView
   )
 
+  private lateinit var popupState: PopupStateHolder
+  private var renderContent: (PopupState) -> Unit = {}
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setFinishOnTouchOutside(true)
 
-    val processTextState = intent.getProcessTextState()
-    val selectedText = processTextState.selectedText
-    val hasSelectedText = !selectedText.isNullOrBlank()
+    popupState = PopupStateHolder(
+      selectedText = intent.getProcessTextState().selectedText,
+      templateLoadResult = SharedTemplateStorage(this).loadPopupEnabledTemplates(),
+      detectedTargetIds = AiTargetDetector(packageManager).detectAvailableAiTargets(),
+      enabledTargetIds = SharedAiHandoffSettingsStorage(this).loadEnabledAiTargetIds()
+    )
+    val initialState = popupState.state
+    val selectedText = initialState.selectedText
+    val hasSelectedText = initialState.hasSelectedText
 
     val density = resources.displayMetrics.density
     val horizontalPadding = NativePopupDesign.dp(NativePopupDesign.Spacing.containerHorizontalPaddingDp, density)
@@ -294,8 +297,6 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      var currentGeneratedPrompt: String? = null
-
       val handoffHeading = TextView(this).apply {
         text = getString(R.string.process_text_handoff_heading)
         textSize = NativePopupDesign.Typography.bodyTextSizeSp
@@ -305,11 +306,8 @@ class ProcessTextPopupActivity : Activity() {
         visibility = View.GONE
       }
 
-      val detectedAiTargets = AiTargetDetector(packageManager).detectAvailableAiTargets()
-      val visibleAiTargetIds = SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)
       val allAiHandoffTargets = createAiHandoffTargets()
-      val visibleAiTargets = allAiHandoffTargets.filter { target -> visibleAiTargetIds.contains(target.id) }
-      val singletonAiTarget = visibleAiTargets.singleOrNull()
+      val singletonAiTarget = allAiHandoffTargets.firstOrNull { target -> target.id == initialState.singletonTargetId }
 
       val noAiTargetsMessage = TextView(this).apply {
         text = getString(R.string.process_text_no_ai_targets_detected_message)
@@ -327,7 +325,7 @@ class ProcessTextPopupActivity : Activity() {
           iconText = target.iconText,
           density = density
         ) {
-          handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget)
+          handOffToAiTarget(popupState.state.generatedPrompt, target.handoffTarget)
         }.apply {
           visibility = View.GONE
         }
@@ -340,7 +338,7 @@ class ProcessTextPopupActivity : Activity() {
         density = density,
         isPrimary = true
       ) {
-        singletonAiTarget?.let { target -> handOffToAiTarget(currentGeneratedPrompt, target.handoffTarget) }
+        singletonAiTarget?.let { target -> handOffToAiTarget(popupState.state.generatedPrompt, target.handoffTarget) }
       }.apply {
         visibility = View.GONE
       }
@@ -350,7 +348,7 @@ class ProcessTextPopupActivity : Activity() {
         density = density,
         isPrimary = singletonAiTarget == null
       ) {
-        copyGeneratedPrompt(currentGeneratedPrompt)
+        copyGeneratedPrompt(popupState.state.generatedPrompt)
       }
 
       val sharePromptButton = createBottomActionButton(
@@ -358,7 +356,7 @@ class ProcessTextPopupActivity : Activity() {
         density = density,
         isPrimary = false
       ) {
-        shareGeneratedPrompt(currentGeneratedPrompt)
+        shareGeneratedPrompt(popupState.state.generatedPrompt)
       }
 
       val bottomSecondaryActionBar = LinearLayout(this).apply {
@@ -406,23 +404,16 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      val popupTemplatePickerContent = resolvePopupTemplatePickerContent(
-        SharedTemplateStorage(this).loadPopupEnabledTemplates()
-      )
-      val popupTemplates = popupTemplatePickerContent.templates
-      val shouldShowTemplateStorageNotice = popupTemplatePickerContent.shouldShowStorageNotice
-      val shouldShowEmptyTemplateState = popupTemplatePickerContent.shouldShowEmptyTemplateState
-      val shouldCollapseTemplateChooser = popupTemplates.size == 1 && !shouldShowEmptyTemplateState
       val templateStorageNotice = createTemplateStatusMessage(
         R.string.process_text_template_storage_unavailable_notice,
-        shouldShowTemplateStorageNotice
+        initialState.showStorageNotice
       )
       val emptyTemplateStateMessage = createTemplateStatusMessage(
         R.string.process_text_template_empty_message,
-        shouldShowEmptyTemplateState
+        initialState.showEmptyTemplateState
       )
 
-      if (shouldShowTemplateStorageNotice) {
+      if (initialState.showStorageNotice) {
         container.addView(
           templateStorageNotice,
           LinearLayout.LayoutParams(
@@ -434,7 +425,7 @@ class ProcessTextPopupActivity : Activity() {
         )
       }
 
-      if (shouldShowEmptyTemplateState) {
+      if (initialState.showEmptyTemplateState) {
         container.addView(
           emptyTemplateStateMessage,
           LinearLayout.LayoutParams(
@@ -466,55 +457,16 @@ class ProcessTextPopupActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
           )
         )
-        visibility = if (shouldShowEmptyTemplateState) View.GONE else View.VISIBLE
       }
 
-      val templateRowMarkers = mutableMapOf<String, TextView>()
-      var selectedTemplateId = popupTemplates.firstOrNull()?.id
-
-      fun showGeneratedPromptState(templateId: String, templateTitle: String, generatedPrompt: String) {
-        currentGeneratedPrompt = generatedPrompt
-        selectedTemplateId = templateId
-        templateRowMarkers.forEach { (rowTemplateId, marker) ->
-          marker.text = if (rowTemplateId == selectedTemplateId) "✓" else "›"
-          marker.setTextColor(
-            if (rowTemplateId == selectedTemplateId) {
-              NativePopupDesign.Colors.templateRowSelectedMarkerText
-            } else {
-              NativePopupDesign.Colors.templateRowChevronText
-            }
-          )
+      val templateRows = initialState.templates.map { template ->
+        template.id to createTemplateRow(template, density) {
+          popupState.select(template.id)
+          render()
         }
-        title.text = getString(R.string.app_name)
-        subtitle.text = getString(R.string.process_text_header_subtitle)
-        previewScrollContainer.visibility = View.VISIBLE
-        templateHeading.visibility = if (shouldCollapseTemplateChooser) View.GONE else View.VISIBLE
-        templateStorageNotice.visibility = if (shouldShowTemplateStorageNotice) View.VISIBLE else View.GONE
-        emptyTemplateStateMessage.visibility = if (shouldShowEmptyTemplateState) View.VISIBLE else View.GONE
-        templateListScrollContainer.visibility = if (shouldShowEmptyTemplateState || shouldCollapseTemplateChooser) View.GONE else View.VISIBLE
-        generatedPromptPreview.text = generatedPrompt
-        generatedPromptHeading.text = getString(R.string.process_text_generated_prompt_heading)
-        generatedPromptSubheading.text = templateTitle
-        generatedPromptHeading.visibility = View.VISIBLE
-        generatedPromptSubheading.visibility = View.VISIBLE
-        generatedPromptPreviewScrollContainer.visibility = View.VISIBLE
-        handoffHeading.visibility = if (singletonAiTarget == null) View.VISIBLE else View.GONE
-        noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE
-        aiTargetRows.forEach { (targetId, row) ->
-          row.visibility = if (singletonAiTarget == null && visibleAiTargetIds.contains(targetId)) View.VISIBLE else View.GONE
-        }
-        singletonAiTargetButton.visibility = if (singletonAiTarget == null) View.GONE else View.VISIBLE
-        bottomActionBar.visibility = View.VISIBLE
-        manageTemplatesButton.visibility = View.VISIBLE
       }
 
-      popupTemplates.forEachIndexed { index, template ->
-        val templateRow = createTemplateRow(template, density, template.id == selectedTemplateId) {
-          val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-          showGeneratedPromptState(template.id, template.title, generatedPrompt)
-        }
-        templateRowMarkers[template.id] = templateRow.marker
-
+      templateRows.forEachIndexed { index, (_, templateRow) ->
         templateListContent.addView(
           templateRow.row,
           LinearLayout.LayoutParams(
@@ -526,6 +478,39 @@ class ProcessTextPopupActivity : Activity() {
             }
           }
         )
+      }
+
+      renderContent = { state ->
+        val hasGeneratedPrompt = state.generatedPrompt != null
+        val generatedPromptVisibility = if (hasGeneratedPrompt) View.VISIBLE else View.GONE
+
+        templateRows.forEach { (templateId, templateRow) ->
+          val isSelected = templateId == state.selectedTemplate?.id
+          templateRow.marker.text = if (isSelected) "✓" else "›"
+          templateRow.marker.setTextColor(
+            if (isSelected) {
+              NativePopupDesign.Colors.templateRowSelectedMarkerText
+            } else {
+              NativePopupDesign.Colors.templateRowChevronText
+            }
+          )
+        }
+        templateHeading.visibility = if (state.showTemplateHeading) View.VISIBLE else View.GONE
+        templateStorageNotice.visibility = if (state.showStorageNotice) View.VISIBLE else View.GONE
+        emptyTemplateStateMessage.visibility = if (state.showEmptyTemplateState) View.VISIBLE else View.GONE
+        templateListScrollContainer.visibility = if (state.showTemplateList) View.VISIBLE else View.GONE
+        generatedPromptPreview.text = state.generatedPrompt
+        generatedPromptSubheading.text = state.selectedTemplate?.title
+        generatedPromptHeading.visibility = generatedPromptVisibility
+        generatedPromptSubheading.visibility = generatedPromptVisibility
+        generatedPromptPreviewScrollContainer.visibility = generatedPromptVisibility
+        handoffHeading.visibility = if (state.showHandoffHeading) View.VISIBLE else View.GONE
+        noAiTargetsMessage.visibility = if (state.showNoTargetsMessage) View.VISIBLE else View.GONE
+        aiTargetRows.forEach { (targetId, row) ->
+          row.visibility = if (state.targetChoiceIds.contains(targetId)) View.VISIBLE else View.GONE
+        }
+        singletonAiTargetButton.visibility = if (state.singletonTargetId == null) View.GONE else View.VISIBLE
+        bottomActionBar.visibility = generatedPromptVisibility
       }
 
       container.addView(
@@ -619,11 +604,6 @@ class ProcessTextPopupActivity : Activity() {
           topMargin = NativePopupDesign.dp(NativePopupDesign.Spacing.bottomActionBarTopMarginDp, density)
         }
       )
-
-      popupTemplates.firstOrNull()?.let { template ->
-        val generatedPrompt = PromptTemplateRenderer.render(template.body, selectedText)
-        showGeneratedPromptState(template.id, template.title, generatedPrompt)
-      }
     }
 
     container.addView(
@@ -642,11 +622,24 @@ class ProcessTextPopupActivity : Activity() {
 
     setContentView(scrollContainer)
     configureDialogWindow(density)
+    render()
+  }
+
+  private fun render() {
+    val state = popupState.state
+
+    if (state.isDismissed) {
+      finish()
+      return
+    }
+
+    renderContent(state)
   }
 
   @Deprecated("Deprecated in Android API; retained because app disables OnBackInvokedCallback.")
   override fun onBackPressed() {
-    finish()
+    popupState.back()
+    render()
   }
 
   private fun openTemplateManagement() {
@@ -743,30 +736,6 @@ class ProcessTextPopupActivity : Activity() {
         Toast.makeText(this, aiHandoffTarget.openedFeedbackResId, Toast.LENGTH_LONG).show()
       HandoffOutcome.Unavailable ->
         Toast.makeText(this, aiHandoffTarget.unavailableFeedbackResId, Toast.LENGTH_LONG).show()
-    }
-  }
-
-  private fun resolvePopupTemplatePickerContent(
-    loadResult: PopupTemplateLoadResult
-  ): PopupTemplatePickerContent {
-    return when (loadResult) {
-      is PopupTemplateLoadResult.Available -> PopupTemplatePickerContent(
-        templates = loadResult.templates,
-        shouldShowStorageNotice = false,
-        shouldShowEmptyTemplateState = loadResult.templates.isEmpty()
-      )
-
-      PopupTemplateLoadResult.BootstrapFallback -> PopupTemplatePickerContent(
-        templates = DefaultPopupTemplates.templates,
-        shouldShowStorageNotice = false,
-        shouldShowEmptyTemplateState = false
-      )
-
-      is PopupTemplateLoadResult.Unavailable -> PopupTemplatePickerContent(
-        templates = DefaultPopupTemplates.templates,
-        shouldShowStorageNotice = true,
-        shouldShowEmptyTemplateState = false
-      )
     }
   }
 
@@ -945,7 +914,7 @@ class ProcessTextPopupActivity : Activity() {
     }
   }
 
-  private fun createTemplateRow(template: PopupTemplate, density: Float, isSelected: Boolean, onClick: () -> Unit): TemplateRowUi {
+  private fun createTemplateRow(template: PopupTemplate, density: Float, onClick: () -> Unit): TemplateRowUi {
     val rowPaddingHorizontal = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingHorizontalDp, density)
     val rowPaddingVertical = NativePopupDesign.dp(NativePopupDesign.Spacing.templateRowInnerPaddingVerticalDp, density)
 
@@ -1004,17 +973,9 @@ class ProcessTextPopupActivity : Activity() {
     }
 
     val marker = TextView(this).apply {
-      text = if (isSelected) "✓" else "›"
       textSize = NativePopupDesign.Typography.templateRowChevronTextSizeSp
       typeface = NativePopupDesign.Typefaces.sansSerifBold
       gravity = Gravity.CENTER
-      setTextColor(
-        if (isSelected) {
-          NativePopupDesign.Colors.templateRowSelectedMarkerText
-        } else {
-          NativePopupDesign.Colors.templateRowChevronText
-        }
-      )
     }
 
     val row = LinearLayout(this).apply {

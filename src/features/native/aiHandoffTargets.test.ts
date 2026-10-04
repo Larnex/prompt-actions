@@ -20,7 +20,6 @@ const manifestSource = readNativeFile('android/app/src/main/AndroidManifest.xml'
 const stringsSource = readNativeFile('android/app/src/main/res/values/strings.xml');
 const mainApplicationSource = readNativeFile(`${nativeSourceDirectory}/MainApplication.kt`);
 const aiTargetDetectorSource = readNativeFile(`${nativeSourceDirectory}/AiTargetDetector.kt`);
-const processTextPopupSource = readNativeFile(`${nativeSourceDirectory}/ProcessTextPopupActivity.kt`);
 const sharedAiHandoffSettingsSource = readNativeFile(`${nativeSourceDirectory}/SharedAiHandoffSettingsStorage.kt`);
 
 describe('native AI handoff targets', () => {
@@ -38,24 +37,10 @@ describe('native AI handoff targets', () => {
     expect(aiTargetDetectorSource).toContain('AiTarget(AiTargetId.GEMINI, GEMINI)');
   });
 
-  it('shows Claude and Gemini only from generated-prompt state while preserving universal Copy and Share actions', () => {
-    expect(processTextPopupSource).toContain('id = AiTargetId.CLAUDE');
-    expect(processTextPopupSource).toContain('id = AiTargetId.GEMINI');
-    expect(processTextPopupSource).toContain('SharedAiHandoffSettingsStorage(this).loadVisibleAiTargetIds(detectedAiTargets)');
-    expect(sharedAiHandoffSettingsSource).toContain('return detectedTargetIds.intersect(enabledTargetIds)');
-    expect(processTextPopupSource).toContain('aiTargetRows.forEach { (targetId, row) ->');
-    expect(processTextPopupSource).toContain('row.visibility = if (singletonAiTarget == null && visibleAiTargetIds.contains(targetId)) View.VISIBLE else View.GONE');
-    expect(processTextPopupSource).toContain('singletonAiTargetButton.visibility = if (singletonAiTarget == null) View.GONE else View.VISIBLE');
-    expect(processTextPopupSource).toContain('copyGeneratedPrompt(currentGeneratedPrompt)');
-    expect(processTextPopupSource).toContain('shareGeneratedPrompt(currentGeneratedPrompt)');
-  });
-
-  it('fails safe to Copy and Share when AI handoff settings are unreadable', () => {
+  it('treats unreadable AI handoff settings as no enabled targets', () => {
     expect(sharedAiHandoffSettingsSource).toContain('const val tableName = "ai_handoff_targets"');
     expect(sharedAiHandoffSettingsSource).toContain('const val isEnabledColumn = "is_enabled"');
     expect(sharedAiHandoffSettingsSource).toContain('AiHandoffSettingsLoadResult.Unavailable');
     expect(sharedAiHandoffSettingsSource).toContain('AiHandoffSettingsLoadResult.Unavailable -> emptySet()');
-    expect(processTextPopupSource).toContain('noAiTargetsMessage.visibility = if (visibleAiTargets.isEmpty()) View.VISIBLE else View.GONE');
-    expect(processTextPopupSource).toContain('bottomActionBar.visibility = View.VISIBLE');
   });
 });

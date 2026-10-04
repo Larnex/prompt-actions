@@ -77,10 +77,9 @@ class NativeSharedContractTest {
       .map { it.getString("id").toAiTargetIdOrNull() }
       .toSet()
 
-    val visible = SharedAiHandoffSettingsStorage(context)
-      .loadVisibleAiTargetIds(AiTargetPackages.functionalTargets.map { it.id }.toSet())
+    val enabled = SharedAiHandoffSettingsStorage(context).loadEnabledAiTargetIds()
 
-    assertEquals(expectedEnabled, visible)
+    assertEquals(expectedEnabled, enabled)
     assertEquals(expected.size, expectedEnabled.size)
   }
 
@@ -89,17 +88,16 @@ class NativeSharedContractTest {
     val context: Context = ApplicationProvider.getApplicationContext()
     val databaseFile = File(File(context.filesDir, NativePopupTemplateContract.expoSqliteDirectoryName), NativePopupTemplateContract.databaseName)
     val contractTargetIds = contract.getJSONArray("aiTargets").toObjectList().map { it.getString("id") }
-    val detected = AiTargetPackages.functionalTargets.map { it.id }.toSet()
     databaseFile.parentFile?.mkdirs()
     databaseFile.delete()
 
     writeAiTargetRows(databaseFile, listOf("not-a-target"))
-    assertEquals(emptySet<AiTargetId>(), SharedAiHandoffSettingsStorage(context).loadVisibleAiTargetIds(detected))
+    assertEquals(emptySet<AiTargetId>(), SharedAiHandoffSettingsStorage(context).loadEnabledAiTargetIds())
 
     writeAiTargetRows(databaseFile, listOf("not-a-target") + contractTargetIds)
     assertEquals(
       contractTargetIds.map { it.toAiTargetIdOrNull() }.toSet(),
-      SharedAiHandoffSettingsStorage(context).loadVisibleAiTargetIds(detected)
+      SharedAiHandoffSettingsStorage(context).loadEnabledAiTargetIds()
     )
   }
 
