@@ -17,10 +17,10 @@ colors:
   primary-soft: '#ffb595'
   primary-soft-wash: 'rgba(255, 181, 149, 0.14)'
   on-primary: '#4f1b00'
-  success: '#166534'
-  danger: '#b91c1c'
-  danger-border: '#fecaca'
-  danger-surface: '#fef2f2'
+  success: '#9ad6a8'
+  danger: '#ff9d94'
+  danger-border: 'rgba(255, 157, 148, 0.32)'
+  danger-surface: 'rgba(185, 28, 28, 0.2)'
 typography:
   display:
     fontSize: 48px
@@ -163,4 +163,4 @@ A fixed 64x64 clay square button with 16px radius, screen bottom-right placement
 
 ### Status and Error States
 
-Success status text uses `#166534`; failure status text uses `#b91c1c`. Storage error panels use a light danger surface (`#fef2f2`) with danger border (`#fecaca`).
+Status colours are tuned for the dark surface: success text `#9ad6a8`, danger text `#ff9d94`, warning text `#f0cf8a`. Error and warning panels use translucent tinted fills (`rgba(185, 28, 28, 0.2)` danger, `rgba(240, 207, 138, 0.1)` warning) with matching translucent borders, so they sit on the gradient like other glass panels instead of reading as light-mode patches.

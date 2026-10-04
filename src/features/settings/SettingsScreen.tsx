@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   statusTextFailure: {
-    color: colors.dangerBorder,
+    color: colors.danger,
   },
   statusTextSuccess: {
     color: colors.primarySoft,

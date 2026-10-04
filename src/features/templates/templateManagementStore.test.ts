@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PROMPT_TEMPLATES } from './defaultTemplates';
 import {
@@ -214,19 +214,53 @@ describe('template management store', () => {
     });
   });
 
-  describe('disposal', () => {
-    it('discards a load result that arrives after dispose', async () => {
+  describe('overlapping loads', () => {
+    it('ignores an older load that finishes after a newer one', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = createTemplateManagementStore(fake.storage);
+      const releaseOlder = fake.hold();
+      const olderLoad = store.load();
+      const releaseNewer = fake.hold();
+      const newerLoad = store.load();
+
+      releaseNewer();
+      await newerLoad;
+      const afterNewer = store.getState();
+
+      releaseOlder();
+      await olderLoad;
+
+      expect(afterNewer.storedTemplates).toEqual({ status: 'success', templates: [template] });
+      expect(store.getState()).toBe(afterNewer);
+    });
+  });
+
+  describe('subscription lifetime', () => {
+    it('loads when the first listener subscribes', async () => {
+      const store = createTemplateManagementStore(createFakeTemplateStorage([template]).storage);
+
+      store.subscribe(() => undefined);
+
+      await vi.waitFor(() => {
+        expect(store.getState().storedTemplates).toEqual({
+          status: 'success',
+          templates: [template],
+        });
+      });
+    });
+
+    it('discards a load result that arrives after the last unsubscribe', async () => {
       const fake = createFakeTemplateStorage([template]);
       const store = createTemplateManagementStore(fake.storage);
       const before = store.getState();
       let notifications = 0;
-      store.subscribe(() => {
+      const release = fake.hold();
+      const unsubscribe = store.subscribe(() => {
         notifications += 1;
       });
-      const release = fake.hold();
       const pendingLoad = store.load();
 
-      store.dispose();
+      unsubscribe();
       release();
       await pendingLoad;
 
@@ -234,20 +268,45 @@ describe('template management store', () => {
       expect(notifications).toBe(0);
     });
 
-    it('discards a load failure that arrives after dispose', async () => {
+    it('discards a load failure that arrives after the last unsubscribe', async () => {
       const fake = createFakeTemplateStorage([template]);
       fake.failWith(new Error('sqlite open failed'));
       const store = createTemplateManagementStore(fake.storage);
       const release = fake.hold();
+      const unsubscribe = store.subscribe(() => undefined);
       const pendingLoad = store.load();
 
-      store.dispose();
+      unsubscribe();
       release();
       await pendingLoad;
 
       expect(store.getState().storedTemplates).toEqual({ status: 'loading' });
     });
+
+    it('keeps its state and reloads when subscribed again', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = createTemplateManagementStore(fake.storage);
+      const unsubscribe = store.subscribe(() => undefined);
+      await store.load();
+      unsubscribe();
+
+      await fake.storage.upsert(otherTemplate);
+      store.subscribe(() => undefined);
+
+      expect(store.getState().storedTemplates).toEqual({
+        status: 'success',
+        templates: [template],
+      });
+
+      await vi.waitFor(() => {
+        expect(store.getState().storedTemplates).toEqual({
+          status: 'success',
+          templates: [template, otherTemplate],
+        });
+      });
+    });
   });
+
   describe('saving a template', () => {
     const draft = { title: '  Brief  ', body: 'Summarize {{selection}}', isEnabledInPopup: true };
     const now = () => '2026-10-04T10:00:00.000Z';

@@ -43,10 +43,9 @@ export type TemplateManagementStore = {
   ) => Promise<TemplateActionOutcome | null>;
   duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
   deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
-  dispose: () => void;
 };
 
-export const initialTemplateManagementState: TemplateManagementState = {
+const initialTemplateManagementState: TemplateManagementState = {
   storedTemplates: { status: 'loading' },
 };
 
@@ -56,14 +55,11 @@ export function createTemplateManagementStore(
 ): TemplateManagementStore {
   const listeners = new Set<() => void>();
   let state = initialTemplateManagementState;
-  let isDisposed = false;
+  // Bumped by every load and by the last unsubscribe; a load commits only if it is still current.
+  let loadGeneration = 0;
   let isWritePending = false;
 
   function setState(nextState: TemplateManagementState) {
-    if (isDisposed) {
-      return;
-    }
-
     state = nextState;
     listeners.forEach((listener) => listener());
   }
@@ -83,13 +79,19 @@ export function createTemplateManagementStore(
   }
 
   // A loaded list stays visible while it refreshes; only a failure goes back to loading.
-  async function refresh(): Promise<StoredTemplatesState> {
+  async function load(): Promise<StoredTemplatesState> {
+    loadGeneration += 1;
+    const generation = loadGeneration;
+
     if (state.storedTemplates.status === 'failure') {
       setState({ ...state, storedTemplates: { status: 'loading' } });
     }
 
     const storedTemplates = await readStoredTemplates();
-    setState({ ...state, storedTemplates });
+
+    if (generation === loadGeneration) {
+      setState({ ...state, storedTemplates });
+    }
 
     return storedTemplates;
   }
@@ -119,7 +121,7 @@ export function createTemplateManagementStore(
       };
     }
 
-    const refreshed = await refresh();
+    const refreshed = await load();
 
     if (refreshed.status === 'failure') {
       return {
@@ -160,14 +162,22 @@ export function createTemplateManagementStore(
 
   return {
     getState: () => state,
+    // The subscription is the store's lifetime: the first listener loads, and the last
+    // unsubscribe discards whatever is still in flight. State is kept for a re-subscribe.
     subscribe: (listener) => {
       listeners.add(listener);
 
+      if (listeners.size === 1) {
+        void load();
+      }
+
       return () => {
-        listeners.delete(listener);
+        if (listeners.delete(listener) && listeners.size === 0) {
+          loadGeneration += 1;
+        }
       };
     },
-    load: refresh,
+    load,
     createTemplate: (draft) =>
       runWrite((templates) =>
         saveWritePlan(createPromptTemplateFromDraft(draft, templates, now())),
@@ -191,10 +201,6 @@ export function createTemplateManagementStore(
         done: `${template.title} template deleted locally`,
         failurePrefix: 'Could not delete template.',
       })),
-    dispose: () => {
-      isDisposed = true;
-      listeners.clear();
-    },
   };
 }
 
