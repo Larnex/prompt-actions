@@ -36,10 +36,8 @@ import {
 } from './templateEditorFocusScroll';
 import {
   getTemplateManagementErrorMessage,
-  type StoredTemplatesState,
   type TemplateManagementStorage,
 } from './templateManagementStore';
-import { updateTemplatePopupEnabledState } from './templateStateUpdates';
 import type { PromptTemplate } from './templateTypes';
 import { useTemplateManagementStore } from './useTemplateManagementStore';
 
@@ -69,11 +67,7 @@ export function TemplatesScreen({
   const templateEditorScrollViewRef = useRef<ScrollViewType | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
   const templateManagement = useTemplateManagementStore(templateStorage);
-  const [optimisticTemplate, setOptimisticTemplate] = useState<PromptTemplate | null>(null);
-  const storedTemplatesState = applyOptimisticTemplate(
-    templateManagement.state.storedTemplates,
-    optimisticTemplate,
-  );
+  const storedTemplatesState = templateManagement.state.storedTemplates;
   const [updatingTemplateId, setUpdatingTemplateId] = useState<string | null>(null);
   const [templateStorageStatus, setTemplateStorageStatus] = useState<string | null>(null);
   const [templateEditorState, setTemplateEditorState] =
@@ -92,16 +86,18 @@ export function TemplatesScreen({
       return;
     }
 
-    const updatedTemplate = updateTemplatePopupEnabledState(
-      template,
-      !template.isEnabledInPopup,
-      new Date().toISOString(),
-    );
+    setUpdatingTemplateId(template.id);
+    setTemplateStorageStatus(null);
 
-    await persistTemplateUpdate(
-      updatedTemplate,
-      getPopupVisibilityStatusMessage(updatedTemplate),
-    );
+    try {
+      const outcome = await templateManagement.togglePopupVisibility(template);
+
+      if (outcome) {
+        setTemplateStorageStatus(outcome.message);
+      }
+    } finally {
+      setUpdatingTemplateId(null);
+    }
   }
 
   async function handleSaveTemplateEditorDraft(draft: TemplateEditorDraft) {
@@ -192,29 +188,6 @@ export function TemplatesScreen({
 
       setTemplateStorageStatus(outcome.message);
     } finally {
-      setUpdatingTemplateId(null);
-    }
-  }
-
-  async function persistTemplateUpdate(updatedTemplate: PromptTemplate, successMessage: string) {
-    setUpdatingTemplateId(updatedTemplate.id);
-    setTemplateStorageStatus(null);
-
-    setOptimisticTemplate(updatedTemplate);
-
-    try {
-      await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await templateManagement.load();
-
-      if (refreshedState.status === 'success') {
-        setTemplateStorageStatus(successMessage);
-      }
-    } catch (error) {
-      const message = getTemplateManagementErrorMessage(error);
-      await templateManagement.load();
-      setTemplateStorageStatus(`Could not save template setting. ${message}`);
-    } finally {
-      setOptimisticTemplate(null);
       setUpdatingTemplateId(null);
     }
   }
@@ -399,30 +372,6 @@ export function TemplatesScreen({
       </ScreenContainer>
     </ManagementScreenTransition>
   );
-}
-
-function getPopupVisibilityStatusMessage(template: PromptTemplate) {
-  if (template.isEnabledInPopup) {
-    return `${template.title} will appear in the native popup.`;
-  }
-
-  return `${template.title} is hidden from the native popup.`;
-}
-
-function applyOptimisticTemplate(
-  storedTemplatesState: StoredTemplatesState,
-  optimisticTemplate: PromptTemplate | null,
-): StoredTemplatesState {
-  if (storedTemplatesState.status !== 'success' || !optimisticTemplate) {
-    return storedTemplatesState;
-  }
-
-  return {
-    status: 'success',
-    templates: storedTemplatesState.templates.map((template) =>
-      template.id === optimisticTemplate.id ? optimisticTemplate : template,
-    ),
-  };
 }
 
 function getTemplateStorageStatusTextStyle(message: string) {

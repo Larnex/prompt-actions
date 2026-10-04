@@ -4,6 +4,7 @@ import {
   updatePromptTemplateFromDraft,
   type TemplateEditorDraft,
 } from './templateEditorState';
+import { updateTemplatePopupEnabledState } from './templateStateUpdates';
 import type { PromptTemplate } from './templateTypes';
 
 export type StoredTemplatesState =
@@ -43,6 +44,7 @@ export type TemplateManagementStore = {
   ) => Promise<TemplateActionOutcome | null>;
   duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
   deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  togglePopupVisibility: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
 };
 
 const initialTemplateManagementState: TemplateManagementState = {
@@ -102,6 +104,8 @@ export function createTemplateManagementStore(
     // Past-tense confirmation without the final period, e.g. "Brief template saved locally".
     done: string;
     failurePrefix: string;
+    // Show the template in the list while the write is pending; a failed write restores the list.
+    showWhilePending?: boolean;
   };
 
   async function performWrite({
@@ -109,10 +113,29 @@ export function createTemplateManagementStore(
     write,
     done,
     failurePrefix,
+    showWhilePending = false,
   }: WritePlan): Promise<TemplateActionOutcome> {
+    const listBeforeWrite = state.storedTemplates;
+
+    if (showWhilePending && listBeforeWrite.status === 'success') {
+      setState({
+        ...state,
+        storedTemplates: {
+          status: 'success',
+          templates: listBeforeWrite.templates.map((item) =>
+            item.id === template.id ? template : item,
+          ),
+        },
+      });
+    }
+
     try {
       await write();
     } catch (error) {
+      if (showWhilePending) {
+        setState({ ...state, storedTemplates: listBeforeWrite });
+      }
+
       // No refresh: the write failed, so the loaded list is still right, and a failed
       // refresh would swap the list for the failure view and hide the open editor.
       return {
@@ -192,6 +215,23 @@ export function createTemplateManagementStore(
           ...saveWritePlan(duplicate),
           done: `${duplicate.title} duplicated locally`,
           failurePrefix: 'Could not duplicate template.',
+        };
+      }),
+    togglePopupVisibility: (template) =>
+      runWrite(() => {
+        const toggled = updateTemplatePopupEnabledState(
+          template,
+          !template.isEnabledInPopup,
+          now(),
+        );
+
+        return {
+          ...saveWritePlan(toggled),
+          done: toggled.isEnabledInPopup
+            ? `${toggled.title} will appear in the native popup`
+            : `${toggled.title} is hidden from the native popup`,
+          failurePrefix: 'Could not save template setting.',
+          showWhilePending: true,
         };
       }),
     deleteTemplate: (template) =>

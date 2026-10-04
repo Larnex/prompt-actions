@@ -501,4 +501,92 @@ describe('template management store', () => {
       await expect(store.deleteTemplate(template)).resolves.toMatchObject({ status: 'saved' });
     });
   });
+  describe('toggling popup visibility', () => {
+    const now = () => '2026-10-04T10:00:00.000Z';
+
+    async function loadedStore(fake: FakeTemplateStorage) {
+      const store = createTemplateManagementStore(fake.storage, { now });
+      await store.load();
+      return store;
+    }
+
+    function listedTemplate(store: ReturnType<typeof createTemplateManagementStore>) {
+      const { storedTemplates } = store.getState();
+      return storedTemplates.status === 'success' ? storedTemplates.templates[0] : undefined;
+    }
+
+    it('flips visibility and reports where the template now appears', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const store = await loadedStore(createFakeTemplateStorage([visible]));
+
+      const outcome = await store.togglePopupVisibility(visible);
+
+      expect(outcome).toMatchObject({
+        status: 'saved',
+        message: `${visible.title} is hidden from the native popup.`,
+        template: { isEnabledInPopup: false, updatedAt: now() },
+      });
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(false);
+    });
+
+    it('says the template will appear when it is switched on', async () => {
+      const hidden = { ...template, isEnabledInPopup: false };
+      const store = await loadedStore(createFakeTemplateStorage([hidden]));
+
+      await expect(store.togglePopupVisibility(hidden)).resolves.toMatchObject({
+        message: `${hidden.title} will appear in the native popup.`,
+      });
+    });
+
+    it('shows the new visibility while the write is pending', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const fake = createFakeTemplateStorage([visible]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const pending = store.togglePopupVisibility(visible);
+
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(false);
+
+      release();
+      await pending;
+    });
+
+    it('puts the old visibility back when the write fails', async () => {
+      const visible = { ...template, isEnabledInPopup: true };
+      const fake = createFakeTemplateStorage([visible]);
+      const store = await loadedStore(fake);
+      fake.failWriteWith(new Error('disk full'));
+
+      await expect(store.togglePopupVisibility(visible)).resolves.toEqual({
+        status: 'failed',
+        message: 'Could not save template setting. disk full',
+      });
+      expect(listedTemplate(store)?.isEnabledInPopup).toBe(true);
+    });
+
+    it('reports a toggle whose refresh failed', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      fake.failReadWith(new Error('sqlite read failed'));
+
+      const outcome = await store.togglePopupVisibility(template);
+
+      expect(outcome).toMatchObject({ status: 'saved-refresh-failed' });
+      expect(outcome?.message).toContain('could not be refreshed');
+    });
+
+    it('ignores a toggle made while another write is pending', async () => {
+      const fake = createFakeTemplateStorage([template]);
+      const store = await loadedStore(fake);
+      const release = fake.hold();
+
+      const first = store.togglePopupVisibility(template);
+      await expect(store.togglePopupVisibility(template)).resolves.toBeNull();
+      release();
+      await first;
+
+      expect(fake.writes()).toBe(1);
+    });
+  });
 });

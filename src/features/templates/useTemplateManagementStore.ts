@@ -20,6 +20,7 @@ type TemplateManagementBinding = {
   ) => Promise<TemplateActionOutcome | null>;
   duplicateTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
   deleteTemplate: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
+  togglePopupVisibility: (template: PromptTemplate) => Promise<TemplateActionOutcome | null>;
 };
 
 export function useTemplateManagementStore(
@@ -35,5 +36,6 @@ export function useTemplateManagementStore(
     updateTemplate: store.updateTemplate,
     duplicateTemplate: store.duplicateTemplate,
     deleteTemplate: store.deleteTemplate,
+    togglePopupVisibility: store.togglePopupVisibility,
   };
 }
