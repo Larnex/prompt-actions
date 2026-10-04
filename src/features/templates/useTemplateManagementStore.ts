@@ -18,7 +18,7 @@ export function useTemplateManagementStore(
   storage: TemplateManagementStorage,
 ): TemplateManagementBinding {
   const [mount] = useState(() => createTemplateManagementMount(storage));
-  const state = useSyncExternalStore(mount.subscribe, mount.getState, mount.getState);
+  const state = useSyncExternalStore(mount.subscribe, mount.getState);
 
   return { state, load: mount.load };
 }

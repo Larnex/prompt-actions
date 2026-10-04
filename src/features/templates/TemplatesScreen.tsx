@@ -82,10 +82,6 @@ export function TemplatesScreen({
   const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
   const [pendingDeleteTemplateId, setPendingDeleteTemplateId] = useState<string | null>(null);
 
-  function refreshStoredTemplates(): Promise<StoredTemplatesState> {
-    return templateManagement.load();
-  }
-
   function clearTemplateInteractionState() {
     setTemplateEditorState(null);
     setTemplateEditorError(null);
@@ -135,7 +131,7 @@ export function TemplatesScreen({
 
     try {
       await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateEditorState(null);
@@ -143,7 +139,7 @@ export function TemplatesScreen({
       }
     } catch (error) {
       setTemplateEditorError(`Could not save template. ${getTemplateManagementErrorMessage(error)}`);
-      await refreshStoredTemplates();
+      await templateManagement.load();
     } finally {
       setUpdatingTemplateId(null);
     }
@@ -167,14 +163,14 @@ export function TemplatesScreen({
 
     try {
       await upsertStoredTemplate(duplicatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateEditorState(null);
         setTemplateStorageStatus(`${duplicatedTemplate.title} duplicated locally.`);
       }
     } catch (error) {
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not duplicate template. ${getTemplateManagementErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
@@ -192,7 +188,7 @@ export function TemplatesScreen({
 
     try {
       await deleteStoredTemplate(template.id);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setPendingDeleteTemplateId(null);
@@ -204,7 +200,7 @@ export function TemplatesScreen({
         setTemplateStorageStatus(`${template.title} template deleted locally.`);
       }
     } catch (error) {
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not delete template. ${getTemplateManagementErrorMessage(error)}`);
     } finally {
       setUpdatingTemplateId(null);
@@ -219,14 +215,14 @@ export function TemplatesScreen({
 
     try {
       await upsertStoredTemplate(updatedTemplate);
-      const refreshedState = await refreshStoredTemplates();
+      const refreshedState = await templateManagement.load();
 
       if (refreshedState.status === 'success') {
         setTemplateStorageStatus(successMessage);
       }
     } catch (error) {
       const message = getTemplateManagementErrorMessage(error);
-      await refreshStoredTemplates();
+      await templateManagement.load();
       setTemplateStorageStatus(`Could not save template setting. ${message}`);
     } finally {
       setOptimisticTemplate(null);
@@ -352,7 +348,7 @@ export function TemplatesScreen({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  void refreshStoredTemplates();
+                  void templateManagement.load();
                 }}
                 style={({ pressed }) => [
                   styles.retryButton,
