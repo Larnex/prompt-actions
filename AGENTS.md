@@ -3,7 +3,7 @@
 ## Source-of-truth map
 
 - Product direction: `docs/PRODUCT_SEED.md`.
-- Codebase orientation: `CONTEXT.md`.
+- Codebase orientation: `GLOSSARY.md`.
 - Historical AI-generated docs: `docs/archive/legacy-ai-docs/` are reference only.
 
 ## Working rules
@@ -63,7 +63,7 @@ Triage uses the default five-label vocabulary: `needs-triage`, `needs-info`, `re
 
 ### Domain docs
 
-This repo uses a single-context domain-doc layout: root `CONTEXT.md` and root `docs/adr/` when ADRs exist. See `docs/agents/domain.md`.
+This repo uses a single-context domain-doc layout: root `GLOSSARY.md` and root `docs/adr/` when ADRs exist. See `docs/agents/domain.md`.
 
 ## Response format after implementation
 
