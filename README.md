@@ -5,7 +5,7 @@ Repository for the Prompt Actions Android-first React Native app.
 ## Start here
 
 - Product source of truth: `docs/PRODUCT_SEED.md`
-- Codebase orientation for agents: `CONTEXT.md`
+- Codebase orientation for agents: `GLOSSARY.md`
 - Agent instructions: `AGENTS.md`
 - Maestro E2E flows: `e2e/maestro/README.md`
 
@@ -27,4 +27,4 @@ npm run android
 
 ## Validation
 
-Common validation commands are listed in `CONTEXT.md`.
+Common validation commands are listed in `GLOSSARY.md`.

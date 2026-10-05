@@ -1,4 +1,4 @@
-# CONTEXT.md
+# GLOSSARY.md
 
 Fast codebase orientation for AI agents. Keep this file compact and navigational.
 
